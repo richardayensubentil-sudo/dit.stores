@@ -5,6 +5,16 @@
  */
 const { neon } = require('@neondatabase/serverless');
 
+// Tell Vercel to allow up to 50MB request bodies (default is 4.5MB)
+// This is needed when importing large inventory files
+module.exports.config = {
+  api: {
+    bodyParser: {
+      sizeLimit: '50mb'
+    }
+  }
+};
+
 if (!process.env.DATABASE_URL) {
   console.error('[storage] FATAL: DATABASE_URL not set');
 }
