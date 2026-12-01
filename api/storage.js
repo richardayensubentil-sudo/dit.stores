@@ -107,9 +107,9 @@ module.exports = async function handler(req, res) {
       }
 
       const bytes = Buffer.byteLength(value, 'utf8');
-      if (bytes > 8 * 1024 * 1024)
+      if (bytes > 32 * 1024 * 1024)
         return json(res, 413, {
-          error: `Value too large (${(bytes / 1024 / 1024).toFixed(2)} MB). Delete old records to free space.`
+          error: `Value too large (${(bytes / 1024 / 1024).toFixed(2)} MB). Max is 32 MB. Delete old records to free space.`
         });
 
       await sql`
