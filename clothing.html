@@ -1350,23 +1350,26 @@
       }
       .controls-bar {
         display: flex;
-        flex-direction: column;
-        gap: 10px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
         margin-bottom: 16px;
       }
       .controls-row {
-        display: flex;
-        flex-wrap: nowrap;
-        gap: 8px;
-        align-items: center;
+        display: contents; /* flatten into parent flex — no wrapping boundary */
       }
       .controls-row-filters {
-        flex-wrap: wrap;
+        display: contents;
+      }
+      .controls-row-actions {
+        display: contents;
       }
       .search-wrapper {
         position: relative;
-        flex: 1;
+        flex: 1 1 200px;
         min-width: 160px;
+        max-width: 300px;
       }
       .search-wrapper .search-bar {
         width: 100%;
@@ -3297,10 +3300,6 @@
         }
       }
       @media (max-width: 1200px) {
-        .controls-row {
-          gap: 6px;
-          flex-wrap: wrap;
-        }
         .controls-bar .btn {
           padding: 8px 10px;
           font-size: 0.75rem;
@@ -3720,7 +3719,6 @@
             </button>
           </div>
           <div class="size-filter-badge" id="sizeFilterBadge" onclick="clearSizeFilter()"></div>
-          <div style="flex: 1"></div>
           <div class="split-btn-wrapper split-btn-warning" id="clearIssuedWrapper">
             <button class="split-btn-main" onclick="handleClearAllIssued()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
