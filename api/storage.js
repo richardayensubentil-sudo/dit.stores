@@ -404,8 +404,8 @@ module.exports = async function handler(req, res) {
         }
       }
 
-      sendGzip(res, 200, JSON.stringify(out));
-      return;
+      // Return bulk data as plain JSON (no gzip — avoids client decompression issues)
+      return json(res, 200, out);
     }
 
     if (!key) return json(res, 400, { error: 'Key required: /api/storage/<key>' });
