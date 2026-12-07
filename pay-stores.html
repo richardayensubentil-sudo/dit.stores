@@ -1238,7 +1238,19 @@
     <script src="neon-storage.js"></script>
 </head>
   <body>
-    <script>try { if (!JSON.parse(sessionStorage.getItem('loggedInUser') || 'null')) window.location.replace('index.html'); } catch (e) { sessionStorage.clear(); window.location.replace('index.html'); }</script>
+    <script>
+      try {
+        var _lu = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null');
+        if (!_lu) { window.location.replace('index.html'); }
+        else {
+          var _isAdmin = ['admin','administrator'].indexOf((_lu.role||'').toLowerCase()) > -1;
+          if (!_isAdmin) {
+            var _m = _lu.modules && _lu.modules['payStores'];
+            if (!(_m && (_m === true || _m.view))) { window.location.replace('dashboard.html?access=denied&module=Pay Stores'); }
+          }
+        }
+      } catch(e) { sessionStorage.clear(); window.location.replace('index.html'); }
+    </script>
     <div class="module-background" aria-hidden="true"><canvas id="moduleBgCanvas"></canvas></div>
     <!-- Transaction Modal -->
     <div id="transactionModal" class="modal-overlay" style="display: none">
@@ -1547,13 +1559,13 @@
     <script>
       function toggleTheme() {
       var html = document.documentElement;
-      var cur = html.getAttribute('data-theme') || 'light';
-      var next = cur === 'dark' ? 'light' : 'dark';
+      var current = html.getAttribute('data-theme') || 'light';
+      var next = current === 'dark' ? 'light' : 'dark';
       html.setAttribute('data-theme', next);
-      try { localStorage.setItem('dit_theme', next); } catch(e) {}
-      try { if (window.neonStorage) window.neonStorage.setItem('dit_theme', next).catch(function(){}); } catch(e) {}
-      var icon = document.getElementById('themeIcon');
-      if (icon) icon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+      try { if (window.neonStorage) window.neonStorage.setItem('dit_theme', next); } catch(e) {}
+      // Update icons
+      var themeIcon = document.getElementById('themeIcon');
+      if (themeIcon) themeIcon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
       var moon = document.querySelector('.moon-icon');
       var sun  = document.querySelector('.sun-icon');
       if (moon) moon.style.display = next === 'dark' ? 'none' : 'block';
@@ -1664,6 +1676,9 @@
           return { registries: memoryStore.registries, nextRegistryNum: memoryStore.nextRegistryNum };
         }
         var storedValue = memoryStore.getItem('payStore.registries');
+        if (!storedValue && window.sqlStorageGet) {
+          try { storedValue = await window.sqlStorageGet('payStore.registries'); } catch (e) {}
+        }
         if (!storedValue) return null;
         try {
           var parsed = JSON.parse(storedValue);
@@ -1689,6 +1704,9 @@
         if (memoryStore.tables[tableId]) return memoryStore.tables[tableId];
         var key = 'payStore.table.' + tableId;
         var storedValue = memoryStore.getItem(key);
+        if (!storedValue && window.sqlStorageGet) {
+          try { storedValue = await window.sqlStorageGet(key); } catch (e) {}
+        }
         if (!storedValue) return null;
         try {
           var parsed = JSON.parse(storedValue);
@@ -1707,6 +1725,7 @@
       function dbDeleteTable(tableId) {
         delete memoryStore.tables[tableId];
         memoryStore.removeItem('payStore.table.' + tableId);
+        if (window.sqlStorageDelete) window.sqlStorageDelete('payStore.table.' + tableId);
       }
 
       function dbLoadCurrentUser() {
@@ -2531,7 +2550,7 @@
           html += "</div>";
         });
 
-        html += "<!-- /body --></html>";
+        html += "</body></html>";
         return html;
       }
 
