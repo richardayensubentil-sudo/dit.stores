@@ -180,6 +180,8 @@
         padding: 32px 40px;
         max-width: 1520px;
         margin: 0 auto;
+        box-sizing: border-box;
+        width: 100%;
       }
       .toast-container {
         position: fixed;
@@ -409,9 +411,11 @@
       }
       .header-right {
         display: flex;
-        flex-direction: column;
-        align-items: flex-end;
+        flex-direction: row;
+        align-items: center;
         gap: 12px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
       }
       .user-info {
         display: flex;
@@ -503,7 +507,7 @@
         box-shadow: 0 12px 32px rgba(26, 32, 44, 0.18), 0 2px 8px rgba(26, 32, 44, 0.06);
         border: 1px solid var(--border-color);
         padding: 10px;
-        z-index: 9999;  /* high enough to always appear on top */
+        z-index: 200;
         opacity: 0;
         visibility: hidden;
         transform: translateY(-6px);
@@ -513,36 +517,6 @@
         opacity: 1;
         visibility: visible;
         transform: translateY(0);
-      }
-      /* Mobile: full-screen nav menu */
-      @media (max-width: 768px) {
-        .nav-dropdown-wrap.open .nav-dropdown-menu {
-          position: fixed !important;
-          top: 0 !important;
-          left: 0 !important;
-          right: 0 !important;
-          bottom: 0 !important;
-          width: 100vw !important;
-          max-height: 100vh !important;
-          border-radius: 0 !important;
-          overflow-y: auto !important;
-          -webkit-overflow-scrolling: touch;
-          z-index: 99999 !important;
-          padding: 16px !important;
-          transform: none !important;
-          opacity: 1 !important;
-          visibility: visible !important;
-        }
-        .nav-dropdown-item {
-          padding: 14px 12px !important;
-          font-size: 1rem !important;
-          min-height: 48px;
-          border-bottom: 1px solid var(--border-color);
-        }
-        .nav-dropdown-profile {
-          padding-top: 16px !important;
-          padding-bottom: 16px !important;
-        }
       }
       .nav-dropdown-profile {
         display: flex;
@@ -1196,56 +1170,42 @@
       }
       .print-bar {
         display: flex;
-        flex-direction: row;
-        flex-wrap: nowrap;
-        align-items: center;
-        gap: 0;
-        padding: 10px 20px;
-        background: #ffffff;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 18px;
+        background: var(--bg-card);
         border: 1px solid var(--border-color);
         border-radius: 12px;
         margin-bottom: 16px;
-        min-height: 56px;
-        position: relative;
-        z-index: 2;
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        align-items: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
       }
       .print-bar .label {
+        font-weight: 700;
+        font-size: 0.7rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-muted);
         display: flex;
         align-items: center;
         gap: 8px;
-        font-weight: 700;
-        font-size: 0.72rem;
-        letter-spacing: 1.2px;
-        text-transform: uppercase;
-        color: var(--text-muted);
-        white-space: nowrap;
-        flex-shrink: 0;
-        padding-right: 18px;
+        padding-right: 16px;
         border-right: 1px solid var(--border-color);
+        white-space: nowrap;
       }
       .print-selector-container {
-        flex: 1 1 auto;
-        min-width: 0;
+        flex: 1;
         display: flex;
         align-items: center;
         gap: 8px;
         overflow-x: auto;
-        padding: 0 12px;
+        padding-bottom: 2px;
+        margin-right: auto;
         scrollbar-width: none;
         -ms-overflow-style: none;
       }
-      .print-selector-container::-webkit-scrollbar { display: none; }
-
-      /* Right-side action buttons — always pinned far right */
-      .print-bar-actions {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        gap: 8px;
-        flex-shrink: 0;
-        margin-left: auto;
-        padding-left: 12px;
+      .print-selector-container::-webkit-scrollbar {
+        display: none;
       }
       .print-btn-item {
         padding: 6px 12px;
@@ -1320,12 +1280,12 @@
         white-space: nowrap;
       }
       #saveFormBtn {
-        opacity: 1;
-        pointer-events: auto;
+        opacity: 0;
+        pointer-events: none;
         transition:
           opacity 0.3s ease,
           transform 0.3s ease;
-        transform: translateY(0);
+        transform: translateY(4px);
       }
       #saveFormBtn.visible {
         opacity: 1;
@@ -1350,26 +1310,15 @@
       }
       .controls-bar {
         display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 8px;
-        align-items: center;
         margin-bottom: 16px;
-      }
-      .controls-row {
-        display: contents; /* flatten into parent flex — no wrapping boundary */
-      }
-      .controls-row-filters {
-        display: contents;
-      }
-      .controls-row-actions {
-        display: contents;
+        align-items: center;
       }
       .search-wrapper {
         position: relative;
-        flex: 1 1 200px;
+        flex: 1;
         min-width: 160px;
-        max-width: 300px;
       }
       .search-wrapper .search-bar {
         width: 100%;
@@ -1737,6 +1686,8 @@
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
         transition: border-color 0.4s ease;
         position: relative;
+        max-width: 100%;
+        box-sizing: border-box;
       }
       .table-card.pulse {
         border-color: var(--accent-light);
@@ -1746,6 +1697,7 @@
         overflow-y: auto;
         overflow-x: auto;
         position: relative;
+        max-width: 100%;
       }
       .table-scroll-wrapper::after {
         content: "";
@@ -3237,17 +3189,8 @@
         .main-container {
           padding: 16px;
         }
-        /* header-right non-nav elements hidden on mobile */
-        .header-right .user-info,
-        .header-right .date-badge-row,
-        .header-right .theme-toggle-btn {
+        .header-right {
           display: none;
-        }
-        /* nav button always visible on all screen sizes */
-        .header-right .nav-dropdown-wrap,
-        .nav-dropdown-wrap {
-          display: inline-block !important;
-          visibility: visible !important;
         }
         .header-left h1 {
           font-size: 1.5rem;
@@ -3261,9 +3204,6 @@
         }
         .controls-bar {
           gap: 8px;
-        }
-        .controls-row {
-          flex-wrap: wrap;
         }
         .search-wrapper {
           min-width: 100%;
@@ -3300,6 +3240,10 @@
         }
       }
       @media (max-width: 1200px) {
+        .controls-bar {
+          gap: 6px;
+          flex-wrap: wrap;
+        }
         .controls-bar .btn {
           padding: 8px 10px;
           font-size: 0.75rem;
@@ -3309,24 +3253,6 @@
           font-size: 0.75rem;
         }
       }
-      
-        /* Nav dropdown: full-screen on mobile */
-        @media (max-width: 768px) {
-          .nav-dropdown-wrap { display: inline-block !important; visibility: visible !important; }
-          .nav-dropdown-wrap.open .nav-dropdown-menu {
-            position: fixed !important;
-            top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-            width: 100vw !important; max-height: 100vh !important;
-            border-radius: 0 !important; overflow-y: auto !important;
-            z-index: 9999 !important; padding: 56px 16px 16px !important;
-            transform: none !important; opacity: 1 !important; visibility: visible !important;
-          }
-          .nav-dropdown-item {
-            padding: 14px 16px !important;
-            font-size: 1rem !important;
-            min-height: 48px;
-          }
-        }
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -3351,7 +3277,19 @@
     <link rel="stylesheet" href="responsive.css" />
     </head>
   <body>
-    <script>try { if (!JSON.parse(sessionStorage.getItem('loggedInUser') || 'null')) window.location.replace('index.html'); } catch (e) { sessionStorage.clear(); window.location.replace('index.html'); }</script>
+    <script>
+      try {
+        var _lu = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null');
+        if (!_lu) { window.location.replace('index.html'); }
+        else {
+          var _isAdmin = ['admin','administrator'].indexOf((_lu.role||'').toLowerCase()) > -1;
+          if (!_isAdmin) {
+            var _m = _lu.modules && _lu.modules['clothing'];
+            if (!(_m && (_m === true || _m.view))) { window.location.replace('dashboard.html?access=denied&module=Clothing'); }
+          }
+        }
+      } catch(e) { sessionStorage.clear(); window.location.replace('index.html'); }
+    </script>
     <div class="module-background" aria-hidden="true"><canvas id="moduleBgCanvas"></canvas></div>
     <div class="bg-layer no-print">
       <div class="floating-orb orb-1"></div>
@@ -3397,9 +3335,7 @@
               </svg>
               <span id="currentDate"></span>
             </div>
-          </div>
-          <!-- Nav button moved outside date-badge-row so it stays visible on mobile -->
-          <div class="nav-dropdown-wrap" id="navDropdownWrap" style="margin-bottom: 0; align-self: center">
+            <div class="nav-dropdown-wrap" id="navDropdownWrap" style="margin-bottom: 0; align-self: center">
               <button type="button" class="nav-toggle-btn no-print" id="navToggleBtn" onclick="toggleNavDropdown(event)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -3424,6 +3360,7 @@
                 <a href="personnel.html" class="nav-dropdown-item">Personnel</a>
                 <a href="reports.html" class="nav-dropdown-item">Reports</a>
                 <a href="index.html?admin=1" onclick="sessionStorage.setItem('adminReturnUrl', window.location.href)" class="nav-dropdown-item" id="adminPanelNavItem" style="display: none">Admin Panel</a>
+                <div class="nav-dropdown-divider"></div>
                 <div class="nav-dropdown-divider"></div>
                 <button type="button" class="nav-dropdown-item logout" onclick="logoutUser()">Logout</button>
               </div>
@@ -3507,7 +3444,6 @@
           Select Items
         </div>
         <div class="print-selector-container" id="printSelectorContainer"></div>
-        <div class="print-bar-actions">
         <button
           class="btn btn-secondary print-action-btn"
           id="saveFormBtn"
@@ -3540,7 +3476,7 @@
               <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
               <rect x="6" y="14" width="12" height="8"></rect>
             </svg>
-            <span id="printBtnText">Nominal Roll</span>
+            <span id="printBtnText">Print</span>
           </button>
           <button
             class="split-btn-arrow"
@@ -3671,77 +3607,74 @@
             </button>
           </div>
         </div>
-        </div><!-- end print-bar-actions -->
       </section>
       <section class="controls-bar no-print">
-        <div class="controls-row controls-row-filters">
-          <div class="search-wrapper">
-            <input type="text" id="searchInput" class="search-bar" placeholder="Search by Name, Svc No, or User ID..." />
-            <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="Clear search">&times;</button>
-          </div>
-          <div class="filter-wrapper">
-            <select id="rankFilter" class="filter-select filter-select-narrow"></select>
-            <button type="button" class="filter-clear-btn" id="clearRankFilter" aria-label="Clear rank filter">&times;</button>
-          </div>
-          <div class="filter-wrapper">
-            <select id="unitFilter" class="filter-select filter-select-narrow">
-              <option value="">All Units</option>
-              <option value="ARMY">ARMY</option>
-              <option value="NAVY">NAVY</option>
-              <option value="AIR FORCE">AIR FORCE</option>
-            </select>
-            <button type="button" class="filter-clear-btn" id="clearUnitFilter" aria-label="Clear unit filter">&times;</button>
-          </div>
-          <div class="filter-wrapper">
-            <select id="clocFilter" class="filter-select filter-select-narrow">
-              <option value="">All C/LOC</option>
-            </select>
-            <button type="button" class="filter-clear-btn" id="clearClocFilter" aria-label="Clear location filter">
-              &times;
-            </button>
-          </div>
-          <div class="filter-wrapper">
-            <select id="deptFilter" class="filter-select filter-select-narrow">
-              <option value="">All Dept.</option>
-            </select>
-            <button type="button" class="filter-clear-btn" id="clearDeptFilter" aria-label="Clear department filter">
-              &times;
-            </button>
-          </div>
-          <div class="filter-wrapper">
-            <select id="sexFilter" class="filter-select filter-select-narrow">
-              <option value="">All Sex</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-            </select>
-            <button type="button" class="filter-clear-btn" id="clearSexFilter" aria-label="Clear sex filter">
-              &times;
-            </button>
-          </div>
-          <div class="size-filter-badge" id="sizeFilterBadge" onclick="clearSizeFilter()"></div>
-          <div class="split-btn-wrapper split-btn-warning" id="clearIssuedWrapper">
-            <button class="split-btn-main" onclick="handleClearAllIssued()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
-              </svg>
-              Clear
-            </button>
-            <button
-              class="split-btn-arrow"
-              id="clearIssuedArrow"
-              onclick="toggleClearIssuedDropdown(event)"
-              aria-label="Select items to clear"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </button>
-            <div class="split-btn-menu" id="clearIssuedMenu"></div>
-          </div>
+        <div class="search-wrapper">
+          <input type="text" id="searchInput" class="search-bar" placeholder="Search by Name, Svc No, or User ID..." />
+          <button type="button" id="clearSearchBtn" class="clear-search-btn" aria-label="Clear search">&times;</button>
         </div>
-        <div class="controls-row controls-row-actions">
-          <div class="split-btn-wrapper split-btn-accent" id="exportDropdownWrapper">
+        <div class="filter-wrapper">
+          <select id="rankFilter" class="filter-select filter-select-narrow"></select>
+          <button type="button" class="filter-clear-btn" id="clearRankFilter" aria-label="Clear rank filter">&times;</button>
+        </div>
+        <div class="filter-wrapper">
+          <select id="unitFilter" class="filter-select filter-select-narrow">
+            <option value="">All Units</option>
+            <option value="ARMY">ARMY</option>
+            <option value="NAVY">NAVY</option>
+            <option value="AIR FORCE">AIR FORCE</option>
+          </select>
+          <button type="button" class="filter-clear-btn" id="clearUnitFilter" aria-label="Clear unit filter">&times;</button>
+        </div>
+        <div class="filter-wrapper">
+          <select id="clocFilter" class="filter-select filter-select-narrow">
+            <option value="">All C/LOC</option>
+          </select>
+          <button type="button" class="filter-clear-btn" id="clearClocFilter" aria-label="Clear location filter">
+            &times;
+          </button>
+        </div>
+        <div class="filter-wrapper">
+          <select id="deptFilter" class="filter-select filter-select-narrow">
+            <option value="">All Dept.</option>
+          </select>
+          <button type="button" class="filter-clear-btn" id="clearDeptFilter" aria-label="Clear department filter">
+            &times;
+          </button>
+        </div>
+        <div class="filter-wrapper">
+          <select id="sexFilter" class="filter-select filter-select-narrow">
+            <option value="">All Sex</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+          <button type="button" class="filter-clear-btn" id="clearSexFilter" aria-label="Clear sex filter">
+            &times;
+          </button>
+        </div>
+        <div class="size-filter-badge" id="sizeFilterBadge" onclick="clearSizeFilter()"></div>
+        <div style="flex: 1"></div>
+        <div class="split-btn-wrapper split-btn-warning" id="clearIssuedWrapper">
+          <button class="split-btn-main" onclick="handleClearAllIssued()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
+            </svg>
+            Clear
+          </button>
+          <button
+            class="split-btn-arrow"
+            id="clearIssuedArrow"
+            onclick="toggleClearIssuedDropdown(event)"
+            aria-label="Select items to clear"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="split-btn-menu" id="clearIssuedMenu"></div>
+        </div>
+        <div class="split-btn-wrapper split-btn-accent" id="exportDropdownWrapper">
           <button class="split-btn-main" onclick="handleExportExcel()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -3938,7 +3871,6 @@
             </button>
           </div>
         </div>
-        </div><!-- end controls-row-actions -->
       </section>
       <div class="location-table-header" id="locationTableHeader">
         <div class="location-header-main">
@@ -4526,14 +4458,6 @@
       ];
 
       var DEFAULT_CLOTHING_CONFIG = {
-        beret: { name: "Beret", category: "headwear", type: "toggle", sizes: [] },
-        shirt: { name: "Shirt/Jacket", category: "top", type: "size", sizes: ["XS","S","M","L","XL","2XL","3XL"] },
-        trouser: { name: "Trousers", category: "bottom", type: "size", sizes: ["26","28","30","32","34","36","38","40","42","44"] },
-        boot: { name: "Boots/Shoes", category: "footwear", type: "size", sizes: ["37","38","39","40","41","42","43","44","45","46"] },
-        vest: { name: "Vest/T-Shirt", category: "top", type: "size", sizes: ["XS","S","M","L","XL","2XL","3XL"] },
-        sock: { name: "Socks", category: "footwear", type: "size", sizes: ["S","M","L","XL"] },
-        belt: { name: "Belt", category: "accessory", type: "size", sizes: ["26","28","30","32","34","36","38","40","42","44"] },
-        badge: { name: "Badge/Insignia", category: "accessory", type: "toggle", sizes: [] },
       };
 
       var CONFIG_KEY = "military_clothing_config_v3",
@@ -4557,7 +4481,7 @@
             user: currentLoggedInUser || "Unknown user",
             date: new Date().toISOString(),
           });
-          memoryStore.setItem(ACTIVITY_LOG_KEY, JSON.stringify(activities.slice(-500)));
+          memoryStore.setItem(ACTIVITY_LOG_KEY, JSON.stringify(activities.slice(-1000)));
         } catch (e) {}
       }
 
@@ -4635,19 +4559,9 @@
         updateThemeToggleUI();
       }
       function toggleTheme() {
-      var html = document.documentElement;
-      var cur = html.getAttribute('data-theme') || 'light';
-      var next = cur === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      try { localStorage.setItem('dit_theme', next); } catch(e) {}
-      try { if (window.neonStorage) window.neonStorage.setItem('dit_theme', next).catch(function(){}); } catch(e) {}
-      var icon = document.getElementById('themeIcon');
-      if (icon) icon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-      var moon = document.querySelector('.moon-icon');
-      var sun  = document.querySelector('.sun-icon');
-      if (moon) moon.style.display = next === 'dark' ? 'none' : 'block';
-      if (sun)  sun.style.display  = next === 'dark' ? 'block' : 'none';
-    }
+        applyTheme("light");
+        try { memoryStore.setItem(THEME_KEY, "light"); } catch (e) {}
+      }
       function initTheme() {
         updateThemeToggleUI();
       }
@@ -6481,8 +6395,6 @@
           if (s) {
             var config = JSON.parse(s);
             if (typeof config !== "object" || config === null || Array.isArray(config)) throw new Error("Invalid");
-            // If config is completely empty ({}), seed with defaults
-            if (Object.keys(config).length === 0) throw new Error("Empty config — seed defaults");
             Object.keys(config).forEach(function (k) {
               if (!config[k]) return;
               if (!Array.isArray(config[k].sizes)) config[k].sizes = [];
@@ -6524,21 +6436,13 @@
           if (s) {
             var d = JSON.parse(s);
             if (typeof d !== "object" || d === null) throw new Error("Invalid");
-            var loadedRecords = Array.isArray(d.records) ? d.records : [];
-            // Safety guard: if Neon returned 0 records but we already have
-            // records in memory (e.g. from a previous load this session),
-            // do NOT overwrite with the empty set
-            if (loadedRecords.length === 0 && personnelData && personnelData.length > 0) {
-              console.warn('[clothing] loadData: Neon returned 0 records but memory has ' + personnelData.length + ' — keeping memory data');
-              return;
-            }
-            personnelData = loadedRecords;
+            personnelData = Array.isArray(d.records) ? d.records : [];
             nextOfficerSvcNo = parseInt(d.nextOfficer) || 1;
             nextSoldierSvcNo = parseInt(d.nextSoldier) || 1;
           } else {
             personnelData = [];
             recalculateCounters();
-            /* do NOT saveData() on empty init — prevents wiping Neon data */
+            saveData();
           }
         } catch (e) {
           personnelData = [];
@@ -6571,19 +6475,6 @@
         if (migrated) saveData();
       }
       function saveData() {
-        // Hard guard: never overwrite Neon with empty records if Neon currently has data
-        if (!personnelData || personnelData.length === 0) {
-          var existing = memoryStore.getItem(DB_KEY);
-          if (existing) {
-            try {
-              var ex = JSON.parse(existing);
-              if (ex && Array.isArray(ex.records) && ex.records.length > 0) {
-                console.warn('[clothing] saveData() blocked — would overwrite ' + ex.records.length + ' records with empty array');
-                return;
-              }
-            } catch(e) {}
-          }
-        }
         syncIssueRecordsFromPersonnel();
         var payload = JSON.stringify({
           records: personnelData,
@@ -7807,11 +7698,11 @@
           esc(titleSuffix) +
           "</title>\n<style>\n" +
           cs +
-          "\n</style>\n<!-- /head -->\n<body>\n" +
+          "\n</style>\n</head>\n<body>\n" +
           headerHTML +
           "\n" +
           bodyHTML +
-          "\n<!-- /body -->\n</html>";
+          "\n</body>\n</html>";
         sendToPrinter(html);
       }
 
@@ -10273,7 +10164,7 @@
         html +=
           "th.alpha-hdr { background-color: #e5e7eb; font-size: 7pt; font-weight: 600; text-transform: none; letter-spacing: 0; color: #000; }";
         html += "td.name-col { text-align: left; }";
-        html += "</style><!-- /head --><body>";
+        html += "</style></head><body>";
         html += "<h1>DIT CLOTHING MANAGEMENT — " + titleSuffix + "</h1>";
         html +=
           '<div class="subtitle">' +
@@ -10349,7 +10240,7 @@
           }
           html += "</tr>";
         });
-        html += "</tbody></table><!-- /body --></html>";
+        html += "</tbody></table></body></html>";
         var blob = new Blob(["\ufeff", html], { type: "application/msword" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
@@ -10603,33 +10494,6 @@
 
         document.querySelectorAll(".filter-select").forEach(updateFilterSelectStyle);
         refresh();
-
-        // Flush debounced saves when user switches tabs or navigates away
-        document.addEventListener('visibilitychange', function() {
-          if (document.visibilityState === 'hidden') {
-            // If there's pending clothing data, save it immediately
-            if (personnelData && personnelData.length > 0) {
-              try {
-                memoryStore.setItem(DB_KEY, JSON.stringify({
-                  records: personnelData,
-                  nextOfficer: nextOfficerSvcNo,
-                  nextSoldier: nextSoldierSvcNo
-                }));
-              } catch(e) {}
-            }
-          }
-        });
-        window.addEventListener('beforeunload', function() {
-          if (personnelData && personnelData.length > 0) {
-            try {
-              memoryStore.setItem(DB_KEY, JSON.stringify({
-                records: personnelData,
-                nextOfficer: nextOfficerSvcNo,
-                nextSoldier: nextSoldierSvcNo
-              }));
-            } catch(e) {}
-          }
-        });
       });
     </script>
     <script src="message-admin.js"></script>
