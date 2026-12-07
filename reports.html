@@ -335,7 +335,19 @@
 </head>
 
   <body>
-    <script>try { if (!JSON.parse(sessionStorage.getItem('loggedInUser') || 'null')) window.location.replace('index.html'); } catch (e) { sessionStorage.clear(); window.location.replace('index.html'); }</script>
+    <script>
+      try {
+        var _lu = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null');
+        if (!_lu) { window.location.replace('index.html'); }
+        else {
+          var _isAdmin = ['admin','administrator'].indexOf((_lu.role||'').toLowerCase()) > -1;
+          if (!_isAdmin) {
+            var _m = _lu.modules && _lu.modules['reports'];
+            if (!(_m && (_m === true || _m.view))) { window.location.replace('dashboard.html?access=denied&module=Reports'); }
+          }
+        }
+      } catch(e) { sessionStorage.clear(); window.location.replace('index.html'); }
+    </script>
     <div class="module-background" aria-hidden="true"><canvas id="moduleBgCanvas"></canvas></div>
     <!-- ANIMATED BACKGROUND -->
     <div class="bg-layer" aria-hidden="true">
@@ -505,19 +517,16 @@
 
       /* ================= THEME TOGGLE ================= */
       function toggleTheme() {
-      var html = document.documentElement;
-      var cur = html.getAttribute('data-theme') || 'light';
-      var next = cur === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      try { localStorage.setItem('dit_theme', next); } catch(e) {}
-      try { if (window.neonStorage) window.neonStorage.setItem('dit_theme', next).catch(function(){}); } catch(e) {}
-      var icon = document.getElementById('themeIcon');
-      if (icon) icon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-      var moon = document.querySelector('.moon-icon');
-      var sun  = document.querySelector('.sun-icon');
-      if (moon) moon.style.display = next === 'dark' ? 'none' : 'block';
-      if (sun)  sun.style.display  = next === 'dark' ? 'block' : 'none';
-    }
+        const html = document.documentElement;
+        const current = html.getAttribute('data-theme') || 'light';
+        const next = current === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        try { if (window.neonStorage) window.neonStorage.setItem('dit_theme', next); } catch(e) {}
+        const icon = document.getElementById('themeIcon');
+        if (icon) {
+          icon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+      }
 
       /* ================= LIVE CLOCK ================= */
       function updateClock() {
