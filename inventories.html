@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -6556,7 +6556,9 @@ body::after {
           var _isAdmin = ['admin','administrator'].indexOf((_lu.role||'').toLowerCase()) > -1;
           if (!_isAdmin) {
             var _m = _lu.modules && _lu.modules['inventories'];
-            if (!(_m && (_m === true || _m.view))) { window.location.replace('dashboard.html?access=denied&module=Inventories'); }
+            if (!(_m && (_m === true || _m.view))) {
+              window.location.replace('dashboard.html?access=denied&module=Inventories');
+            }
           }
         }
       } catch(e) { sessionStorage.clear(); window.location.replace('index.html'); }
@@ -11957,32 +11959,7 @@ body::after {
                       htmlContent += buildOfficeInventoryTable(catItems);
                     }
 
-                    const fileContent = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export Office</title><style>body { font-family: Arial, sans-serif; font-size: 11pt; margin: 40px; } table { margin-top: 24px; }</style></head><body>" + htmlContent + "
-      /* ── Hide nav links the user has no access to ── */
-      (function() {
-        var user = null;
-        try { user = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch(e) {}
-        if (!user) return;
-        var isAdmin = ['admin','administrator'].indexOf((user.role||'').toLowerCase()) > -1;
-        if (isAdmin) return;
-        var map = {
-          'clothing.html':    'clothing',
-          'inventories.html': 'inventories',
-          'pay-stores.html':  'payStores',
-          'jobscard.html':    'jobscard',
-          'personnel.html':   'personnel',
-          'reports.html':     'reports'
-        };
-        document.querySelectorAll('.nav-dropdown-item[href]').forEach(function(a) {
-          var href = a.getAttribute('href').replace('./', '');
-          var key  = map[href];
-          if (!key) return;
-          var m = user.modules && user.modules[key];
-          var canView = m && (m === true || m.view === true);
-          if (!canView) a.style.display = 'none';
-        });
-      })();
-  </body></html>";
+                    const fileContent = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export Office</title><style>body { font-family: Arial, sans-serif; font-size: 11pt; margin: 40px; } table { margin-top: 24px; }</style></head><body>" + htmlContent + "</body></html>";
                     const blob = new Blob([fileContent], { type: 'application/msword' });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');

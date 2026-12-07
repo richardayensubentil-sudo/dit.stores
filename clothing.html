@@ -1689,6 +1689,7 @@
         max-width: 100%;
         box-sizing: border-box;
       }
+      }
       .table-card.pulse {
         border-color: var(--accent-light);
       }
@@ -1697,7 +1698,6 @@
         overflow-y: auto;
         overflow-x: auto;
         position: relative;
-        max-width: 100%;
       }
       .table-scroll-wrapper::after {
         content: "";
@@ -3285,7 +3285,9 @@
           var _isAdmin = ['admin','administrator'].indexOf((_lu.role||'').toLowerCase()) > -1;
           if (!_isAdmin) {
             var _m = _lu.modules && _lu.modules['clothing'];
-            if (!(_m && (_m === true || _m.view))) { window.location.replace('dashboard.html?access=denied&module=Clothing'); }
+            if (!(_m && (_m === true || _m.view))) {
+              window.location.replace('dashboard.html?access=denied&module=Clothing');
+            }
           }
         }
       } catch(e) { sessionStorage.clear(); window.location.replace('index.html'); }
@@ -7702,76 +7704,7 @@
           headerHTML +
           "\n" +
           bodyHTML +
-          "\n
-      /* ── Hide nav links the user has no access to ── */
-      (function() {
-        var user = null;
-        try { user = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch(e) {}
-        if (!user) return;
-        var isAdmin = ['admin','administrator'].indexOf((user.role||'').toLowerCase()) > -1;
-        if (isAdmin) return;
-        var map = {
-          'clothing.html':    'clothing',
-          'inventories.html': 'inventories',
-          'pay-stores.html':  'payStores',
-          'jobscard.html':    'jobscard',
-          'personnel.html':   'personnel',
-          'reports.html':     'reports'
-        };
-        document.querySelectorAll('.nav-dropdown-item[href]').forEach(function(a) {
-          var href = a.getAttribute('href').replace('./', '');
-          var key  = map[href];
-          if (!key) return;
-          var m = user.modules && user.modules[key];
-          var canView = m && (m === true || m.view === true);
-          if (!canView) a.style.display = 'none';
-        });
-      })();
-  
-      /* ── Enforce action privileges after load ── */
-      (function enforceClothingPrivileges() {
-        var user = null;
-        try { user = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch(e) {}
-        if (!user) return;
-        var isAdmin = ['admin','administrator'].indexOf((user.role||'').toLowerCase()) > -1;
-        if (isAdmin) return;
-        var m = (user.modules && user.modules['clothing']) || {};
-        var canAdd    = m === true || m.add    === true;
-        var canEdit   = m === true || m.edit   === true;
-        var canDelete = m === true || m.delete === true;
-
-        function disableEl(el) {
-          if (!el) return;
-          el.disabled = true;
-          el.style.opacity = '0.4';
-          el.style.pointerEvents = 'none';
-          el.title = 'You do not have permission for this action';
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-          if (!canAdd) {
-            /* Hide Add dropdown and New Clothing / Add Personnel buttons */
-            var addWrap = document.getElementById('addDropdownWrapper');
-            if (addWrap) addWrap.style.display = 'none';
-          }
-          if (!canEdit) {
-            /* Disable edit pencil buttons — rendered dynamically, intercept via event */
-            document.addEventListener('click', function(e) {
-              var btn = e.target.closest('[onclick*="openEditModal"],[onclick*="editPersonnel"],[onclick*="openPersonnelModal"]');
-              if (btn) { e.stopImmediatePropagation(); e.preventDefault();
-                showToast('You do not have edit permission.','error'); }
-            }, true);
-          }
-          if (!canDelete) {
-            document.addEventListener('click', function(e) {
-              var btn = e.target.closest('[onclick*="deletePersonnel"],[onclick*="confirmDelete"],[onclick*="removePersonnel"]');
-              if (btn) { e.stopImmediatePropagation(); e.preventDefault();
-                showToast('You do not have delete permission.','error'); }
-            }, true);
-          }
-        });
-      })();
-  </body>\n</html>";
+          "\n</body>\n</html>";
         sendToPrinter(html);
       }
 

@@ -369,7 +369,9 @@
           var _isAdmin = ['admin','administrator'].indexOf((_lu.role||'').toLowerCase()) > -1;
           if (!_isAdmin) {
             var _m = _lu.modules && _lu.modules['jobscard'];
-            if (!(_m && (_m === true || _m.view))) { window.location.replace('dashboard.html?access=denied&module=Jobs Card'); }
+            if (!(_m && (_m === true || _m.view))) {
+              window.location.replace('dashboard.html?access=denied&module=Jobs Card');
+            }
           }
         }
       } catch(e) { sessionStorage.clear(); window.location.replace('index.html'); }
@@ -1324,30 +1326,5 @@
   </script>
 <script src="message-admin.js"></script>
 <script src="module-background.js"></script>
-
-      /* ── Hide nav links the user has no access to ── */
-      (function() {
-        var user = null;
-        try { user = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch(e) {}
-        if (!user) return;
-        var isAdmin = ['admin','administrator'].indexOf((user.role||'').toLowerCase()) > -1;
-        if (isAdmin) return;
-        var map = {
-          'clothing.html':    'clothing',
-          'inventories.html': 'inventories',
-          'pay-stores.html':  'payStores',
-          'jobscard.html':    'jobscard',
-          'personnel.html':   'personnel',
-          'reports.html':     'reports'
-        };
-        document.querySelectorAll('.nav-dropdown-item[href]').forEach(function(a) {
-          var href = a.getAttribute('href').replace('./', '');
-          var key  = map[href];
-          if (!key) return;
-          var m = user.modules && user.modules[key];
-          var canView = m && (m === true || m.view === true);
-          if (!canView) a.style.display = 'none';
-        });
-      })();
-  </body>
+</body>
 </html>
