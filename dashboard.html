@@ -729,7 +729,45 @@
     document.addEventListener('DOMContentLoaded',()=>{
       refreshStats();
       setInterval(refreshStats,60000);
+      applyModuleAccessToDashboard();
     });
+
+    /* Hide module cards and nav links the logged-in user cannot access */
+    function applyModuleAccessToDashboard() {
+      var user = null;
+      try { user = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch(e) {}
+      if (!user) return;
+      var isAdmin = ['admin','administrator'].indexOf((user.role||'').toLowerCase()) > -1;
+      if (isAdmin) return; // admins see everything
+
+      /* Map card href -> module key */
+      var moduleMap = {
+        'clothing.html':    'clothing',
+        'inventories.html': 'inventories',
+        'pay-stores.html':  'payStores',
+        'jobscard.html':    'jobscard',
+        'personnel.html':   'personnel',
+        'reports.html':     'reports'
+      };
+
+      /* Hide dashboard cards */
+      document.querySelectorAll('.dashboard .card').forEach(function(card) {
+        var href = (card.getAttribute('href') || '').replace('./', '');
+        var key  = moduleMap[href];
+        if (!key) return;
+        var m = user.modules && user.modules[key];
+        var canView = m && (m === true || m.view === true);
+        if (!canView) card.style.display = 'none';
+      });
+
+      /* Hide nav links in the top nav (if present on dashboard) */
+      document.querySelectorAll('a[data-module-nav]').forEach(function(link) {
+        var key = link.getAttribute('data-module-nav');
+        var m = user.modules && user.modules[key];
+        var canView = m && (m === true || m.view === true);
+        if (!canView) link.style.display = 'none';
+      });
+    }
 
     /* ── Reports ── */
     function openReports(e){

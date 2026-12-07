@@ -1,174 +1,147 @@
-/**
- * neon-storage.js — Client-side storage layer
- * Build: 2026-11-25
- *
- * Design goals:
- * - Every page load reads FRESH data from Neon — no stale browser cache
- * - Sync XHR on load guarantees data is in cache before module JS runs
- * - NOTE: xhr.timeout is NOT allowed on sync requests (browser throws) — omitted
- * - Async writes with 10s timeout via AbortController
- * - 3-attempt exponential back-off on server errors
- * - Hard guard: never overwrites Neon with empty arrays
- */
 (function () {
-  var API = '/api/storage';
-  var WRITE_TIMEOUT_MS = 10000;
-  var cache = Object.create(null);
-  var _ready = false;
-  var _readyCbs = [];
+  // All application data is persisted by the server API in Neon Postgres.
+  // The values object is a per-page in-memory cache populated on load.
+  const API_ROOT = '/api/storage';
+  const values = Object.create(null);
+  let loadError = null;
 
-  function _resolveReady() {
-    _ready = true;
-    var cbs = _readyCbs.slice();
-    _readyCbs = [];
-    cbs.forEach(function (cb) { try { cb(cache); } catch (e) {} });
-  }
-
-  // ── Synchronous bulk load ─────────────────────────────────────────────────
-  // Blocks briefly to ensure data is available before any module script runs.
-  // This prevents the race condition where modules save empty state to Neon.
-  // CRITICAL: Do NOT set xhr.timeout — browsers throw on sync XHR timeout.
-  var syncLoaded = false;
+  // ── Initial bulk load (synchronous so page scripts can read immediately) ──
   try {
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', API, false); // false = synchronous
-    // NO xhr.timeout here — setting timeout on sync XHR throws an error in browsers
-    xhr.send();
-    if (xhr.status >= 200 && xhr.status < 300) {
-      var parsed = JSON.parse(xhr.responseText);
-      if (parsed && typeof parsed === 'object') {
-        Object.assign(cache, parsed);
-        syncLoaded = true;
-      }
+    const request = new XMLHttpRequest();
+    request.open('GET', API_ROOT, false); // synchronous
+    request.send();
+    if (request.status >= 200 && request.status < 300) {
+      Object.assign(values, JSON.parse(request.responseText));
     } else {
-      console.warn('[neon] sync load HTTP ' + xhr.status + ' — retrying async');
+      // Non-fatal: page can still work, writes will go direct to Neon
+      console.warn('neon-storage: initial load returned HTTP ' + request.status + ' — running without cache');
     }
-  } catch (e) {
-    console.warn('[neon] sync load failed, retrying async:', e.message);
+  } catch (error) {
+    loadError = error;
+    console.warn('neon-storage: could not preload from Neon:', error.message || error);
   }
 
-  if (syncLoaded) {
-    _resolveReady();
-  } else {
-    // Async fallback — timeout IS allowed on async XHR
-    var fallback = new XMLHttpRequest();
-    fallback.open('GET', API, true);
-    fallback.timeout = 15000;
-    fallback.onload = function () {
-      if (fallback.status >= 200 && fallback.status < 300) {
-        try {
-          var d = JSON.parse(fallback.responseText);
-          if (d && typeof d === 'object') {
-            Object.keys(cache).forEach(function (k) { delete cache[k]; });
-            Object.assign(cache, d);
-          }
-        } catch (e) {}
+  // ── Helper: synchronous XHR with retries ──
+  function syncRequest(method, url, body) {
+    const MAX_TRIES = 3;
+    let lastErr = null;
+    for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+      try {
+        const req = new XMLHttpRequest();
+        req.open(method, url, false);
+        if (body !== undefined) req.setRequestHeader('Content-Type', 'application/json');
+        req.send(body !== undefined ? body : null);
+        if (req.status >= 200 && req.status < 300) return req;
+        // 413 = payload too large — no point retrying
+        if (req.status === 413) {
+          throw new Error('Payload too large (HTTP 413). The data blob exceeds the server limit. Try clearing old records.');
+        }
+        // 5xx — retry
+        if (req.status >= 500 && attempt < MAX_TRIES) {
+          console.warn('neon-storage: server error HTTP ' + req.status + ', retrying (' + attempt + '/' + MAX_TRIES + ')');
+          continue;
+        }
+        throw new Error('HTTP ' + req.status + ': ' + (req.responseText || '').slice(0, 200));
+      } catch (e) {
+        lastErr = e;
+        if (e.message && e.message.startsWith('Payload too large')) throw e;
+        if (attempt < MAX_TRIES) continue;
       }
-      _resolveReady();
-    };
-    fallback.onerror   = function () { _resolveReady(); };
-    fallback.ontimeout = function () { _resolveReady(); };
-    fallback.send();
-  }
-
-  // ── Async write with AbortController timeout + retry ─────────────────────
-  function fetchWithTimeout(url, opts, ms) {
-    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = null;
-    if (controller) {
-      opts = Object.assign({}, opts, { signal: controller.signal });
-      timer = setTimeout(function () { controller.abort(); }, ms);
     }
-    return fetch(url, opts).then(function (r) {
-      if (timer) clearTimeout(timer);
-      return r;
-    }).catch(function (err) {
-      if (timer) clearTimeout(timer);
-      throw err;
-    });
+    throw lastErr || new Error('Request failed after ' + MAX_TRIES + ' attempts');
   }
 
-  function asyncWrite(method, key, value) {
-    var opts = {
-      method: method,
-      headers: { 'Content-Type': 'application/json' }
-    };
-    if (value !== undefined) opts.body = JSON.stringify({ value: String(value) });
-    var url = API + '/' + encodeURIComponent(key);
-    var attempt = 0;
-    var delays = [0, 500, 1500];
-
-    function run() {
-      attempt++;
-      var doFetch = function () {
-        return fetchWithTimeout(url, opts, WRITE_TIMEOUT_MS).then(function (r) {
-          if (!r.ok && r.status !== 204) {
-            if (r.status >= 500 && attempt < 3) {
-              return new Promise(function (res) {
-                setTimeout(res, delays[attempt] || 2000);
-              }).then(run);
-            }
-            return r.text().then(function (t) {
-              var msg = 'HTTP ' + r.status;
-              try { msg = JSON.parse(t).error || msg; } catch (e) {}
-              throw new Error(msg);
-            });
-          }
-        });
-      };
-      return attempt === 1 ? doFetch() : new Promise(function (res) {
-        setTimeout(res, delays[attempt - 1] || 2000);
-      }).then(doFetch);
-    }
-
-    return run().catch(function (err) {
-      console.error('[neon] ' + method + ' "' + key + '" failed after ' + attempt + ' attempt(s):', err.message);
-      throw err;
-    });
-  }
-
-  // ── Public API ────────────────────────────────────────────────────────────
   window.neonStorage = {
-    getItem: function (key) {
-      return Object.prototype.hasOwnProperty.call(cache, key) ? cache[key] : null;
+    /**
+     * Read a value from the in-memory cache (populated on page load).
+     * Returns null if the key does not exist.
+     */
+    getItem(key) {
+      // If initial load failed, attempt a live fetch for this key
+      if (loadError) {
+        try {
+          const req = syncRequest('GET', API_ROOT + '/' + encodeURIComponent(key));
+          const parsed = JSON.parse(req.responseText || '{}');
+          const val = parsed.value !== undefined ? parsed.value : null;
+          if (val !== null) values[key] = val;
+          return val;
+        } catch (e) {
+          console.error('neon-storage: getItem live fetch failed:', e.message || e);
+          return null;
+        }
+      }
+      return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null;
     },
-    setItem: function (key, value) {
-      cache[key] = String(value);
-      return asyncWrite('PUT', key, value);
+
+    /**
+     * Persist a value to Neon and update the in-memory cache.
+     * Throws on failure so callers can show an error to the user.
+     */
+    setItem(key, value) {
+      const serialized = String(value);
+      const body = JSON.stringify({ value: serialized });
+
+      // Warn if payload is very large (> 3 MB) — Vercel limit is 4.5 MB
+      const bytes = new Blob([body]).size;
+      if (bytes > 3 * 1024 * 1024) {
+        console.warn('neon-storage: setItem "' + key + '" payload is ' + (bytes / 1024 / 1024).toFixed(2) + ' MB — approaching server limit');
+      }
+
+      try {
+        syncRequest('PUT', API_ROOT + '/' + encodeURIComponent(key), body);
+        values[key] = serialized; // update cache only after confirmed write
+      } catch (error) {
+        console.error('neon-storage: setItem failed for key "' + key + '":', error.message || error);
+        throw error;
+      }
     },
-    removeItem: function (key) {
-      delete cache[key];
-      return asyncWrite('DELETE', key);
+
+    /**
+     * Delete a key from Neon and remove it from the in-memory cache.
+     * Throws on failure.
+     */
+    removeItem(key) {
+      try {
+        syncRequest('DELETE', API_ROOT + '/' + encodeURIComponent(key));
+        delete values[key]; // update cache only after confirmed delete
+      } catch (error) {
+        console.error('neon-storage: removeItem failed for key "' + key + '":', error.message || error);
+        throw error;
+      }
     },
-    ready: function () {
-      if (_ready) return Promise.resolve(cache);
-      return new Promise(function (res) {
-        _readyCbs.push(function (c) { res(c); });
+
+    /**
+     * Force a fresh reload of all data from Neon into the cache.
+     * Returns a Promise — call with await or .then().
+     */
+    refresh() {
+      return new Promise(function (resolve, reject) {
+        const req = new XMLHttpRequest();
+        req.open('GET', API_ROOT, true); // async
+        req.onload = function () {
+          if (req.status >= 200 && req.status < 300) {
+            try {
+              const fresh = JSON.parse(req.responseText);
+              // Clear stale cache and replace with fresh data
+              Object.keys(values).forEach(function (k) { delete values[k]; });
+              Object.assign(values, fresh);
+              loadError = null;
+              resolve(fresh);
+            } catch (e) {
+              reject(e);
+            }
+          } else {
+            reject(new Error('HTTP ' + req.status));
+          }
+        };
+        req.onerror = function () { reject(new Error('Network error')); };
+        req.send();
       });
     },
-    refresh: function () {
-      return fetchWithTimeout(API, {}, 15000)
-        .then(function (r) {
-          return r.ok ? r.json() : Promise.reject('HTTP ' + r.status);
-        })
-        .then(function (d) {
-          if (d && typeof d === 'object') {
-            Object.keys(cache).forEach(function (k) { delete cache[k]; });
-            Object.assign(cache, d);
-          }
-          return d;
-        });
-    },
-    get isLoaded() { return _ready; },
-    get _cache()   { return cache;  }
-  };
 
-  // Flush pending saves when page is hidden
-  if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden') {
-        try { window.dispatchEvent(new CustomEvent('neon-flush')); } catch (e) {}
-      }
-    });
-  }
+    /**
+     * Expose raw cache for debugging (read-only reference).
+     */
+    get _cache() { return values; }
+  };
 })();
