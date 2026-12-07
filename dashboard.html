@@ -594,13 +594,6 @@
         <a href="reports.html" class="ab-btn ab-btn-ghost">
           <i class="fa-solid fa-chart-line"></i> View Reports
         </a>
-        <button class="ab-btn ab-btn-ghost" onclick="downloadBackup()" title="Download all data as JSON backup file">
-          <i class="fa-solid fa-download"></i> Backup Data
-        </button>
-        <label class="ab-btn ab-btn-ghost" style="cursor:pointer;" title="Restore data from a backup file">
-          <i class="fa-solid fa-upload"></i> Restore
-          <input type="file" accept=".json" style="display:none" onchange="restoreBackup(event)">
-        </label>
       </div>
     </div>
 
@@ -645,59 +638,10 @@
       document.getElementById('themeIcon').className = t==='dark'?'fa-solid fa-sun':'fa-solid fa-moon';
     }
     try{applyTheme(memoryStore.getItem('dit_theme')||'light');}catch(e){applyTheme('light');}
-    function toggleTheme() {
-      var html = document.documentElement;
-      var cur = html.getAttribute('data-theme') || 'light';
-      var next = cur === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      try { localStorage.setItem('dit_theme', next); } catch(e) {}
-      try { if (window.neonStorage) window.neonStorage.setItem('dit_theme', next).catch(function(){}); } catch(e) {}
-      var icon = document.getElementById('themeIcon');
-      if (icon) icon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-      var moon = document.querySelector('.moon-icon');
-      var sun  = document.querySelector('.sun-icon');
-      if (moon) moon.style.display = next === 'dark' ? 'none' : 'block';
-      if (sun)  sun.style.display  = next === 'dark' ? 'block' : 'none';
-    }
-
-    /* ── Backup & Restore ── */
-    async function downloadBackup() {
-      showToast('Preparing backup...','success');
-      try {
-        await memoryStore.refresh();
-        const cache = memoryStore._cache;
-        const backup = { version:1, createdAt:new Date().toISOString(), data:{} };
-        Object.keys(cache).forEach(function(k) {
-          const v = cache[k];
-          if (v && v !== '[]' && v !== '{}' && v !== 'null' && v.length > 2) backup.data[k] = v;
-        });
-        const blob = new Blob([JSON.stringify(backup,null,2)], {type:'application/json'});
-        const url  = URL.createObjectURL(blob);
-        const a    = document.createElement('a');
-        a.href = url; a.download = 'dit-backup-'+new Date().toISOString().slice(0,10)+'.json';
-        document.body.appendChild(a); a.click();
-        setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); },1000);
-        showToast('Backup downloaded — store this file safely!','success');
-      } catch(e) { showToast('Backup failed: '+e.message,'error'); }
-    }
-
-    async function restoreBackup(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      event.target.value = '';
-      if (!confirm('This will OVERWRITE all current data with the backup.\n\nAre you absolutely sure?')) return;
-      try {
-        const text = await file.text();
-        const backup = JSON.parse(text);
-        if (!backup.version || !backup.data) { showToast('Invalid backup file','error'); return; }
-        const keys = Object.keys(backup.data);
-        showToast('Restoring '+keys.length+' keys — please wait...','success');
-        // Write all keys in parallel (not sequentially) for speed, then wait for ALL to complete
-        // before reloading — prevents the race condition where reload fires before writes finish
-        await Promise.all(keys.map(function(k) { return memoryStore.setItem(k, backup.data[k]); }));
-        showToast('Restore complete! Reloading...','success');
-        setTimeout(function(){ location.reload(); }, 800);
-      } catch(e) { showToast('Restore failed: '+e.message,'error'); }
+    function toggleTheme(){
+      const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+      applyTheme(next);
+      try{memoryStore.setItem('dit_theme',next);}catch(e){}
     }
 
     /* ── Clock & date ── */
@@ -777,16 +721,14 @@
       }catch(e){document.getElementById('statJobs').textContent='—';document.getElementById('statJobsSub').textContent='unavailable';}
     }
 
-    /* Load stats — always fetch fresh from Neon first, never show stale cache */
+    /* Load stats — refresh from Neon then render */
     async function refreshStats(){
-      try{ await memoryStore.refresh(); }catch(e){}
+      try{await memoryStore.refresh();}catch(e){}
       loadStats();
     }
-    /* Run immediately on script load (not just DOMContentLoaded) so numbers
-       are always live — no stale cache numbers from a previous session */
-    memoryStore.ready().then(function(){
+    document.addEventListener('DOMContentLoaded',()=>{
       refreshStats();
-      setInterval(refreshStats, 30000); // refresh every 30s (was 60s)
+      setInterval(refreshStats,60000);
     });
 
     /* ── Reports ── */
@@ -810,6 +752,16 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideLogoutModal();hideReportsModal();}});
 
     /* ── Toast ── */
+
+    /* access-denied redirect handler */
+    (function(){
+      var p=new URLSearchParams(window.location.search);
+      if(p.get('access')==='denied'){
+        var mod=p.get('module')||'that module';
+        setTimeout(function(){showToast('Access denied: no permission for '+mod+'.','error');},400);
+        history.replaceState(null,'','dashboard.html');
+      }
+    })();
     function showToast(msg,type){
       const w=document.getElementById('toastWrap');
       const t=document.createElement('div');
