@@ -6,6 +6,8 @@
   <title>Jobs Records</title>
   <script>(function(){try{var t=window.neonStorage?window.neonStorage.getItem('dit_theme'):localStorage.getItem('dit_theme');document.documentElement.setAttribute('data-theme',t||'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
 </script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -359,7 +361,19 @@
   <script src="neon-storage.js"></script>
 </head>
 <body>
-    <script>try { if (!JSON.parse(sessionStorage.getItem('loggedInUser') || 'null')) window.location.replace('index.html'); } catch (e) { sessionStorage.clear(); window.location.replace('index.html'); }</script>
+    <script>
+      try {
+        var _lu = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null');
+        if (!_lu) { window.location.replace('index.html'); }
+        else {
+          var _isAdmin = ['admin','administrator'].indexOf((_lu.role||'').toLowerCase()) > -1;
+          if (!_isAdmin) {
+            var _m = _lu.modules && _lu.modules['jobscard'];
+            if (!(_m && (_m === true || _m.view))) { window.location.replace('dashboard.html?access=denied&module=Jobs Card'); }
+          }
+        }
+      } catch(e) { sessionStorage.clear(); window.location.replace('index.html'); }
+    </script>
     <div class="module-background" aria-hidden="true"><canvas id="moduleBgCanvas"></canvas></div>
 
   <!-- TOAST NOTIFICATIONS -->
@@ -763,19 +777,9 @@
   <!-- JAVASCRIPT LOGIC -->
   <script>
         function toggleTheme() {
-      var html = document.documentElement;
-      var cur = html.getAttribute('data-theme') || 'light';
-      var next = cur === 'dark' ? 'light' : 'dark';
-      html.setAttribute('data-theme', next);
-      try { localStorage.setItem('dit_theme', next); } catch(e) {}
-      try { if (window.neonStorage) window.neonStorage.setItem('dit_theme', next).catch(function(){}); } catch(e) {}
-      var icon = document.getElementById('themeIcon');
-      if (icon) icon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-      var moon = document.querySelector('.moon-icon');
-      var sun  = document.querySelector('.sun-icon');
-      if (moon) moon.style.display = next === 'dark' ? 'none' : 'block';
-      if (sun)  sun.style.display  = next === 'dark' ? 'block' : 'none';
-    }
+            document.documentElement.removeAttribute('data-theme');
+            /* theme: set via neonStorage */
+        }
     /* --- STATE MANAGEMENT --- */
     let jobs = [];
     let jobCounter = parseInt((function(){try{return window.neonStorage?window.neonStorage.getItem('ditJobCounter'):null;}catch(e){return null;}}())) || 1;
