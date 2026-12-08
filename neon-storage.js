@@ -144,4 +144,14 @@
      */
     get _cache() { return values; }
   };
+
+  // ── Keep-alive ping every 4 minutes so the serverless function never cold-starts ──
+  setInterval(function () {
+    try {
+      var ping = new XMLHttpRequest();
+      ping.open('GET', API_ROOT + '/api_ping', true);
+      ping.send();
+    } catch (e) { /* silent */ }
+  }, 4 * 60 * 1000);
+
 })();
