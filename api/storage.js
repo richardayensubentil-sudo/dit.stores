@@ -129,9 +129,18 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      // Auto-trim activity logs on every write — keeps them under 60 entries
+      const ACTIVITY_KEYS = ['dit_activity_log_v1', 'dit_pay_stores_activity_v1'];
+      let finalValue = value;
+      if (ACTIVITY_KEYS.includes(key)) {
+        try {
+          const arr = JSON.parse(value);
+          if (Array.isArray(arr) && arr.length > 60) finalValue = JSON.stringify(arr.slice(-60));
+        } catch(e) {}
+      }
       await sql`
         INSERT INTO app_storage (storage_key, storage_value, updated_at)
-        VALUES (${key}, ${value}, NOW())
+        VALUES (${key}, ${finalValue}, NOW())
         ON CONFLICT (storage_key) DO UPDATE
           SET storage_value = EXCLUDED.storage_value,
               updated_at    = NOW()
