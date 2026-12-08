@@ -11534,7 +11534,7 @@ body::after {
                 });
             }
 
-            document.addEventListener('DOMContentLoaded', () => { loadState(); initApp(); });
+            document.addEventListener('DOMContentLoaded', () => { loadState(); initApp(); /* background refresh from Neon without blocking UI */ if (memoryStore.refresh) { memoryStore.refresh().then(() => { loadState(); renderMainTable(); renderSidebarCategories(); renderSidebarOffices(); updateDashboard(); }).catch(() => {}); } });
 
             var activitySnapshot = null;
             function recordInventoryActivity(action, detail, office, itemName) {
