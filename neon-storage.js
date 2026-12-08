@@ -2,8 +2,15 @@
   // All application data is persisted by the server API in Neon Postgres.
   // The values object is a per-page in-memory cache populated on load.
   const API_ROOT = '/api/storage';
+  const SESSION_CACHE_KEY = '__neon_cache__';
   const values = Object.create(null);
   let loadError = null;
+
+  // ── Seed from sessionStorage first (instant — no network) ───────────────
+  try {
+    const cached = sessionStorage.getItem(SESSION_CACHE_KEY);
+    if (cached) Object.assign(values, JSON.parse(cached));
+  } catch(e) {}
 
   // ── Initial bulk load (synchronous so page scripts can read immediately) ──
   try {
@@ -11,9 +18,11 @@
     request.open('GET', API_ROOT, false); // synchronous
     request.send();
     if (request.status >= 200 && request.status < 300) {
-      Object.assign(values, JSON.parse(request.responseText));
+      const fresh = JSON.parse(request.responseText);
+      Object.assign(values, fresh);
+      // Cache in sessionStorage so next page navigation is instant
+      try { sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(values)); } catch(e) {}
     } else {
-      // Non-fatal: page can still work, writes will go direct to Neon
       console.warn('neon-storage: initial load returned HTTP ' + request.status + ' — running without cache');
     }
   } catch (error) {
@@ -90,6 +99,7 @@
       try {
         syncRequest('PUT', API_ROOT + '/' + encodeURIComponent(key), body);
         values[key] = serialized; // update cache only after confirmed write
+        try { sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(values)); } catch(e) {}
       } catch (error) {
         console.error('neon-storage: setItem failed for key "' + key + '":', error.message || error);
         throw error;
@@ -126,6 +136,8 @@
               Object.keys(values).forEach(function (k) { delete values[k]; });
               Object.assign(values, fresh);
               loadError = null;
+              // Update sessionStorage cache
+              try { sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(values)); } catch(e) {}
               resolve(fresh);
             } catch (e) {
               reject(e);
@@ -144,14 +156,4 @@
      */
     get _cache() { return values; }
   };
-
-  // ── Keep-alive ping every 4 minutes so the serverless function never cold-starts ──
-  setInterval(function () {
-    try {
-      var ping = new XMLHttpRequest();
-      ping.open('GET', API_ROOT + '/api_ping', true);
-      ping.send();
-    } catch (e) { /* silent */ }
-  }, 4 * 60 * 1000);
-
 })();
