@@ -732,12 +732,11 @@
       applyModuleAccess();
     });
 
-    /* Hide module cards the user has no access to */
     function applyModuleAccess(){
       var user=null;
       try{user=JSON.parse(sessionStorage.getItem('loggedInUser')||'null');}catch(e){}
       if(!user)return;
-      var isAdmin=['admin','administrator'].indexOf((user.role||'').toLowerCase())>-1;
+      var isAdmin=['admin','administrator'].indexOf((user.role||''). toLowerCase())>-1;
       if(isAdmin)return;
       var map={'clothing.html':'clothing','inventories.html':'inventories','pay-stores.html':'payStores','jobscard.html':'jobscard','personnel.html':'personnel','reports.html':'reports'};
       document.querySelectorAll('.dashboard .card').forEach(function(card){
@@ -773,7 +772,7 @@
     /* access-denied redirect */
     (function(){
       var p=new URLSearchParams(window.location.search);
-      if(p.get('access')==='denied'){
+      if(p.get('access')=== 'denied'){
         var mod=p.get('module')||'that module';
         setTimeout(function(){showToast('Access denied: no permission for '+mod+'.','error');},400);
         history.replaceState(null,'','dashboard.html');
