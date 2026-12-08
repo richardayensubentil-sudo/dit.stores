@@ -77,7 +77,6 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET' && key === null) {
       // Exclude large data keys from bulk load — each page fetches its own key individually
       const SKIP_BULK = [
-        'dit_stores_data_v33',
         'dit_activity_log_v1',
         'dit_pay_stores_activity_v1',
         'military_clothing_db_v6',
