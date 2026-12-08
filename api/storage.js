@@ -75,20 +75,9 @@ module.exports = async function handler(req, res) {
   try {
     // ── GET /api/storage — dump all key-value pairs ──────────────────────────
     if (req.method === 'GET' && key === null) {
-      // Exclude large data keys from bulk load — each page fetches its own key individually
-      const SKIP_BULK = [
-        'dit_activity_log_v1',
-        'dit_pay_stores_activity_v1',
-        'military_clothing_db_v6',
-        'military_clothing_issues_v1',
-        'military_clothing_receipts_v1',
-        'military_saved_forms_v3',
-      ];
       const rows = await sql`SELECT storage_key, storage_value FROM app_storage ORDER BY updated_at DESC`;
       const out = {};
-      for (const r of rows) {
-        if (!SKIP_BULK.includes(r.storage_key)) out[r.storage_key] = r.storage_value;
-      }
+      for (const r of rows) out[r.storage_key] = r.storage_value;
       return sendJson(res, 200, out);
     }
 
@@ -128,18 +117,9 @@ module.exports = async function handler(req, res) {
         });
       }
 
-      // Auto-trim activity logs on every write — keeps them under 60 entries
-      const ACTIVITY_KEYS = ['dit_activity_log_v1', 'dit_pay_stores_activity_v1'];
-      let finalValue = value;
-      if (ACTIVITY_KEYS.includes(key)) {
-        try {
-          const arr = JSON.parse(value);
-          if (Array.isArray(arr) && arr.length > 60) finalValue = JSON.stringify(arr.slice(-60));
-        } catch(e) {}
-      }
       await sql`
         INSERT INTO app_storage (storage_key, storage_value, updated_at)
-        VALUES (${key}, ${finalValue}, NOW())
+        VALUES (${key}, ${value}, NOW())
         ON CONFLICT (storage_key) DO UPDATE
           SET storage_value = EXCLUDED.storage_value,
               updated_at    = NOW()
@@ -171,11 +151,4 @@ module.exports = async function handler(req, res) {
 
     return sendJson(res, 500, { error: 'Storage error: ' + msg.slice(0, 200) });
   }
-};
-
-// Allow large payloads (import files up to 50 MB)
-module.exports.config = {
-  api: {
-    bodyParser: { sizeLimit: '50mb' },
-  },
 };
