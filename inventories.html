@@ -6545,6 +6545,7 @@ body::after {
 
 </style>
   <script src="neon-storage.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body>
   <div id="printArea" style="display:none"></div>
@@ -11663,7 +11664,7 @@ body::after {
                 })();
                 document.getElementById('hamburgerBtn').onclick = () => { document.getElementById('sidebar').classList.toggle('open'); };
                 document.getElementById('sheetAddItemBtn').onclick = () => { const cat = document.getElementById('sheetCategoryName').textContent; closeModal('categorySheetModal'); openAddItemModal(cat); };
-                document.getElementById('sheetCloseBtn').onclick = () => { _currentOpenSheetCategory = null; closeModal('categorySheetModal'); };
+                document.getElementById('sheetCloseBtn').onclick = () => { _currentOpenSheetCategory = null; requestAnimationFrame(() => { closeModal('categorySheetModal'); renderMainTable(); updateDashboard(); }); };
 
                 document.getElementById('deleteCancelBtn').addEventListener('click', () => closeModal('deleteModal'));
                 document.getElementById('returnCancelBtn').addEventListener('click', () => closeModal('returnModal'));
@@ -11687,7 +11688,7 @@ body::after {
                 document.getElementById('exportCancelBtn').addEventListener('click', () => closeModal('exportModal'));
                 document.getElementById('exportDeptCancelBtn').addEventListener('click', () => closeModal('exportDeptModal'));
 
-                document.getElementById('allCatBtn').onclick = () => { state.activeCategory = null; document.getElementById('allCatBtn').classList.add('active-btn'); renderSidebarCategories(); renderMainTable(); updateDashboard(); };
+                document.getElementById('allCatBtn').onclick = () => { state.activeCategory = null; document.getElementById('allCatBtn').classList.add('active-btn'); requestAnimationFrame(() => { renderSidebarCategories(); renderMainTable(); updateDashboard(); }); };
                 document.getElementById('safeKeepingBtn').onclick = () => { openSafeKeepingView(); };
                 document.getElementById('addItemQtyWithoutSerial').addEventListener('input', addUpdateSerialCalc);
 
@@ -12086,12 +12087,32 @@ body::after {
                     tbody.innerHTML = '<tr><td class="empty-table-msg" colspan="' + (isStoresView ? 13 : 12) + '">No items found. Add items or adjust filters.</td></tr>';
                     return;
                 }
-                items.forEach((item, idx) => {
+                // Chunked render — paint first 30 rows immediately, rest in rAF chunks
+                const CHUNK = 30;
+                const frag = document.createDocumentFragment();
+                items.slice(0, CHUNK).forEach((item, idx) => {
                     const tr = document.createElement('tr');
                     if (_selectedItemIds.has(item.id)) tr.classList.add('selected-row');
                     tr.innerHTML = renderDefaultStoreRow(item, idx, isStoresView);
-                    tbody.appendChild(tr);
+                    frag.appendChild(tr);
                 });
+                tbody.appendChild(frag);
+                if (items.length > CHUNK) {
+                    let start = CHUNK;
+                    function renderChunk() {
+                        const f2 = document.createDocumentFragment();
+                        items.slice(start, start + CHUNK).forEach((item, i) => {
+                            const tr = document.createElement('tr');
+                            if (_selectedItemIds.has(item.id)) tr.classList.add('selected-row');
+                            tr.innerHTML = renderDefaultStoreRow(item, start + i, isStoresView);
+                            f2.appendChild(tr);
+                        });
+                        tbody.appendChild(f2);
+                        start += CHUNK;
+                        if (start < items.length) requestAnimationFrame(renderChunk);
+                    }
+                    requestAnimationFrame(renderChunk);
+                }
                 updateSelectAllCheckbox();
                 applyColVisibility();
             }
@@ -12181,11 +12202,11 @@ body::after {
 
             window.returnFromStatusTable = function (itemId, sk) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s || s.status !== 'loaned') return; s.status = 'available'; delete s.loanTo; delete s.loanLocation; delete s.loanContact; delete s.loanDate; delete s.loanRank; delete s.loanSvcNo; saveState(); updateDashboard(); showToast('Item returned successfully.'); openStatusTable('loan'); };
 
-            function renderSidebarCategories() { const c = document.getElementById('catLabels'); c.innerHTML = ''; const allCatBtn = document.getElementById('allCatBtn'); if (state.activeCategory) { allCatBtn.classList.remove('active-btn'); } else { allCatBtn.classList.add('active-btn'); } state.data.categories.filter(cat => cat.dept === state.activeDept).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).forEach(cat => { const ci = state.data.items.filter(i => i.category === cat.name && i.department === state.activeDept); const un = new Set(ci.map(i => String(i.name || '').trim().toLowerCase()).filter(Boolean)).size; let tq = 0; ci.forEach(i => { tq += getItemQtyInfo(i).total; }); const btn = document.createElement('div'); btn.className = 'cat-btn' + (state.activeCategory === cat.name ? ' active' : ''); btn.innerHTML = '<div class="cat-label" style="flex:1">' + escHtml(cat.name) + '</div><div style="display:flex;align-items:center;"><span class="cat-count">' + un + ' Types, ' + tq + ' Items</span><button class="cat-menu-btn" onclick="event.stopPropagation();showCatMenu(event,\'' + escAttr(cat.name) + '\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>'; btn.addEventListener('click', () => { state.activeCategory = cat.name; renderSidebarCategories(); renderMainTable(); updateDashboard(); openCategorySheet(cat.name); }); c.appendChild(btn); }); }
+            function renderSidebarCategories() { const c = document.getElementById('catLabels'); c.innerHTML = ''; const allCatBtn = document.getElementById('allCatBtn'); if (state.activeCategory) { allCatBtn.classList.remove('active-btn'); } else { allCatBtn.classList.add('active-btn'); } state.data.categories.filter(cat => cat.dept === state.activeDept).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).forEach(cat => { const ci = state.data.items.filter(i => i.category === cat.name && i.department === state.activeDept); const un = new Set(ci.map(i => String(i.name || '').trim().toLowerCase()).filter(Boolean)).size; let tq = 0; ci.forEach(i => { tq += getItemQtyInfo(i).total; }); const btn = document.createElement('div'); btn.className = 'cat-btn' + (state.activeCategory === cat.name ? ' active' : ''); btn.innerHTML = '<div class="cat-label" style="flex:1">' + escHtml(cat.name) + '</div><div style="display:flex;align-items:center;"><span class="cat-count">' + un + ' Types, ' + tq + ' Items</span><button class="cat-menu-btn" onclick="event.stopPropagation();showCatMenu(event,\'' + escAttr(cat.name) + '\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>'; btn.addEventListener('click', () => { state.activeCategory = cat.name; requestAnimationFrame(() => { renderSidebarCategories(); renderMainTable(); updateDashboard(); openCategorySheet(cat.name); }); }); c.appendChild(btn); }); }
 
             function renderSidebarOffices() { const c = document.getElementById('officeList'); c.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).sort((a, b) => { if (a.isDefault && !b.isDefault) return -1; if (!a.isDefault && b.isDefault) return 1; return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }); }).forEach(off => { const btn = document.createElement('button'); btn.className = 'office-btn' + (state.activeOffice === off.name ? ' active' : '') + (off.isDefault && state.activeOffice !== off.name ? ' default-store' : ''); const deptPw = getDeptAccessPassword(off.dept); const pwBadge = (off.isDefault || !deptPw) ? '' : '<span class="office-lock-badge" title="Password protected"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>'; btn.innerHTML = '<span>' + escHtml(off.name) + '</span>' + pwBadge + '<button class="office-menu-btn" onclick="event.stopPropagation();showOfficeMenu(event,\'' + escAttr(off.name) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>'; btn.onclick = (e) => { if (e.target.closest('.office-menu-btn')) return; selectOffice(off.name); }; c.appendChild(btn); }); }
 
-            function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; renderSidebarOffices(); renderMainTable(); updateDashboard(); }
+            function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; requestAnimationFrame(() => { renderSidebarOffices(); renderMainTable(); updateDashboard(); }); }
 
             function renderDeptTabs() {
                 const wrap = document.getElementById('deptTabsWrap');
