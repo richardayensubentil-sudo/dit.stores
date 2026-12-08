@@ -763,7 +763,11 @@
     function hideLogoutModal(){document.getElementById('logoutModal').classList.remove('active');}
     function confirmLogout(){
       hideLogoutModal();showToast('Logging out…','success');
-      setTimeout(()=>{sessionStorage.clear();window.location.href='index.html';},800);
+      setTimeout(()=>{
+        if(window.neonStorage && window.neonStorage.clearCache) window.neonStorage.clearCache();
+        sessionStorage.clear();
+        window.location.href='index.html';
+      },800);
     }
     document.getElementById('logoutModal').addEventListener('click',e=>{if(e.target===e.currentTarget)hideLogoutModal();});
     document.getElementById('reportsModal').addEventListener('click',e=>{if(e.target===e.currentTarget)hideReportsModal();});
