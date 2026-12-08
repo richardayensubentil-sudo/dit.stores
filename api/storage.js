@@ -75,8 +75,15 @@ module.exports = async function handler(req, res) {
   try {
     // ── GET /api/storage — dump all key-value pairs ──────────────────────────
     if (req.method === 'GET' && key === null) {
-      // Exclude heavy activity logs from bulk load — they are fetched individually when needed
-      const SKIP_BULK = ['dit_activity_log_v1', 'dit_pay_stores_activity_v1'];
+      // Exclude heavy keys not needed on page load — fetched individually when needed
+      const SKIP_BULK = [
+        'dit_activity_log_v1',
+        'dit_pay_stores_activity_v1',
+        'military_clothing_db_v6',
+        'military_clothing_issues_v1',
+        'military_clothing_receipts_v1',
+        'military_saved_forms_v3',
+      ];
       const rows = await sql`SELECT storage_key, storage_value FROM app_storage ORDER BY updated_at DESC`;
       const out = {};
       for (const r of rows) {
