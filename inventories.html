@@ -11584,7 +11584,13 @@ body::after {
                             if (item.type === 'bulk' && typeof item.bodyNo === 'undefined') item.bodyNo = '';
                         });
                         delete state.data.savedForms;
-                        saveState();
+
+                        // Establish the baseline before the first user-initiated save.
+                        // Calling saveState() here previously treated every existing item
+                        // as newly added because activitySnapshot was still null. That
+                        // generated one synchronous storage write per inventory item and
+                        // blocked the browser while the Inventory page opened.
+                        activitySnapshot = JSON.parse(JSON.stringify(state.data.items || []));
                     } catch (e) { console.error('LoadState error:', e); state = JSON.parse(JSON.stringify(defaultState)); }
                 }
             }
