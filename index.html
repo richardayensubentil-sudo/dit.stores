@@ -1246,9 +1246,13 @@
       // Determine the select box value based on the boolean privileges
       function getPermissionLevel(priv) {
         if (priv.view && priv.add && priv.edit && priv.delete) return "full";
-        if (priv.view && priv.add && priv.edit) return "edit";
-        if (priv.view && priv.add) return "add";
-        if (priv.view && priv.delete) return "delete"; // View & Delete mapped
+        if (priv.view && priv.edit && !priv.add && !priv.delete) return "edit";
+        if (priv.view && priv.add && !priv.edit && !priv.delete) return "add";
+        if (priv.view && priv.delete && !priv.add && !priv.edit) return "delete";
+        if (priv.view && !priv.add && !priv.edit && !priv.delete) return "view";
+        // Legacy records created by the old dropdown mapped "View & Edit" to Add+Edit.
+        // Prefer the explicit Edit choice when both are set but Delete is not.
+        if (priv.view && priv.add && priv.edit && !priv.delete) return "edit";
         if (priv.view) return "view";
         return "none";
       }
@@ -1299,7 +1303,7 @@
           let priv = { view: false, add: false, edit: false, delete: false };
           // Base view permission for any level other than 'none'
           if (["view", "add", "edit", "delete", "full"].includes(val)) priv.view = true;
-          if (["add", "edit", "full"].includes(val)) priv.add = true;
+          if (["add", "full"].includes(val)) priv.add = true;
           if (["edit", "full"].includes(val)) priv.edit = true;
           if (["delete", "full"].includes(val)) priv.delete = true;
           
@@ -1344,7 +1348,7 @@
           const val = block.querySelector("select")?.value || "none";
           privileges[block.dataset.departmentKey] = {
             view: ["view", "add", "edit", "delete", "full"].includes(val),
-            add: ["add", "edit", "full"].includes(val),
+            add: ["add", "full"].includes(val),
             edit: ["edit", "full"].includes(val),
             delete: ["delete", "full"].includes(val),
           };
@@ -1398,7 +1402,21 @@
           }
           const departments = await getDepartments();
           let changed = false;
+          function migrateLegacyEditPrivilegeMap(map) {
+            if (!map || typeof map !== "object") return;
+            Object.keys(map).forEach((key) => {
+              const privilege = map[key];
+              // The old dropdown accidentally stored View & Edit as Add+Edit.
+              // The dropdown is mutually exclusive, so restore the intended Edit-only meaning.
+              if (privilege && privilege.view && privilege.add && privilege.edit && !privilege.delete) {
+                privilege.add = false;
+                changed = true;
+              }
+            });
+          }
           parsed.forEach((user) => {
+            migrateLegacyEditPrivilegeMap(user.modules);
+            migrateLegacyEditPrivilegeMap(user.departmentPrivileges);
             if (user.departmentPrivileges && typeof user.departmentPrivileges === "object") return;
             user.departmentPrivileges = isAdminRole(user.role)
               ? getFullDepartmentPrivileges(departments)

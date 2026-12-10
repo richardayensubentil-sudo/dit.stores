@@ -6545,6 +6545,7 @@ body::after {
 
 </style>
   <script src="neon-storage.js"></script>
+  <script src="access-control.js"></script>
 </head>
 <body>
   <div id="printArea" style="display:none"></div>
@@ -6858,6 +6859,14 @@ body::after {
                     <tbody id="itemsBody"></tbody>
                 </table>
             </div>
+            <div id="inventoryPagination" class="inventory-pagination" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--border-color)">
+                <span id="inventoryPageInfo" style="font-size:.78rem;color:var(--text-dim)"></span>
+                <div style="display:flex;gap:6px;align-items:center">
+                    <button type="button" class="btn btn-outline" id="inventoryPrevPage" style="padding:5px 10px">Previous</button>
+                    <span id="inventoryPageNumber" style="font-size:.78rem;color:var(--text-dim);min-width:65px;text-align:center"></span>
+                    <button type="button" class="btn btn-outline" id="inventoryNextPage" style="padding:5px 10px">Next</button>
+                </div>
+            </div>
         </div>
         <div class="col-toggle-menu" id="colToggleMenu"></div>
 
@@ -6968,6 +6977,7 @@ body::after {
                                 <option value="Roll">Roll</option>
                             </select></div>
                     </div>
+                    <div class="form-group" style="margin-bottom:10px"><label for="addItemBrand">Brand / Manufacturer</label><input id="addItemBrand" placeholder="e.g. Samsung, LG, Nasco" data-capitalize></div>
                     <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
                         <div class="form-group" style="flex:1;min-width:0;margin-bottom:0"><label
                                 style="font-weight:600;margin-bottom:5px;display:block">Tracking Mode</label>
@@ -7108,6 +7118,11 @@ body::after {
                 <option value="T">Tech</option>
             </select>
         </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:12px">
+        <label for="editItemBrand">Brand / Manufacturer</label>
+        <input id="editItemBrand" placeholder="e.g. Samsung, LG, Nasco" data-capitalize>
     </div>
 
     <div class="form-group" id="editTrackingModeGroup" style="margin-bottom:12px">
@@ -8804,7 +8819,7 @@ body::after {
             : "-";
           var toHtml = "<span>" + skEscapeHtml(toName) + "</span>";
           if (otherOuts.length > 0) {
-            var safeName = skEscapeHtml(item.name).replace(/'/g, "\\'");
+            var safeName = skEscapeHtml(item.name).replace(/'/g, "\'");
             toHtml +=
               '<button class="mini-trigger" onclick="skOpenToHistory(event, \'' +
               safeName +
@@ -8814,7 +8829,7 @@ body::after {
           // Loan count
           var loanCountHtml;
           if (loanCount > 0) {
-            var safeName2 = skEscapeHtml(item.name).replace(/'/g, "\\'");
+            var safeName2 = skEscapeHtml(item.name).replace(/'/g, "\'");
             loanCountHtml =
               '<span class="loan-count-link" onclick="skShowLoanDetails(event, \'' +
               safeName2 +
@@ -11011,7 +11026,7 @@ body::after {
             // an apostrophe (e.g. an item name like "Soldier's Kit"). This escapes backslashes/quotes so
             // the value survives as a valid JS string literal, while still HTML-escaping & " < > for the
             // surrounding double-quoted attribute.
-            function escJsAttr(s) { if (!s) return ''; return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '\\n').replace(/\r/g, ''); }
+            function escJsAttr(s) { if (!s) return ''; return String(s).replace(/\\/g, '\\\').replace(/'/g, "\'").replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '\\n').replace(/\r/g, ''); }
 
             function confirmUser(message, onConfirm) {
                 const overlay = document.createElement('div');
@@ -11198,7 +11213,7 @@ body::after {
             // ----- Body No. override support -----
             // A Body No. that doesn't follow GHQ/DIT/<TECH|GEN>/<n>/<yy> is "custom" and is stored verbatim.
             function isCustomBodyNo(full) { const t = String(full || '').trim(); return !!t && !parseFullBodyNo(t); }
-            const BN_OVERRIDE_BTN = '<button type="button" class="bn-override-btn" title="Override: type a full Body No. that does not use the default prefix" aria-label="Override Body No. prefix"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>';
+            const BN_OVERRIDE_BTN = '<button type="button" class="bn-override-btn" title="Edit the complete Body No., including the department/location prefix" aria-label="Edit full Body Number" style="font-size:.62rem;font-weight:700;white-space:nowrap;padding:3px 6px">Edit full</button>';
             // Reads a body-no input group: override mode returns the typed text as-is, otherwise prefix/year are applied.
             function resolveBodyNo(numInput, yearInput, itemClass) {
                 if (!numInput) return '';
@@ -11226,7 +11241,7 @@ body::after {
                     if (dept && it.department !== dept) return;
                     if (category && it.category !== category) return;
                     if (office && it.office !== office) return;
-                    const key = [it.department, it.category, it.office, it.type, normItemName(it.name)].join('||');
+                    const key = [it.department, it.category, it.office, it.type, normItemName(it.name), String(it.brand || '').trim().toLowerCase()].join('||');
                     if (!groups.has(key)) groups.set(key, []);
                     groups.get(key).push(it);
                 });
@@ -11249,6 +11264,7 @@ body::after {
                             });
                         }
                         if (!keep.image && o.image) keep.image = o.image;
+                        if (!keep.brand && o.brand) keep.brand = o.brand;
                         if (!Array.isArray(keep.history)) keep.history = [];
                         (o.history || []).forEach(h => keep.history.push(h));
                         keep.history.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
@@ -11283,6 +11299,8 @@ body::after {
 
             const defaultState = { activeDept: 'DIT', activeCategory: null, activeOffice: null, searchQuery: "", invoiceCounter: 1, invoiceYear: new Date().getFullYear(), receiveInvoiceCounter: 1, borrowerMemory: {}, departments: ['DIT'], defaultDept: 'DIT', deptPasswords: {}, data: { categories: [], offices: [], items: [], transactions: [], savedDocs: [], customColumns: [] } };
             let state = JSON.parse(JSON.stringify(defaultState));
+            const INVENTORY_PAGE_SIZE = 100;
+            let currentInventoryPage = 1;
 
             function getSharedDepartments() {
               const stored = memoryStore.getItem(DEPARTMENTS_KEY);
@@ -11628,14 +11646,14 @@ body::after {
                 searchModalCloseBtn.addEventListener('click', () => closeModal('searchModal'));
                 searchModalInput.addEventListener('input', () => {
                     const query = searchModalInput.value.trim().toLowerCase();
-                    state.searchQuery = searchModalInput.value.trim(); saveState();
+                    state.searchQuery = searchModalInput.value.trim(); currentInventoryPage = 1; saveState();
                     if (!query) { searchModalResults.innerHTML = '<div class="search-modal-empty">Type to search across all departments</div>'; renderMainTable(); return; }
                     renderMainTable();
                     const results = state.data.items.filter(item => item.name.toLowerCase().includes(query) || (item.serials && item.serials.some(s => s.no.toLowerCase().includes(query))) || item.category.toLowerCase().includes(query) || item.office.toLowerCase().includes(query));
                     if (results.length === 0) { searchModalResults.innerHTML = '<div class="search-modal-empty">No items found matching "' + escHtml(searchModalInput.value.trim()) + '"</div>'; return; }
                     searchModalResults.innerHTML = results.slice(0, 30).map(item => { const q = getItemQtyInfo(item); const iconInner = item.image ? `<img src="${escAttr(item.image)}" alt="">` : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'; return `<div class="search-modal-result-item" onclick="handleSearchResultClick('${escAttr(item.id)}', '${escAttr(item.department)}')"><div class="search-modal-result-icon">${iconInner}</div><div class="search-modal-result-info"><div class="search-modal-result-name">${escHtml(item.name)}</div><div class="search-modal-result-meta"><span>${escHtml(item.department)}</span><span>&middot;</span><span>${escHtml(item.category)}</span><span>&middot;</span><span>${escHtml(item.office)}</span><span class="search-modal-result-qty">Qty: ${q.total}</span></div></div></div>`; }).join('');
                 });
-                function jumpToSearchResult(itemId, dept) { state.activeDept = dept; document.querySelectorAll('.tab-btn').forEach(b => { b.classList.toggle('active', b.dataset.dept === dept); }); state.searchQuery = searchModalInput.value.trim(); closeModal('searchModal'); refreshAll(); setTimeout(() => { const row = document.querySelector(`input[data-item-id="${itemId}"]`); if (row) { const tr = row.closest('tr'); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.style.transition = 'background 0.5s'; tr.style.background = 'rgba(8,145,178,0.2)'; setTimeout(() => { tr.style.background = ''; }, 2000); } } }, 300); }
+                function jumpToSearchResult(itemId, dept) { state.activeDept = dept; document.querySelectorAll('.tab-btn').forEach(b => { b.classList.toggle('active', b.dataset.dept === dept); }); state.searchQuery = searchModalInput.value.trim(); currentInventoryPage = 1; closeModal('searchModal'); refreshAll(); setTimeout(() => { const row = document.querySelector(`input[data-item-id="${itemId}"]`); if (row) { const tr = row.closest('tr'); if (tr) { tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); tr.style.transition = 'background 0.5s'; tr.style.background = 'rgba(8,145,178,0.2)'; setTimeout(() => { tr.style.background = ''; }, 2000); } } }, 300); }
                 window.handleSearchResultClick = function (itemId, dept) { if (!isAdminMode && !getVisibleDepartments().includes(dept)) { showToast('You do not have access to this department.', 'error'); return; } jumpToSearchResult(itemId, dept); };
                 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); openSearchBtn.click(); } if (e.key === 'Escape' && searchModal.style.display === 'flex') { closeModal('searchModal'); } });
 
@@ -12031,7 +12049,7 @@ body::after {
                 revealActiveDeptData();
             }
 
-            function getFilteredItems() { return state.data.items.filter(item => item.department === state.activeDept && (state.activeCategory ? item.category === state.activeCategory : true) && (state.activeOffice ? item.office === state.activeOffice : true) && (item.name.toLowerCase().includes(state.searchQuery.toLowerCase()) || (item.serials && item.serials.some(s => s.no.toLowerCase().includes(state.searchQuery.toLowerCase()))))).sort((a, b) => a.category.localeCompare(b.category)); }
+            function getFilteredItems() { return state.data.items.filter(item => item.department === state.activeDept && (state.activeCategory ? item.category === state.activeCategory : true) && (state.activeOffice ? item.office === state.activeOffice : true) && (item.name.toLowerCase().includes(state.searchQuery.toLowerCase()) || String(item.brand || '').toLowerCase().includes(state.searchQuery.toLowerCase()) || (item.serials && item.serials.some(s => s.no.toLowerCase().includes(state.searchQuery.toLowerCase()))))).sort((a, b) => a.category.localeCompare(b.category)); }
 
             function getItemQtyInfo(item) {
                 if (item.type === 'bulk') { const total = item.qty || 0; return { total, available: item.qtyAvailable || 0, us: 0, loaned: 0, issued: 0, serv: total, wos: 0, wosAvail: 0 }; }
@@ -12059,34 +12077,52 @@ body::after {
                 const tbody = document.getElementById('itemsBody');
                 tbody.innerHTML = '';
                 const items = getFilteredItems();
+                const totalPages = Math.max(1, Math.ceil(items.length / INVENTORY_PAGE_SIZE));
+                currentInventoryPage = Math.min(Math.max(1, currentInventoryPage), totalPages);
+                const startIndex = (currentInventoryPage - 1) * INVENTORY_PAGE_SIZE;
+                const pageItems = items.slice(startIndex, startIndex + INVENTORY_PAGE_SIZE);
 
-                // Determine if we're viewing the default Stores office
                 const activeOff = state.data.offices.find(o => o.dept === state.activeDept && o.name === state.activeOffice);
                 const isStoresView = !!(activeOff && activeOff.isDefault);
-
-                // Toggle stores-mode class on the table card
                 const tableCard = document.getElementById('mainTableCard');
                 const banner = document.getElementById('storesTableBanner');
                 if (tableCard) tableCard.classList.toggle('stores-mode', isStoresView);
                 if (banner) banner.classList.toggle('visible', isStoresView);
-
-                // Also toggle Location th visibility (already handled by CSS, but keep ARIA tidy)
                 const locTh = document.querySelector('#tableHeadRow .col-location');
                 if (locTh) locTh.style.display = isStoresView ? '' : 'none';
 
-                if (items.length === 0) {
+                const pagination = document.getElementById('inventoryPagination');
+                const info = document.getElementById('inventoryPageInfo');
+                const number = document.getElementById('inventoryPageNumber');
+                const prev = document.getElementById('inventoryPrevPage');
+                const next = document.getElementById('inventoryNextPage');
+                if (pagination) pagination.style.display = items.length > INVENTORY_PAGE_SIZE ? 'flex' : 'none';
+                if (info) info.textContent = items.length ? ('Showing ' + (startIndex + 1) + '–' + Math.min(startIndex + pageItems.length, items.length) + ' of ' + items.length + ' records') : '0 records';
+                if (number) number.textContent = currentInventoryPage + ' / ' + totalPages;
+                if (prev) prev.disabled = currentInventoryPage <= 1;
+                if (next) next.disabled = currentInventoryPage >= totalPages;
+
+                if (pageItems.length === 0) {
                     tbody.innerHTML = '<tr><td class="empty-table-msg" colspan="' + (isStoresView ? 13 : 12) + '">No items found. Add items or adjust filters.</td></tr>';
+                    updateSelectAllCheckbox();
                     return;
                 }
-                items.forEach((item, idx) => {
+                pageItems.forEach((item, idx) => {
                     const tr = document.createElement('tr');
                     if (_selectedItemIds.has(item.id)) tr.classList.add('selected-row');
-                    tr.innerHTML = renderDefaultStoreRow(item, idx, isStoresView);
+                    tr.innerHTML = renderDefaultStoreRow(item, startIndex + idx, isStoresView);
                     tbody.appendChild(tr);
                 });
                 updateSelectAllCheckbox();
                 applyColVisibility();
             }
+
+            (function bindInventoryPagination() {
+                const prev = document.getElementById('inventoryPrevPage');
+                const next = document.getElementById('inventoryNextPage');
+                if (prev) prev.addEventListener('click', function () { currentInventoryPage = Math.max(1, currentInventoryPage - 1); renderMainTable(); });
+                if (next) next.addEventListener('click', function () { currentInventoryPage += 1; renderMainTable(); });
+            })();
 
             function renderDefaultStoreRow(item, idx, isStoresView) {
                 const q = getItemQtyInfo(item); const isTransferredOut = q.total === 0;
@@ -12173,11 +12209,52 @@ body::after {
 
             window.returnFromStatusTable = function (itemId, sk) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s || s.status !== 'loaned') return; s.status = 'available'; delete s.loanTo; delete s.loanLocation; delete s.loanContact; delete s.loanDate; delete s.loanRank; delete s.loanSvcNo; saveState(); updateDashboard(); showToast('Item returned successfully.'); openStatusTable('loan'); };
 
-            function renderSidebarCategories() { const c = document.getElementById('catLabels'); c.innerHTML = ''; const allCatBtn = document.getElementById('allCatBtn'); if (state.activeCategory) { allCatBtn.classList.remove('active-btn'); } else { allCatBtn.classList.add('active-btn'); } state.data.categories.filter(cat => cat.dept === state.activeDept).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })).forEach(cat => { const ci = state.data.items.filter(i => i.category === cat.name && i.department === state.activeDept); const un = new Set(ci.map(i => String(i.name || '').trim().toLowerCase()).filter(Boolean)).size; let tq = 0; ci.forEach(i => { tq += getItemQtyInfo(i).total; }); const btn = document.createElement('div'); btn.className = 'cat-btn' + (state.activeCategory === cat.name ? ' active' : ''); btn.innerHTML = '<div class="cat-label" style="flex:1">' + escHtml(cat.name) + '</div><div style="display:flex;align-items:center;"><span class="cat-count">' + un + ' Types, ' + tq + ' Items</span><button class="cat-menu-btn" onclick="event.stopPropagation();showCatMenu(event,\'' + escAttr(cat.name) + '\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>'; btn.addEventListener('click', () => { state.activeCategory = cat.name; setTimeout(function(){ renderSidebarCategories(); renderMainTable(); updateDashboard(); openCategorySheet(cat.name); }, 0); }); c.appendChild(btn); }); }
+            function renderSidebarCategories() {
+                const c = document.getElementById('catLabels');
+                c.innerHTML = '';
+                const allCatBtn = document.getElementById('allCatBtn');
+                if (state.activeCategory) allCatBtn.classList.remove('active-btn');
+                else allCatBtn.classList.add('active-btn');
+
+                // One pass over this department instead of filtering the full inventory once per category.
+                const totals = new Map();
+                state.data.items.forEach(function (item) {
+                    if (item.department !== state.activeDept) return;
+                    let bucket = totals.get(item.category);
+                    if (!bucket) { bucket = { brands: new Set(), quantity: 0 }; totals.set(item.category, bucket); }
+                    const brand = String(item.brand || '').trim().toLowerCase();
+                    if (brand) bucket.brands.add(brand);
+                    bucket.quantity += item.type === 'bulk' ? (Number(item.qty) || 0) : (Array.isArray(item.serials) ? item.serials.length : 0);
+                });
+
+                state.data.categories
+                    .filter(cat => cat.dept === state.activeDept)
+                    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+                    .forEach(cat => {
+                        const bucket = totals.get(cat.name) || { brands: new Set(), quantity: 0 };
+                        const btn = document.createElement('div');
+                        btn.className = 'cat-btn' + (state.activeCategory === cat.name ? ' active' : '');
+                        btn.innerHTML = '<div class="cat-label" style="flex:1">' + escHtml(cat.name) +
+                            '</div><div style="display:flex;align-items:center;"><span class="cat-count">' +
+                            bucket.brands.size + ' Types, ' + bucket.quantity + ' Items</span><button class="cat-menu-btn" onclick="event.stopPropagation();showCatMenu(event,\'' +
+                            escAttr(cat.name) + '\')"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>';
+                        btn.addEventListener('click', () => {
+                            state.activeCategory = cat.name;
+                            currentInventoryPage = 1;
+                            requestAnimationFrame(function () {
+                                renderSidebarCategories();
+                                renderMainTable();
+                                updateDashboard();
+                                openCategorySheet(cat.name);
+                            });
+                        });
+                        c.appendChild(btn);
+                    });
+            }
 
             function renderSidebarOffices() { const c = document.getElementById('officeList'); c.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).sort((a, b) => { if (a.isDefault && !b.isDefault) return -1; if (!a.isDefault && b.isDefault) return 1; return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }); }).forEach(off => { const btn = document.createElement('button'); btn.className = 'office-btn' + (state.activeOffice === off.name ? ' active' : '') + (off.isDefault && state.activeOffice !== off.name ? ' default-store' : ''); const deptPw = getDeptAccessPassword(off.dept); const pwBadge = (off.isDefault || !deptPw) ? '' : '<span class="office-lock-badge" title="Password protected"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>'; btn.innerHTML = '<span>' + escHtml(off.name) + '</span>' + pwBadge + '<button class="office-menu-btn" onclick="event.stopPropagation();showOfficeMenu(event,\'' + escAttr(off.name) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>'; btn.onclick = (e) => { if (e.target.closest('.office-menu-btn')) return; selectOffice(off.name); }; c.appendChild(btn); }); }
 
-            function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; setTimeout(function(){ renderSidebarOffices(); renderMainTable(); updateDashboard(); }, 0); }
+            function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; currentInventoryPage = 1; setTimeout(function(){ renderSidebarOffices(); renderMainTable(); updateDashboard(); }, 0); }
 
             function renderDeptTabs() {
                 const wrap = document.getElementById('deptTabsWrap');
@@ -12212,6 +12289,7 @@ body::after {
             function selectDeptTab(targetDept) {
                 document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.dept === targetDept); });
                 state.activeDept = targetDept;
+                currentInventoryPage = 1;
                 state.activeOffice = null;
                 state.activeCategory = null;
                 state.searchQuery = "";
@@ -12269,7 +12347,7 @@ body::after {
             document.getElementById('newOfficeNameInput').addEventListener('keypress', e => { if (e.key === 'Enter') document.getElementById('newOfficeSaveBtn').click(); });
 
             function autoSetItemTypeForCategory(catName) { if (!catName) return; const catItems = state.data.items.filter(i => i.category === catName && i.department === state.activeDept); if (catItems.length > 0 && catItems.every(i => i.type === 'bulk')) { document.getElementsByName('addItemType')[0].checked = true; addToggleItemType('bulk'); } }
-            function openAddItemModal(prefillCategory) { document.getElementById('addItemName').value = ''; document.getElementById('addItemQty').value = 1; document.getElementById('addItemQtyWithoutSerial').value = 0; document.getElementById('addItemReceivedFrom').value = ''; { const _aiurl = document.getElementById('addItemImageUrl'); if (_aiurl) _aiurl.value = ''; } document.getElementById('addNewSerialInput').value = ''; document.getElementById('addSerialTagContainer').innerHTML = ''; document.getElementById('addUsSerialList').innerHTML = ''; document.getElementById('addInitialAvailCalc').innerText = '0'; document.getElementById('addInitialUsCalc').innerText = '0'; document.getElementById('addItemDepartment').value = state.activeDept; document.getElementById('addItemDate').valueAsDate = new Date(); document.getElementById('addItemDofQ').value = 'Each'; document.getElementById('addItemClass').value = 'G'; document.getElementById('addUsSection').style.display = 'none'; document.getElementById('addUsCountBadge').innerText = '0'; document.getElementById('addItemRcvdBy').value = currentUser; document.getElementsByName('addItemType')[1].checked = true; addToggleItemType('serialized'); const catSelect = document.getElementById('addItemCategory'); catSelect.innerHTML = ''; state.data.categories.filter(c => c.dept === state.activeDept).forEach(c => { const opt = document.createElement('option'); opt.value = c.name; opt.textContent = c.name; catSelect.appendChild(opt); }); window._addTempCategory = prefillCategory || null; if (window._addTempCategory) catSelect.value = window._addTempCategory; autoSetItemTypeForCategory(window._addTempCategory); const offSelect = document.getElementById('addItemOffice'); offSelect.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).forEach(o => { const opt = document.createElement('option'); opt.value = o.name; opt.textContent = o.name; offSelect.appendChild(opt); }); if (state.activeOffice) offSelect.value = state.activeOffice; else offSelect.value = getOfficeDefaultForDept(state.activeDept); populateAddItemNamesList(); openModal('addItemModal'); }
+            function openAddItemModal(prefillCategory) { document.getElementById('addItemName').value = ''; { const b = document.getElementById('addItemBrand'); if (b) b.value = ''; } document.getElementById('addItemQty').value = 1; document.getElementById('addItemQtyWithoutSerial').value = 0; document.getElementById('addItemReceivedFrom').value = ''; { const _aiurl = document.getElementById('addItemImageUrl'); if (_aiurl) _aiurl.value = ''; } document.getElementById('addNewSerialInput').value = ''; document.getElementById('addSerialTagContainer').innerHTML = ''; document.getElementById('addUsSerialList').innerHTML = ''; document.getElementById('addInitialAvailCalc').innerText = '0'; document.getElementById('addInitialUsCalc').innerText = '0'; document.getElementById('addItemDepartment').value = state.activeDept; document.getElementById('addItemDate').valueAsDate = new Date(); document.getElementById('addItemDofQ').value = 'Each'; document.getElementById('addItemClass').value = 'G'; document.getElementById('addUsSection').style.display = 'none'; document.getElementById('addUsCountBadge').innerText = '0'; document.getElementById('addItemRcvdBy').value = currentUser; document.getElementsByName('addItemType')[1].checked = true; addToggleItemType('serialized'); const catSelect = document.getElementById('addItemCategory'); catSelect.innerHTML = ''; state.data.categories.filter(c => c.dept === state.activeDept).forEach(c => { const opt = document.createElement('option'); opt.value = c.name; opt.textContent = c.name; catSelect.appendChild(opt); }); window._addTempCategory = prefillCategory || null; if (window._addTempCategory) catSelect.value = window._addTempCategory; autoSetItemTypeForCategory(window._addTempCategory); const offSelect = document.getElementById('addItemOffice'); offSelect.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).forEach(o => { const opt = document.createElement('option'); opt.value = o.name; opt.textContent = o.name; offSelect.appendChild(opt); }); if (state.activeOffice) offSelect.value = state.activeOffice; else offSelect.value = getOfficeDefaultForDept(state.activeDept); populateAddItemNamesList(); openModal('addItemModal'); }
             function populateAddItemNamesList() { const dl = document.getElementById('addItemNamesList'); dl.innerHTML = '';[...new Set(state.data.items.map(i => i.name))].forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); }); }
             document.querySelectorAll('input[name="addItemType"]').forEach(r => r.addEventListener('change', e => addToggleItemType(e.target.value)));
             document.querySelectorAll('input[name="editItemType"]').forEach(r => r.addEventListener('change', e => {
@@ -12287,13 +12365,14 @@ body::after {
             function addUpdateSerialCalc() { const n = document.querySelectorAll('#addSerialTagContainer .s-tag').length; const u = document.querySelectorAll('#addUsSerialList .s-tag').length; const wos = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; document.getElementById('addInitialAvailCalc').innerText = n + wos; document.getElementById('addUsCountBadge').innerText = u; document.getElementById('addInitialUsCalc').innerText = u; document.getElementById('addUsSection').style.display = u > 0 ? 'block' : 'none'; }
 
             document.getElementById('addItemCategory').addEventListener('change', function () { autoSetItemTypeForCategory(this.value); });
-            document.getElementById('addItemSaveBtn').addEventListener('click', () => { let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); saveState(); closeModal('addItemModal'); refreshAll(); showToast('Item updated.'); return; } const newItem = { id: 'itm_' + Date.now(), name, category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); showToast(_mc ? 'Item added and merged with existing ' + _mc + ' duplicate(s).' : 'Item added.'); saveState(); closeModal('addItemModal'); refreshAll(); });
+            document.getElementById('addItemSaveBtn').addEventListener('click', () => { let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); saveState(); closeModal('addItemModal'); refreshAll(); showToast('Item updated.'); return; } const brand = (document.getElementById('addItemBrand')?.value || '').trim(); const newItem = { id: 'itm_' + Date.now(), name, brand, category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); showToast(_mc ? 'Item added and merged with existing ' + _mc + ' duplicate(s).' : 'Item added.'); saveState(); closeModal('addItemModal'); refreshAll(); });
 
             function openEditItemModal(itemId) {
                 const item = state.data.items.find(i => i.id === itemId);
                 if (!item) return;
                 window._editingItemId = itemId;
-                document.getElementById('editItemName').value = item.name;
+                window._editingItemOriginal = JSON.parse(JSON.stringify(item));
+                document.getElementById('editItemName').value = item.name; { const b = document.getElementById('editItemBrand'); if (b) b.value = item.brand || ''; }
                 document.getElementById('editItemDofQ').value = item.dofq;
                 document.getElementById('editItemClass').value = item.itemClass || 'G';
                 document.getElementById('editItemReceivedFrom').value = item.receivedFrom || '';
@@ -12408,7 +12487,7 @@ body::after {
                     bnList.style.display = 'block';
                     bnBulk.style.display = 'none';
                     bnHint.style.display = 'block';
-                    bnHint.textContent = 'Edit Serial Numbers. Body No prefix/suffix auto-added.';
+                    bnHint.textContent = 'Serial numbers are editable. To change the full Body No. or its department/location prefix, select Edit full beside the Body No. field and enter the complete identifier.';
                     const serials = item.serials || [];
                     if (serials.length === 0) {
                         bnHint.textContent = 'No serials found.';
@@ -12620,6 +12699,19 @@ body::after {
             window.toggleEditSerialStatus = function (itemId, sk, btnEl) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s) return; s.isUs = !s.isUs; saveState(); if (btnEl) { btnEl.textContent = s.isUs ? 'U/S' : 'Serv'; btnEl.className = 'btn ' + (s.isUs ? 'btn-danger' : 'btn-success'); btnEl.style.fontSize = '.65rem'; btnEl.style.padding = '2px 6px'; } showToast(s.isUs ? 'Marked U/S' : 'Marked Serv'); };
             window.updateBodyNoPrefixes = function () { const cls = document.getElementById('editItemClass').value; const pfx = getBodyNoPrefix(cls); document.querySelectorAll('.ebn-prefix').forEach(el => el.textContent = pfx); const bp = document.querySelector('#editBulkBodyNoGroup .input-prefix'); if (bp) bp.textContent = pfx; };
             function finishEditItemSave(item) {
+                const original = window._editingItemOriginal;
+                if (original) {
+                    const idChanges = [];
+                    if (String(original.bodyNo || '') !== String(item.bodyNo || '')) idChanges.push('Body No. changed from "' + (original.bodyNo || '—') + '" to "' + (item.bodyNo || '—') + '"');
+                    const oldSerials = new Map((original.serials || []).map(function (x) { return [serialKey(x), x]; }));
+                    (item.serials || []).forEach(function (x) {
+                        const old = oldSerials.get(serialKey(x));
+                        if (old && String(old.bodyNo || '') !== String(x.bodyNo || '')) idChanges.push('Body No. for serial "' + (x.no || 'N/A') + '" changed from "' + (old.bodyNo || '—') + '" to "' + (x.bodyNo || '—') + '"');
+                        if (old && String(old.no || '') !== String(x.no || '')) idChanges.push('Serial changed from "' + (old.no || '—') + '" to "' + (x.no || '—') + '"');
+                    });
+                    if (idChanges.length) addHistoryEntry(item, { date: new Date().toISOString().slice(0, 10), type: 'adjust', rcvdFrom: currentUser, rcvdBy: currentUser, qty: 0, note: 'Asset identification updated: ' + idChanges.join('; ') });
+                }
+                window._editingItemOriginal = null;
                 const customInputs = document.querySelectorAll('#editCustomFieldsContainer [data-custom-field-key]');
                 if (customInputs.length > 0) {
                     if (!item.customFields) item.customFields = {};
@@ -12638,6 +12730,7 @@ body::after {
                 if (!name) return showToast('Description required', 'error');
                 name = capitalizeWords(name);
                 item.name = name;
+                item.brand = (document.getElementById('editItemBrand')?.value || '').trim();
                 item.dofq = document.getElementById('editItemDofQ').value;
                 item.itemClass = document.getElementById('editItemClass').value;
                 item.receivedFrom = capitalizeWords(document.getElementById('editItemReceivedFrom').value);
@@ -13129,8 +13222,8 @@ body::after {
                 const today = new Date().toISOString().split('T')[0]; const tgtLabel = tD + ' - ' + tO; const srcLabel = (window._transferSourceDept || '') + ' - ' + (window._transferSourceOffice || '');
                 if (!state.data.offices.find(o => o.dept === tD && o.name === tO)) { state.data.offices.push({ name: tO, dept: tD, isDefault: false }); }
                 let totalTransferred = 0; let itemsToRemove = [];
-                function transferBulkItem(src, transferQty) { if (transferQty <= 0) return; let targetItem = state.data.items.find(i => i.name.toLowerCase() === src.name.toLowerCase() && i.category === src.category && i.department === tD && i.office === tO && i.type === 'bulk'); if (targetItem) { targetItem.qty += transferQty; targetItem.qtyAvailable += transferQty; addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: transferQty, note: 'Transferred from ' + srcLabel, department: tD }); } else { ensureCategoryExists(src.category, tD); targetItem = { id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6), name: src.name, category: src.category, department: tD, office: tO, dofq: src.dofq, itemClass: src.itemClass, receivedFrom: srcLabel, receivedBy: currentUser, dateReceived: today, type: 'bulk', qty: transferQty, qtyAvailable: transferQty, bodyNo: src.bodyNo || '', image: src.image || '', history: [] }; addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: transferQty, note: 'Transferred from ' + srcLabel, department: tD }); state.data.items.push(targetItem); } addHistoryEntry(src, { date: today, type: 'transfer', rcvdFrom: srcLabel, rcvdBy: tgtLabel, qty: transferQty, note: 'Transferred to ' + tgtLabel, department: src.department }); src.qty -= transferQty; src.qtyAvailable -= transferQty; totalTransferred += transferQty; if (src.qty <= 0) itemsToRemove.push(src.id); }
-                function transferSerials(src, ck) { if (ck.length === 0) return; const selSerials = src.serials.filter(s => ck.includes(serialKey(s))); if (selSerials.length === 0) return; let targetItem = state.data.items.find(i => i.name.toLowerCase() === src.name.toLowerCase() && i.category === src.category && i.department === tD && i.office === tO && i.type === 'serialized'); const cleanSerials = selSerials.map(s => ({ no: s.no, naId: s.naId, status: 'available', isUs: s.isUs, bodyNo: s.bodyNo || '', image: s.image || '' })); if (targetItem) { const existingNos = new Set(targetItem.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase())); cleanSerials.forEach(ns => { if (isNaSerial(ns) || !existingNos.has(ns.no.toLowerCase())) { targetItem.serials.push(ns); } }); addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: selSerials.length, note: selSerials.length + ' serial(s) transferred from ' + srcLabel, department: tD }); } else { ensureCategoryExists(src.category, tD); targetItem = { id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6), name: src.name, category: src.category, department: tD, office: tO, dofq: src.dofq, itemClass: src.itemClass, receivedFrom: srcLabel, receivedBy: currentUser, dateReceived: today, type: 'serialized', serials: cleanSerials, image: src.image || '', history: [] }; addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: selSerials.length, note: selSerials.length + ' serial(s) transferred from ' + srcLabel, department: tD }); state.data.items.push(targetItem); } addHistoryEntry(src, { date: today, type: 'transfer', rcvdFrom: srcLabel, rcvdBy: tgtLabel, qty: selSerials.length, note: selSerials.length + ' serial(s) transferred to ' + tgtLabel, department: src.department }); src.serials = src.serials.filter(s => !ck.includes(serialKey(s))); totalTransferred += selSerials.length; if (src.serials.length === 0) itemsToRemove.push(src.id); }
+                function transferBulkItem(src, transferQty) { if (transferQty <= 0) return; let targetItem = state.data.items.find(i => i.name.toLowerCase() === src.name.toLowerCase() && String(i.brand || '').trim().toLowerCase() === String(src.brand || '').trim().toLowerCase() && i.category === src.category && i.department === tD && i.office === tO && i.type === 'bulk'); if (targetItem) { targetItem.qty += transferQty; targetItem.qtyAvailable += transferQty; addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: transferQty, note: 'Transferred from ' + srcLabel, department: tD }); } else { ensureCategoryExists(src.category, tD); targetItem = { id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6), name: src.name, brand: src.brand || '', category: src.category, department: tD, office: tO, dofq: src.dofq, itemClass: src.itemClass, receivedFrom: srcLabel, receivedBy: currentUser, dateReceived: today, type: 'bulk', qty: transferQty, qtyAvailable: transferQty, bodyNo: src.bodyNo || '', image: src.image || '', history: [] }; addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: transferQty, note: 'Transferred from ' + srcLabel, department: tD }); state.data.items.push(targetItem); } addHistoryEntry(src, { date: today, type: 'transfer', rcvdFrom: srcLabel, rcvdBy: tgtLabel, qty: transferQty, note: 'Transferred to ' + tgtLabel, department: src.department }); src.qty -= transferQty; src.qtyAvailable -= transferQty; totalTransferred += transferQty; if (src.qty <= 0) itemsToRemove.push(src.id); }
+                function transferSerials(src, ck) { if (ck.length === 0) return; const selSerials = src.serials.filter(s => ck.includes(serialKey(s))); if (selSerials.length === 0) return; let targetItem = state.data.items.find(i => i.name.toLowerCase() === src.name.toLowerCase() && String(i.brand || '').trim().toLowerCase() === String(src.brand || '').trim().toLowerCase() && i.category === src.category && i.department === tD && i.office === tO && i.type === 'serialized'); const cleanSerials = selSerials.map(s => ({ no: s.no, naId: s.naId, status: 'available', isUs: s.isUs, bodyNo: s.bodyNo || '', image: s.image || '' })); if (targetItem) { const existingNos = new Set(targetItem.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase())); cleanSerials.forEach(ns => { if (isNaSerial(ns) || !existingNos.has(ns.no.toLowerCase())) { targetItem.serials.push(ns); } }); addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: selSerials.length, note: selSerials.length + ' serial(s) transferred from ' + srcLabel, department: tD }); } else { ensureCategoryExists(src.category, tD); targetItem = { id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6), name: src.name, brand: src.brand || '', category: src.category, department: tD, office: tO, dofq: src.dofq, itemClass: src.itemClass, receivedFrom: srcLabel, receivedBy: currentUser, dateReceived: today, type: 'serialized', serials: cleanSerials, image: src.image || '', history: [] }; addHistoryEntry(targetItem, { date: today, type: 'received', rcvdFrom: srcLabel, rcvdBy: currentUser, qty: selSerials.length, note: selSerials.length + ' serial(s) transferred from ' + srcLabel, department: tD }); state.data.items.push(targetItem); } addHistoryEntry(src, { date: today, type: 'transfer', rcvdFrom: srcLabel, rcvdBy: tgtLabel, qty: selSerials.length, note: selSerials.length + ' serial(s) transferred to ' + tgtLabel, department: src.department }); src.serials = src.serials.filter(s => !ck.includes(serialKey(s))); totalTransferred += selSerials.length; if (src.serials.length === 0) itemsToRemove.push(src.id); }
 
                 if (window.currentTransferItemId) { const src = state.data.items.find(i => i.id === window.currentTransferItemId); if (!src) return showToast('Item not found.', 'error'); if (src.department === tD && src.office === tO) return; if (src.type === 'bulk') { const q = getItemQtyInfo(src); const qtyInput = document.getElementById('transferBulkQty'); const transferQty = qtyInput ? Math.min(parseInt(qtyInput.value) || 0, q.available) : q.available; if (transferQty <= 0) return showToast('Enter a valid quantity.', 'error'); transferBulkItem(src, transferQty); } else { const ck = Array.from(document.querySelectorAll('.transfer-checkbox:checked')).map(c => c.value); if (ck.length === 0) return showToast('Select at least one serial to transfer.', 'error'); transferSerials(src, ck); } } else if (window._transferSourceDept && window._transferSourceOffice) { const checkedItems = document.querySelectorAll('.office-transfer-item-checkbox:checked'); if (checkedItems.length === 0) return showToast('Select at least one item to transfer.', 'error'); checkedItems.forEach(cb => { const itemId = cb.value; const src = state.data.items.find(i => i.id === itemId); if (!src) return; if (src.department === tD && src.office === tO) return; if (src.type === 'bulk') { const q = getItemQtyInfo(src); const qtyInput = document.querySelector('.office-transfer-bulk-qty[data-item-id="' + itemId + '"]'); const transferQty = qtyInput ? Math.min(parseInt(qtyInput.value) || 0, q.available) : q.available; if (transferQty <= 0) return; transferBulkItem(src, transferQty); } else { const serialCBs = document.querySelectorAll('.office-transfer-serial-checkbox[data-item-id="' + itemId + '"]:checked'); const ck = Array.from(serialCBs).map(c => c.dataset.serialKey); if (ck.length === 0) return; transferSerials(src, ck); } }); } else { return showToast('No items selected for transfer.', 'error'); }
                 itemsToRemove.forEach(id => { state.data.items = state.data.items.filter(i => i.id !== id); _selectedItemIds.delete(id); });
@@ -13461,6 +13554,7 @@ body::after {
                   const sheetItems = rows.map((row, rowIndex) => {
                   const imageRowIndex = typeof row.__rowNum__ === 'number' ? row.__rowNum__ : rowIndex;
                   const name = getImportColumn(row, ['Description', 'Item Name', 'Name'], '');
+                  const brand = getImportColumn(row, ['Brand', 'Manufacturer', 'Make'], '');
                   const serialNo = getImportColumn(row, ['Serial No.', 'Serial No', 'Serial Number', 'Serial', 'Serial(s)'], '');
                   const bodyNo = getImportColumn(row, ['Body No.', 'Body No', 'Body Number'], '');
                   const serialCount = String(serialNo).split(/[,;\n]+/).map(value => value.trim()).filter(value => value && !/^N\/?A$/i.test(value)).length;
@@ -13481,6 +13575,7 @@ body::after {
                   const itemClass = bodyNoInfo.itemClass || (String(itemClassCol).trim().toUpperCase().startsWith('T') ? 'T' : 'G');
                   return {
                     name: String(name).trim(),
+                    brand: String(brand || '').trim(),
                     sourceSheet: sheetName.trim(),
                     qty: Number.isFinite(quantity) && quantity > 0 ? quantity : serialCount,
                     department: String(department).trim() || state.activeDept,

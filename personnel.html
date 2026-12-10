@@ -352,6 +352,7 @@
   <link rel="stylesheet" href="responsive.css" />
   <script src="neon-storage.js"></script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
+  <script src="access-control.js"></script>
 </head>
 <body>
   <script>
@@ -663,7 +664,7 @@
     function updateLoggedInUserDisplay() {
       var loginUser = null;
       try { loginUser = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch (e) {}
-      var name = (loginUser && (loginUser.fullName || loginUser.username || loginUser.email)) || 'Guest';
+      var name = (loginUser && (loginUser.fullName || loginUser.username || loginUser.email)) || sessionStorage.getItem('username') || 'User';
       var displayEl = document.getElementById('displayUsername');
       if (displayEl) displayEl.textContent = name;
       var navNameEl = document.getElementById('navDropdownName');
@@ -765,21 +766,92 @@
     });
 
     function loadData() {
-      const storedP = (function(){try{return window.neonStorage?window.neonStorage.getItem('dit_personnel_data'):null;}catch(e){return null;}}());
-      if (storedP) {
-        const storedPersonnel = JSON.parse(storedP);
-        personnel = storedPersonnel.map(function (p) {
-          return { ...p, arm: p.arm === 'DCE' ? 'DCS' : p.arm, userId: p.userId || getCurrentUserId() };
-        });
-        if (storedPersonnel.some(p => p.arm === 'DCE')) saveData();
-      } else {
-        personnel = [];
-        saveData();
+      let storedPersonnel = [];
+      try {
+        const storedP = window.neonStorage ? window.neonStorage.getItem('dit_personnel_data') : null;
+        if (storedP) {
+          const parsed = JSON.parse(storedP);
+          if (!Array.isArray(parsed)) throw new Error('Personnel data is not an array');
+          storedPersonnel = parsed;
+        }
+      } catch (error) {
+        console.error('Could not read personnel records; existing stored data was left untouched:', error);
+        showToast('error', 'Personnel records could not be loaded. Existing data has not been overwritten.');
+        return;
       }
+      personnel = storedPersonnel.map(function (p) {
+        return { ...p, arm: p.arm === 'DCE' ? 'DCS' : p.arm, userId: p.userId || getCurrentUserId() };
+      });
+      const migrated = storedPersonnel.some(p => p && p.arm === 'DCE');
+      const synced = syncPersonnelFromClothing();
+      if (migrated || synced || !window.neonStorage.getItem('dit_personnel_data')) saveData();
+    }
+
+    // Clothing is the master source for service number, rank, name, unit and clothing location.
+    // Existing manually-managed personnel records are preserved; clothing-sourced records are refreshed.
+    function syncPersonnelFromClothing() {
+      if (!window.neonStorage) return false;
+      let payload;
+      try { payload = JSON.parse(window.neonStorage.getItem('military_clothing_db_v6') || 'null'); }
+      catch (error) { console.warn('Clothing personnel data could not be read:', error); return false; }
+      const records = payload && Array.isArray(payload.records) ? payload.records : [];
+      if (!records.length) return false;
+      let changed = false;
+      const normalizeNo = value => String(value || '').replace(/^GH\//i, '').replace(/\s+/g, '').toUpperCase();
+      records.forEach(function (source) {
+        if (!source || !source.svcNo || !source.name) return;
+        const key = normalizeNo(source.svcNo);
+        let target = personnel.find(p => normalizeNo(p.no) === key);
+        if (!target) {
+          target = {
+            id: Date.now() + Math.floor(Math.random() * 100000),
+            no: source.svcNo,
+            rank: source.rank || 'N/A',
+            name: source.name,
+            sex: source.sex || '',
+            arm: source.unit || source.arm || '',
+            loc: source.cloc || source.location || '',
+            contactNo: source.contactNo || source.phone || '',
+            status: 'Present',
+            userId: getCurrentUserId(),
+            sourceModule: 'clothing'
+          };
+          personnel.push(target);
+          changed = true;
+        } else {
+          // Keep the shared identity fields aligned with Clothing, while preserving Personnel-only fields
+          // such as parade status, local notes and the Personnel record ID.
+          const next = {
+            no: source.svcNo,
+            rank: source.rank || target.rank,
+            name: source.name || target.name,
+            arm: source.unit || source.arm || target.arm,
+            loc: source.cloc || source.location || target.loc,
+            contactNo: source.contactNo || source.phone || target.contactNo
+          };
+          Object.keys(next).forEach(function (keyName) {
+            if (next[keyName] && target[keyName] !== next[keyName]) { target[keyName] = next[keyName]; changed = true; }
+          });
+          if (target.sourceModule !== 'clothing') { target.sourceModule = 'clothing'; changed = true; }
+        }
+      });
+      return changed;
     }
 
     function saveData() {
-      (function(v){if(!window.neonStorage){console.error('neonStorage not loaded');return;}try{window.neonStorage.setItem('dit_personnel_data', JSON.stringify(personnel));
+      if (!window.neonStorage) {
+        console.error('neonStorage not loaded');
+        showToast('error', 'Personnel storage is unavailable. Please refresh and try again.');
+        return false;
+      }
+      try {
+        window.neonStorage.setItem('dit_personnel_data', JSON.stringify(personnel));
+        return true;
+      } catch (error) {
+        console.error('Failed to save personnel records:', error);
+        showToast('error', 'Personnel could not be saved. Check the connection and try again.');
+        return false;
+      }
     }
 
     function comparePersonnelTableOrder(a, b) {
@@ -1404,14 +1476,13 @@
         if (index !== -1) {
           personnel[index] = { ...personnel[index], no: finalNo, rank, arm, name, sex, loc, contactNo, userId: currentUserId };
           logActivity('Personnel updated', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
-          showToast('success', `${name} updated`);
         }
       } else {
         personnel.push({ id: Date.now(), no: finalNo, rank, arm, name, sex, loc, contactNo, status: 'Present', userId: currentUserId });
         logActivity('Personnel added', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
-        showToast('success', `${name} added`);
       }
-      saveData();
+      if (!saveData()) return;
+      showToast('success', editId ? `${name} updated` : `${name} added`);
       closeModal();
       renderTable();
       renderStatusGrid();
