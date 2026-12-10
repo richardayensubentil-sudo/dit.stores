@@ -166,7 +166,7 @@
     .floating-dropdown {
       position: fixed; background: var(--card); border: 1px solid var(--border);
       border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-      min-width: 200px; z-index: 9999; overflow: hidden;
+      min-width: 200px; z-index: 10050; overflow: hidden;
       opacity: 0; pointer-events: none; transform: translateY(10px) scale(0.98);
       transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
       max-height: 300px; 
@@ -801,6 +801,9 @@
       }
       loadData();
       initRankSelect();
+      const searchBox = document.getElementById('searchInput');
+      const clearSearch = document.getElementById('clearSearchBtn');
+      if (searchBox && clearSearch) clearSearch.style.display = searchBox.value ? 'inline-flex' : 'none';
       renderStatusGrid();
       renderTable();
       refreshPersonnelDatalists();
@@ -1049,7 +1052,8 @@
         let matchesSearch = true;
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
-          matchesSearch = p.name.toLowerCase().includes(q) || p.no.toLowerCase().includes(q) || p.rank.toLowerCase().includes(q) || (p.contactNo || '').toLowerCase().includes(q);
+          matchesSearch = [p.name, p.no, p.rank, p.contactNo, p.arm, p.loc, p.cell, p.userId]
+            .some(value => String(value || '').toLowerCase().includes(q));
         }
         return matchesFilter && matchesSearch;
       });
@@ -1140,6 +1144,27 @@
 
     // --- Parade State & Shared Logic ---
 
+    // Older records may store sex as M/F, Male/Female, or mixed-case text.
+    // Normalize these legacy values so Parade State filters include every matching record.
+    function normalizePersonnelSex(value) {
+      const v = String(value || '').trim().toLowerCase();
+      if (['m', 'male', 'man'].includes(v)) return 'M';
+      if (['f', 'female', 'woman'].includes(v)) return 'F';
+      return v;
+    }
+    function normalizePersonnelUnit(value) {
+      const v = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      if (['ce', 'civilian', 'civilian employee', 'civilian employees', 'civilian employees (ce)'].includes(v)) return 'CE';
+      if (v === 'army') return 'Army';
+      if (v === 'navy') return 'Navy';
+      if (v === 'air force' || v === 'airforce') return 'Air Force';
+      if (v === 'dcs') return 'DCS';
+      return String(value || '').trim();
+    }
+    function normalizePersonnelCell(value) {
+      return String(value || '').trim().toLocaleLowerCase();
+    }
+
     function renderParadeTable() {
       const thead = document.getElementById('paradeTableHead');
       const tbody = document.getElementById('paradeTableBody');
@@ -1160,10 +1185,20 @@
       const unitFilter = document.getElementById('paradeUnitFilter')?.value || '';
       const sexFilter = document.getElementById('paradeSexFilter')?.value || '';
       const cellFilter = document.getElementById('paradeCellFilter')?.value || '';
-      const activeData = sortedData.filter(p => p.status !== 'Posted' && (!unitFilter || String(p.arm || '') === unitFilter) && (!sexFilter || String(p.sex || '').toUpperCase() === sexFilter) && (!cellFilter || String(p.cell || '') === cellFilter));
+      const activeData = sortedData.filter(p =>
+        p.status !== 'Posted' &&
+        (!unitFilter || normalizePersonnelUnit(p.arm) === unitFilter) &&
+        (!sexFilter || normalizePersonnelSex(p.sex) === sexFilter) &&
+        (!cellFilter || normalizePersonnelCell(p.cell) === normalizePersonnelCell(cellFilter))
+      );
       const counts = {};
       PARADE_COLUMNS.forEach(s => counts[s.value] = 0);
       const totalCount = activeData.length;
+      if (totalCount === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="${4 + PARADE_COLUMNS.length}" style="text-align:center;padding:2rem;color:var(--muted);">No personnel match the selected filters. Check the Unit, Sex and Cell selections, or clear the filters.</td>`;
+        tbody.appendChild(tr);
+      }
 
       activeData.forEach((p, index) => {
         if(counts[p.status] !== undefined) counts[p.status]++;
@@ -1401,23 +1436,15 @@
       let itemsHTML = '';
       const editIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
 
-      if (p && p.status === 'Posted') {
-        itemsHTML = `<div class="dropdown-item" onclick="handleRowAction('Present')"><span style="color:#10b981; width:20px;">${ICONS['Present']}</span> Mark Present</div>`;
-      } else {
-        itemsHTML = `<div class="dropdown-item" onclick="handleRowAction('edit')">${editIcon} Edit Details</div><div class="dropdown-divider"></div>`;
-        
-        sortedStatus.forEach(s => {
-            itemsHTML += `<div class="dropdown-item" onclick="handleRowAction('${s.value}')">
-                <span style="color:${s.color}; width:20px; display:flex; align-items:center; justify-content:center;">
-                    ${ICONS[s.label]}
-                </span> 
-                ${s.label}
-            </div>`;
-        });
-        
-        const deleteIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-        itemsHTML += `<div class="dropdown-divider"></div><div class="dropdown-item danger" onclick="handleRowAction('delete')">${deleteIcon} Delete Personnel</div>`;
-      }
+      itemsHTML = `<div class="dropdown-item" onclick="handleRowAction('edit')">${editIcon} Edit Details</div><div class="dropdown-divider"></div>`;
+      sortedStatus.forEach(s => {
+        itemsHTML += `<div class="dropdown-item" onclick="handleRowAction('${s.value}')">
+          <span style="color:${s.color}; width:20px; display:flex; align-items:center; justify-content:center;">${ICONS[s.label] || ''}</span>
+          ${s.label}
+        </div>`;
+      });
+      const deleteIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+      itemsHTML += `<div class="dropdown-divider"></div><div class="dropdown-item danger" onclick="handleRowAction('delete')">${deleteIcon} Delete Personnel</div>`;
 
       menu.innerHTML = itemsHTML;
       menu.style.display = 'block'; 
