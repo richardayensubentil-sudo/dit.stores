@@ -104,9 +104,12 @@
     .table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
     
     .search-wrapper { position: relative; width: 250px; }
-    .search-input { width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.9rem; outline: none; transition: border 0.2s; }
+    .search-input { width: 100%; padding: 0.6rem 2.25rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.9rem; outline: none; transition: border 0.2s; }
     .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
     .search-icon { position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; pointer-events: none; }
+    .search-clear { position:absolute; right:0.45rem; top:50%; transform:translateY(-50%); width:26px; height:26px; display:none; align-items:center; justify-content:center; border:0; border-radius:6px; background:transparent; color:var(--muted); cursor:pointer; }
+    .search-clear:hover { background:var(--bg-secondary); color:var(--fg); }
+    .search-clear:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 
     .data-table { width: 100%; border-collapse: collapse; min-width: 1000px; }
     .data-table th { background: var(--bg); padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -472,7 +475,10 @@
                 <!-- Search -->
                 <div class="search-wrapper">
                   <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                  <input type="text" id="searchInput" class="search-input" placeholder="Search name, rank, no, contact..." onkeyup="handleSearch()">
+                  <input type="text" id="searchInput" class="search-input" placeholder="Search name, rank, no, contact..." oninput="handleSearch()" aria-label="Search personnel">
+                  <button type="button" id="clearSearchBtn" class="search-clear" onclick="clearPersonnelSearch()" title="Clear search" aria-label="Clear search">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
                 </div>
                 
                 <!-- Parade State Button -->
@@ -506,6 +512,7 @@
                   <th>Sex</th>
                   <th>Unit</th>
                   <th>Location</th>
+                  <th>Cell</th>
                   <th>Contact No.</th>
                   <th>Status</th>
                   <th>User ID</th>
@@ -533,7 +540,10 @@
                     <div style="font-size:1.1rem; font-weight:600;">Daily Parade State</div>
                     <div style="font-size:0.85rem; color:var(--muted);">Posted personnel are excluded from Parade State.</div>
                  </div>
-                 <div style="display:flex; gap:0.75rem;">
+                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+                    <select id="paradeUnitFilter" class="form-select" style="min-width:130px" onchange="renderParadeTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="CE">Civilian Employees (CE)</option></select>
+                    <select id="paradeSexFilter" class="form-select" style="min-width:110px" onchange="renderParadeTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
+                    <select id="paradeCellFilter" class="form-select" style="min-width:150px" onchange="renderParadeTable()"><option value="">All Cells</option></select>
                     <!-- Print Button Added -->
                     <button class="btn btn-ghost" onclick="window.print()">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -593,6 +603,7 @@
               <option value="Soldier">Soldier</option>
               <option value="Officer">Officer</option>
               <option value="DCS">DCS</option>
+              <option value="CE">Civilian Employees (CE)</option>
             </select>
           </div>
           <div>
@@ -618,6 +629,7 @@
               <option value="Navy">Navy</option>
               <option value="Air Force">Air Force</option>
               <option value="DCS">DCS</option>
+              <option value="CE">Civilian Employees (CE)</option>
             </select>
           </div>
         </div>
@@ -637,7 +649,35 @@
         <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
           <div>
             <label class="form-label">Current Location</label>
-            <input type="text" id="inputLoc" class="form-input" placeholder="e.g. DIT Workshop" required>
+            <select id="inputLocSelect" class="form-select" onchange="handlePersonnelLocationChange()" required>
+              <option value="">Select Current Location</option>
+            </select>
+            <input type="text" id="inputLocCustom" class="form-input" placeholder="Enter a new location" style="display:none; margin-top:0.5rem;">
+            <input type="hidden" id="inputLoc">
+          </div>
+          <div>
+            <label class="form-label">Cell</label>
+            <select id="inputCell" class="form-select">
+              <option value="">Select Cell</option>
+              <option>Admin Office</option>
+              <option>Conference Room</option>
+              <option>Corridor</option>
+              <option>Data Entry</option>
+              <option>Data Entry Annex</option>
+              <option>Deputy</option>
+              <option>Director</option>
+              <option>Director Eatry</option>
+              <option>Eatry</option>
+              <option>Edit Cell</option>
+              <option>Network Cell</option>
+              <option>Operations Office</option>
+              <option>Orderly Room</option>
+              <option>Reception</option>
+              <option>Server Room</option>
+              <option>Stores</option>
+              <option>SWO</option>
+              <option>Technical Cell</option>
+            </select>
           </div>
           <div>
             <label class="form-label">Contact No.</label>
@@ -763,6 +803,8 @@
       initRankSelect();
       renderStatusGrid();
       renderTable();
+      refreshPersonnelDatalists();
+      refreshParadeCellOptions();
     });
 
     function loadData() {
@@ -854,6 +896,66 @@
       }
     }
 
+    // Cell choices come from the cell/location names shown in the user's video.
+    // Current Location choices are different: they are derived from the existing Clothing
+    // C/LOC records and the saved Personnel roster, not from the Cell list.
+    const DEFAULT_PERSONNEL_CELLS = ['Admin Office','Conference Room','Corridor','Data Entry','Data Entry Annex','Deputy','Director','Director Eatry','Eatry','Edit Cell','Network Cell','Operations Office','Orderly Room','Reception','Server Room','Stores','SWO','Technical Cell'];
+    function getExistingRosterLocations() {
+      const values = [];
+      try {
+        const payload = JSON.parse(window.neonStorage?.getItem('military_clothing_db_v6') || 'null');
+        const records = payload && Array.isArray(payload.records) ? payload.records : [];
+        records.forEach(r => { const v = String(r?.cloc || r?.location || '').trim(); if (v) values.push(v); });
+      } catch (e) { console.warn('Could not read Clothing locations:', e); }
+      personnel.forEach(p => { const v = String(p?.loc || '').trim(); if (v) values.push(v); });
+      return [...new Set(values)].sort((a,b) => a.localeCompare(b));
+    }
+    function refreshPersonnelDatalists(selectedValue) {
+      const select = document.getElementById('inputLocSelect');
+      if (!select) return;
+      const previous = selectedValue !== undefined ? String(selectedValue || '') : String(document.getElementById('inputLoc')?.value || select.value || '');
+      const locations = getExistingRosterLocations();
+      select.innerHTML = '<option value="">Select Current Location</option>' + locations.map(v => `<option value="${String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('') + '<option value="__other__">Other — enter a new location</option>';
+      if (previous && locations.includes(previous)) select.value = previous;
+      else if (previous) { select.value = '__other__'; document.getElementById('inputLocCustom').value = previous; }
+      handlePersonnelLocationChange();
+    }
+    function handlePersonnelLocationChange() {
+      const select = document.getElementById('inputLocSelect');
+      const custom = document.getElementById('inputLocCustom');
+      const hidden = document.getElementById('inputLoc');
+      if (!select || !custom || !hidden) return;
+      const isOther = select.value === '__other__';
+      custom.style.display = isOther ? 'block' : 'none';
+      custom.required = isOther;
+      hidden.value = isOther ? custom.value.trim() : select.value;
+    }
+    document.addEventListener('input', function(e) {
+      if (e.target && e.target.id === 'inputLocCustom') handlePersonnelLocationChange();
+    });
+    function ensurePersonnelCellOption(value) {
+      const select = document.getElementById('inputCell');
+      const cell = String(value || '').trim();
+      if (!select || !cell || [...select.options].some(o => o.value === cell)) return;
+      const option = document.createElement('option'); option.value = cell; option.textContent = cell; option.dataset.legacy = 'true';
+      select.appendChild(option);
+    }
+    function refreshParadeCellOptions() {
+      const select = document.getElementById('paradeCellFilter'); if (!select) return;
+      const prior = select.value; const cells = [...new Set([...DEFAULT_PERSONNEL_CELLS, ...personnel.map(p => String(p.cell || '').trim()).filter(Boolean)])].sort();
+      select.innerHTML = '<option value="">All Cells</option>' + cells.map(v => `<option value="${v.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${v}</option>`).join('');
+      select.value = cells.includes(prior) ? prior : '';
+    }
+    function notifyAdminPersonnelAdded(record) {
+      try {
+        if (!window.neonStorage) return;
+        const existing = JSON.parse(window.neonStorage.getItem('dit_admin_personnel_notifications') || '[]');
+        const actor = (() => { try { return JSON.parse(sessionStorage.getItem('loggedInUser') || '{}'); } catch(e) { return {}; } })();
+        existing.unshift({id:'personnel-'+Date.now(), type:'personnel_added', module:'Personnel Management', record, actorName:actor.fullName || actor.username || actor.email || record.addedBy, createdAt:new Date().toISOString(), read:false});
+        window.neonStorage.setItem('dit_admin_personnel_notifications', JSON.stringify(existing.slice(0,300)));
+      } catch(e) { console.warn('Admin notification could not be saved', e); }
+    }
+
     function comparePersonnelTableOrder(a, b) {
       const rankDifference = (RANK_ORDER[a.rank] || 99) - (RANK_ORDER[b.rank] || 99);
       if (rankDifference !== 0) return rankDifference;
@@ -870,7 +972,7 @@
       select.innerHTML = '';
       const placeholder = document.createElement('option');
       placeholder.value = '';
-      placeholder.textContent = category === 'DCS' ? 'N/A' : 'Select Rank';
+      placeholder.textContent = ['DCS','CE'].includes(category) ? 'N/A' : 'Select Rank';
       select.appendChild(placeholder);
 
       ranks.forEach(rank => {
@@ -880,7 +982,7 @@
         select.appendChild(opt);
       });
 
-      if (category !== 'DCS') {
+      if (!['DCS','CE'].includes(category)) {
         const customOption = document.createElement('option');
         customOption.value = CUSTOM_RANK_VALUE;
         customOption.textContent = 'Other (enter rank)';
@@ -955,7 +1057,7 @@
       displayData.sort(comparePersonnelTableOrder);
 
       if (displayData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:3rem; color:var(--muted); background: var(--bg-secondary);">No personnel found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:3rem; color:var(--muted); background: var(--bg-secondary);">No personnel found.</td></tr>`;
       } else {
         displayData.forEach((p, index) => {
           const tr = document.createElement('tr');
@@ -967,7 +1069,8 @@
             <td>${p.name}</td>
             <td>${p.sex || '-'}</td>
             <td>${p.arm}</td>
-            <td style="color:var(--muted);">${p.loc}</td>
+            <td style="color:var(--muted);">${p.loc || '-'}</td>
+            <td>${p.cell || '-'}</td>
             <td>${p.contactNo || '-'}</td>
             <td>${getStatusBadge(p.status)}</td>
             <td style="font-family: monospace; color: var(--muted);">${userId}</td>
@@ -1054,7 +1157,10 @@
       
       tbody.innerHTML = '';
       const sortedData = [...personnel].sort(comparePersonnelTableOrder);
-      const activeData = sortedData.filter(p => p.status !== 'Posted');
+      const unitFilter = document.getElementById('paradeUnitFilter')?.value || '';
+      const sexFilter = document.getElementById('paradeSexFilter')?.value || '';
+      const cellFilter = document.getElementById('paradeCellFilter')?.value || '';
+      const activeData = sortedData.filter(p => p.status !== 'Posted' && (!unitFilter || String(p.arm || '') === unitFilter) && (!sexFilter || String(p.sex || '').toUpperCase() === sexFilter) && (!cellFilter || String(p.cell || '') === cellFilter));
       const counts = {};
       PARADE_COLUMNS.forEach(s => counts[s.value] = 0);
       const totalCount = activeData.length;
@@ -1140,7 +1246,7 @@
     }
 
     // --- Personnel Import / Export (CSV) ---
-    const PERSONNEL_CSV_HEADERS = ["SRL", "SVC NO.", "RANK", "NAME", "SEX", "UNIT", "LOCATION", "CONTACT NO.", "STATUS"];
+    const PERSONNEL_CSV_HEADERS = ["SRL", "SVC NO.", "RANK", "NAME", "SEX", "UNIT", "LOCATION", "CELL", "CONTACT NO.", "STATUS"];
 
     function csvEscape(v) {
       const str = String(v ?? '');
@@ -1161,6 +1267,7 @@
         SEX: p.sex || '',
         UNIT: p.arm,
         LOCATION: p.loc,
+        CELL: p.cell || '',
         'CONTACT NO.': p.contactNo || '',
         STATUS: p.status
       }));
@@ -1217,6 +1324,7 @@
             sex: col('SEX'),
             arm: col('UNIT', 'ARM'),
             loc: col('LOCATION', 'LOC'),
+            cell: col('CELL', 'SECTION'),
             contactNo: col('CONTACT NO.', 'CONTACT NO', 'PHONE', 'PHONE NO.', 'PHONE NO'),
             status: col('STATUS')
           };
@@ -1232,12 +1340,14 @@
             if (sex !== 'M' && sex !== 'F') sex = '';
             const status = validStatuses.find(v => v.toLowerCase() === get('status').toLowerCase()) || 'Present';
             const importedArm = get('arm') || 'Army';
-            const rec = { no, rank: get('rank'), name, sex, arm: importedArm === 'DCE' ? 'DCS' : importedArm, loc: get('loc'), contactNo: get('contactNo'), status };
+            const rec = { no, rank: get('rank'), name, sex, arm: importedArm === 'DCE' ? 'DCS' : importedArm, loc: get('loc'), cell: get('cell'), contactNo: get('contactNo'), status };
             const existing = personnel.find(p => p.no === no);
             if (existing) { Object.assign(existing, rec); updated++; }
             else { personnel.push({ id: Date.now() + i, ...rec }); added++; }
           });
           saveData();
+          refreshPersonnelDatalists();
+          refreshParadeCellOptions();
           renderTable();
           renderStatusGrid();
           showToast('success', `Import complete: ${added} added, ${updated} updated`);
@@ -1249,7 +1359,24 @@
     }
 
     // --- Personnel Filter Logic ---
-    function handleSearch() { searchQuery = document.getElementById('searchInput').value; renderTable(); }
+    function handleSearch() {
+      const input = document.getElementById('searchInput');
+      searchQuery = input.value;
+      const clearButton = document.getElementById('clearSearchBtn');
+      if (clearButton) clearButton.style.display = searchQuery ? 'inline-flex' : 'none';
+      renderTable();
+    }
+
+    function clearPersonnelSearch() {
+      const input = document.getElementById('searchInput');
+      if (!input) return;
+      input.value = '';
+      searchQuery = '';
+      const clearButton = document.getElementById('clearSearchBtn');
+      if (clearButton) clearButton.style.display = 'none';
+      renderTable();
+      input.focus();
+    }
     function filterStatus(status) {
       if (currentFilter && currentFilter.type === 'status' && currentFilter.value === status) clearFilter();
       else { currentFilter = { type: 'status', value: status }; renderTable(); }
@@ -1347,27 +1474,36 @@
     // --- Personnel Modal ---
     function openModal(isEdit = false, data = null) {
       document.getElementById('addPersonnelForm').reset();
+      refreshPersonnelDatalists();
       document.getElementById('modalTitle').innerText = isEdit ? "Edit Personnel" : "Add New Personnel";
       document.getElementById('editId').value = isEdit ? data.id : "";
       if (isEdit && data) {
-        let category = data.arm === 'DCS' ? 'DCS' : (OFFICER_RANKS.includes(data.rank) ? 'Officer' : 'Soldier');
+        let category = data.arm === 'CE' ? 'CE' : (data.arm === 'DCS' ? 'DCS' : (OFFICER_RANKS.includes(data.rank) ? 'Officer' : 'Soldier'));
         document.getElementById('inputCategory').value = category;
         document.getElementById('inputNo').value = data.no.replace('GH/', ''); 
         document.getElementById('inputArm').value = data.arm;
         document.getElementById('inputName').value = data.name;
         document.getElementById('inputSex').value = data.sex || 'M';
-        document.getElementById('inputLoc').value = data.loc;
+        refreshPersonnelDatalists(data.loc || '');
+        document.getElementById('inputLoc').value = data.loc || '';
+        ensurePersonnelCellOption(data.cell || '');
+        document.getElementById('inputCell').value = data.cell || '';
         document.getElementById('inputContactNo').value = data.contactNo || '';
+        refreshPersonnelDatalists();
       } else {
+        document.getElementById('inputLocSelect').value = '';
+        document.getElementById('inputLocCustom').value = '';
+        document.getElementById('inputLoc').value = '';
+        handlePersonnelLocationChange();
         document.getElementById('inputCategory').value = "Soldier";
       }
       checkPrefixLogic();
       if (isEdit && data) {
         const rankSelect = document.getElementById('inputRank');
-        const availableRanks = data.arm === 'DCS' ? ['N/A'] : (data.arm && OFFICER_RANKS.includes(data.rank) ? OFFICER_RANKS : SOLDIER_RANKS);
+        const availableRanks = ['DCS','CE'].includes(data.arm) ? ['N/A'] : (data.arm && OFFICER_RANKS.includes(data.rank) ? OFFICER_RANKS : SOLDIER_RANKS);
         if (availableRanks.includes(data.rank)) {
           rankSelect.value = data.rank;
-        } else if (data.arm !== 'DCS') {
+        } else if (!['DCS','CE'].includes(data.arm)) {
           rankSelect.value = CUSTOM_RANK_VALUE;
           document.getElementById('inputCustomRank').value = data.rank;
           checkPrefixLogic();
@@ -1403,7 +1539,7 @@
 
       const availableRanks = category === 'Officer' ? OFFICER_RANKS : (category === 'Soldier' ? SOLDIER_RANKS : ['N/A']);
       const currentCustomRank = customRankEl ? customRankEl.value.trim() : '';
-      const keepCustomRank = category !== 'DCS' && (currentRank === CUSTOM_RANK_VALUE || (currentRank && !availableRanks.includes(currentRank)));
+      const keepCustomRank = !['DCS','CE'].includes(category) && (currentRank === CUSTOM_RANK_VALUE || (currentRank && !availableRanks.includes(currentRank)));
       const nextOptions = [];
 
       availableRanks.forEach(rank => {
@@ -1417,18 +1553,18 @@
 
       const placeholder = document.createElement('option');
       placeholder.value = '';
-      placeholder.textContent = category === 'DCS' ? 'N/A' : 'Select Rank';
+      placeholder.textContent = ['DCS','CE'].includes(category) ? 'N/A' : 'Select Rank';
       rankEl.appendChild(placeholder);
 
       nextOptions.forEach(opt => rankEl.appendChild(opt));
-      if (category !== 'DCS') {
+      if (!['DCS','CE'].includes(category)) {
         const customOption = document.createElement('option');
         customOption.value = CUSTOM_RANK_VALUE;
         customOption.textContent = 'Other (enter rank)';
         rankEl.appendChild(customOption);
       }
 
-      if (category === 'DCS') {
+      if (category === 'DCS' || category === 'CE') {
         rankEl.value = 'N/A';
         customRankEl.value = '';
         customRankEl.style.display = 'none';
@@ -1458,8 +1594,10 @@
       const arm = document.getElementById('inputArm').value;
       const name = document.getElementById('inputName').value;
       const sex = document.getElementById('inputSex').value;
-      const loc = document.getElementById('inputLoc').value;
+      handlePersonnelLocationChange();
+      const loc = document.getElementById('inputLoc').value.trim();
       const contactNo = document.getElementById('inputContactNo').value.trim();
+      const cell = document.getElementById('inputCell').value.trim();
       const category = document.getElementById('inputCategory').value;
       const isOfficer = category === 'Officer';
       const finalNo = isOfficer ? `GH/${no}` : no;
@@ -1474,14 +1612,17 @@
       if (editId) {
         const index = personnel.findIndex(p => p.id == editId);
         if (index !== -1) {
-          personnel[index] = { ...personnel[index], no: finalNo, rank, arm, name, sex, loc, contactNo, userId: currentUserId };
+          personnel[index] = { ...personnel[index], no: finalNo, rank, arm, name, sex, loc, cell, contactNo, userId: currentUserId };
           logActivity('Personnel updated', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
         }
       } else {
-        personnel.push({ id: Date.now(), no: finalNo, rank, arm, name, sex, loc, contactNo, status: 'Present', userId: currentUserId });
+        personnel.push({ id: Date.now(), no: finalNo, rank, arm, name, sex, loc, cell, contactNo, status: 'Present', userId: currentUserId, sourceModule: 'personnel' });
         logActivity('Personnel added', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
       }
       if (!saveData()) return;
+      if (!editId) notifyAdminPersonnelAdded({name, rank, serviceNo: finalNo, unit: arm, location: loc, cell, addedBy: currentUserId});
+      refreshPersonnelDatalists();
+      refreshParadeCellOptions();
       showToast('success', editId ? `${name} updated` : `${name} added`);
       closeModal();
       renderTable();

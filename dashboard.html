@@ -794,5 +794,29 @@
     }
   </script>
   <script src="message-admin.js"></script>
+
+  <style>
+    #personnelAdminNotice{position:fixed;right:20px;bottom:20px;z-index:9999;width:min(390px,calc(100vw - 32px));background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);padding:14px;display:none}
+    #personnelAdminNotice h3{font-size:15px;margin-bottom:8px}#personnelAdminNotice .notice-item{padding:9px 0;border-top:1px solid var(--border);font-size:13px;line-height:1.45}
+    #personnelAdminNotice button{border:0;border-radius:7px;padding:6px 10px;cursor:pointer;background:var(--accent);color:white;margin:5px 5px 0 0}
+  </style>
+  <aside id="personnelAdminNotice" aria-live="polite"><h3>New Personnel Notifications</h3><div id="personnelAdminNoticeList"></div><button type="button" onclick="markPersonnelNoticesRead()">Mark all as read</button><button type="button" onclick="document.getElementById('personnelAdminNotice').style.display='none'">Close</button></aside>
+  <script>
+    function refreshPersonnelAdminNotices(){
+      try{
+        var u=JSON.parse(sessionStorage.getItem('loggedInUser')||'null');
+        if(!u||!['admin','administrator'].includes(String(u.role||'').toLowerCase()))return;
+        var list=JSON.parse((window.neonStorage&&window.neonStorage.getItem('dit_admin_personnel_notifications'))||'[]');
+        if(!Array.isArray(list))return;
+        var unread=list.filter(n=>!n.read); if(!unread.length)return;
+        var panel=document.getElementById('personnelAdminNotice'); var target=document.getElementById('personnelAdminNoticeList');
+        target.innerHTML=unread.slice(0,8).map(n=>{var r=n.record||{};var safe=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return '<div class="notice-item"><strong>'+safe(r.name)+'</strong> ('+safe(r.serviceNo)+') was added through Personnel Management.<br>Added by: '+safe(n.actorName||r.addedBy)+'<br>Unit: '+safe(r.unit)+' · Cell: '+safe(r.cell)+' · Location: '+safe(r.location)+'<br><small>'+new Date(n.createdAt).toLocaleString()+'</small></div>';}).join('');
+        panel.style.display='block';
+      }catch(e){console.warn('Personnel notifications unavailable',e);}
+    }
+    function markPersonnelNoticesRead(){try{var list=JSON.parse(window.neonStorage.getItem('dit_admin_personnel_notifications')||'[]');list.forEach(n=>n.read=true);window.neonStorage.setItem('dit_admin_personnel_notifications',JSON.stringify(list));document.getElementById('personnelAdminNotice').style.display='none';}catch(e){}}
+    document.addEventListener('DOMContentLoaded',()=>{refreshPersonnelAdminNotices();setInterval(refreshPersonnelAdminNotices,15000);});
+  </script>
+
 </body>
 </html>
