@@ -100,18 +100,23 @@
 
     /* --- Table --- */
     .table-container { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); display: flex; flex-direction: column; }
-    .table-scroll-wrapper { overflow-x: auto; width: 100%; }
-    .table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .table-scroll-wrapper { overflow-x: auto; overflow-y: visible; width: 100%; max-width: 100%; -webkit-overflow-scrolling: touch; scrollbar-width: auto; }
+    .table-scroll-wrapper::-webkit-scrollbar { height: 12px; }
+    .table-scroll-wrapper::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 8px; }
+    .table-scroll-wrapper::-webkit-scrollbar-track { background: var(--bg-secondary); }
+    .table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; min-width: 0; }
+    .table-header > div:last-child { display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; min-width:0; }
     
-    .search-wrapper { position: relative; width: 250px; }
+    .search-wrapper { position: relative; width: 250px; min-width: 210px; flex: 0 1 250px; }
     .search-input { width: 100%; padding: 0.6rem 2.25rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.9rem; outline: none; transition: border 0.2s; }
     .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
     .search-icon { position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; pointer-events: none; }
-    .search-clear { position:absolute; right:0.45rem; top:50%; transform:translateY(-50%); width:26px; height:26px; display:none; align-items:center; justify-content:center; border:0; border-radius:6px; background:transparent; color:var(--muted); cursor:pointer; }
+    .search-clear { position:absolute; right:0.45rem; top:50%; transform:translateY(-50%); width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:6px; background:var(--bg-secondary); color:var(--muted); cursor:pointer; z-index:2; }
     .search-clear:hover { background:var(--bg-secondary); color:var(--fg); }
     .search-clear:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 
-    .data-table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+    .data-table { width: 100%; border-collapse: collapse; min-width: 1320px; }
+    #personnel .table-scroll-wrapper .data-table { min-width: 1320px; }
     .data-table th { background: var(--bg); padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
     .data-table td { padding: 0.75rem 1rem; font-size: 0.9rem; border-bottom: 1px solid var(--border); color: var(--fg); vertical-align: middle; white-space: nowrap; }
     .data-table tr:last-child td { border-bottom: none; }
@@ -502,6 +507,7 @@
                 </button>
               </div>
             </div>
+            <div class="table-scroll-wrapper" role="region" aria-label="Personnel roster table; scroll horizontally to see all columns" tabindex="0">
             <table class="data-table">
               <thead>
                 <tr>
@@ -523,6 +529,7 @@
                 <!-- Rows injected via JS -->
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -1398,7 +1405,7 @@
       const input = document.getElementById('searchInput');
       searchQuery = input.value;
       const clearButton = document.getElementById('clearSearchBtn');
-      if (clearButton) clearButton.style.display = searchQuery ? 'inline-flex' : 'none';
+      if (clearButton) clearButton.style.display = 'inline-flex';
       renderTable();
     }
 
@@ -1408,7 +1415,7 @@
       input.value = '';
       searchQuery = '';
       const clearButton = document.getElementById('clearSearchBtn');
-      if (clearButton) clearButton.style.display = 'none';
+      if (clearButton) clearButton.style.display = 'inline-flex';
       renderTable();
       input.focus();
     }
@@ -1420,7 +1427,15 @@
       if (currentFilter && currentFilter.type === 'category' && currentFilter.value === cat) clearFilter();
       else { currentFilter = { type: 'category', value: cat }; renderTable(); }
     }
-    function clearFilter() { currentFilter = null; document.getElementById('searchInput').value = ""; searchQuery = ""; renderTable(); }
+    function clearFilter() {
+      currentFilter = null;
+      const search = document.getElementById('searchInput');
+      if (search) search.value = '';
+      searchQuery = '';
+      const clearButton = document.getElementById('clearSearchBtn');
+      if (clearButton) clearButton.style.display = 'inline-flex';
+      renderTable();
+    }
 
     // --- Personnel Action Menu ---
     function openActionMenu(event, id) {
