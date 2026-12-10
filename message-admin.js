@@ -152,12 +152,24 @@
       document.body.appendChild(button);
     }
     const box=modal('Messages from users','Read and reply to messages sent by users across the system.');const list=node('div','admin-message-list');box.panel.append(list);
-    function render(){const messages=readMessages().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));const unread=messages.filter(m=>!m.read).length;badge.textContent=unread>99?'99+':String(unread);badge.hidden=!unread;list.replaceChildren();
+    function render(){
+      const messages=readMessages().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+      const unread=messages.filter(m=>!m.read).length;
+      badge.textContent=unread>99?'99+':String(unread);
+      badge.hidden=!unread;
+      // Do not replace the inbox DOM while an administrator is typing.
+      // The old four-second poll rebuilt the list and destroyed the focused
+      // textarea, causing the cursor to jump away and drafts to disappear.
+      const activeReply = document.activeElement &&
+        document.activeElement.classList &&
+        document.activeElement.classList.contains('admin-message-reply-input');
+      if (activeReply) return;
+      list.replaceChildren();
       if(!messages.length){list.append(node('div','admin-message-empty','No messages yet.'));return;}
       messages.forEach(m=>{const card=node('article',`admin-message-item${m.read?'':' is-unread'}`);card.append(node('div','admin-message-meta',`${m.sender||'User'} · ${safeDate(m.createdAt)}`));if(m.email)card.append(node('div','admin-message-meta',m.email));card.append(node('div','admin-message-body',m.message||''));
         (m.replies||[]).forEach(r=>{const reply=node('div','admin-message-reply');reply.append(node('div','admin-message-meta',`Admin reply · ${safeDate(r.createdAt)}`),node('div','admin-message-body',r.message));card.append(reply);});
         const controls=node('div','admin-message-actions');if(!m.read){const mark=node('button','admin-message-read','Mark as read');mark.type='button';mark.addEventListener('click',()=>{const all=readMessages();const target=all.find(x=>x.id===m.id);if(target){target.read=true;writeMessages(all);render();}});controls.append(mark);}
-        const replyForm=document.createElement('form');const replyInput=document.createElement('textarea');replyInput.maxLength=2000;replyInput.required=true;replyInput.placeholder='Write a reply to this user…';replyInput.setAttribute('aria-label','Reply');const send=node('button','admin-message-send','Send reply');send.type='submit';replyForm.append(replyInput,send);replyForm.addEventListener('submit',e=>{e.preventDefault();const message=replyInput.value.trim();if(!message){return;}const all=readMessages();const target=all.find(x=>x.id===m.id);if(!target)return;target.replies=Array.isArray(target.replies)?target.replies:[];target.replies.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,message,createdAt:new Date().toISOString(),admin:displayName});target.status='Replied';target.read=true;try{writeMessages(all);render();}catch(err){console.error(err);window.alert('Reply could not be saved.');}});
+        const replyForm=document.createElement('form');const replyInput=document.createElement('textarea');replyInput.className='admin-message-reply-input';replyInput.maxLength=2000;replyInput.required=true;replyInput.placeholder='Write a reply to this user…';replyInput.setAttribute('aria-label','Reply');const send=node('button','admin-message-send','Send reply');send.type='submit';replyForm.append(replyInput,send);replyForm.addEventListener('submit',e=>{e.preventDefault();const message=replyInput.value.trim();if(!message){return;}const all=readMessages();const target=all.find(x=>x.id===m.id);if(!target)return;target.replies=Array.isArray(target.replies)?target.replies:[];target.replies.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,message,createdAt:new Date().toISOString(),admin:displayName});target.status='Replied';target.read=true;try{writeMessages(all);render();}catch(err){console.error(err);window.alert('Reply could not be saved.');}});
         card.append(controls,replyForm);list.append(card);
       });
     }
