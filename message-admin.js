@@ -1,234 +1,114 @@
+/* Shared user-to-admin messaging. Uses the existing Neon-backed app storage API. */
 (function () {
-  const STORAGE_KEY = "dit_admin_messages";
+  'use strict';
+  const STORAGE_KEY = 'dit_admin_messages';
   let currentUser = null;
-  try {
-    currentUser = JSON.parse(sessionStorage.getItem("loggedInUser") || "null");
-  } catch (error) {}
+  try { currentUser = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch (_) {}
+  if (!currentUser) return;
 
-  const isAdmin = currentUser && (currentUser.role === "Admin" || currentUser.role === "Administrator");
+  const role = String(currentUser.role || '').toLowerCase();
+  const isAdmin = role === 'admin' || role === 'administrator';
+  const userId = String(currentUser.userId || currentUser.id || currentUser.username || currentUser.email || currentUser.fullName || 'user');
+  const displayName = String(currentUser.fullName || currentUser.username || currentUser.email || 'User');
 
-  function getMessages() {
+  function readMessages() {
     try {
-      const messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      return Array.isArray(messages) ? messages : [];
+      const raw = window.neonStorage && window.neonStorage.getItem(STORAGE_KEY);
+      const parsed = typeof raw === 'string' ? JSON.parse(raw || '[]') : (raw || []);
+      return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
+      console.error('[messages] Unable to load messages:', error);
       return [];
     }
   }
-
-  function addStyles() {
-    if (document.getElementById("adminMessagesStyles")) return;
-    const style = document.createElement("style");
-    style.id = "adminMessagesStyles";
+  function writeMessages(messages) {
+    if (!window.neonStorage || typeof window.neonStorage.setItem !== 'function') {
+      throw new Error('Shared database storage is unavailable.');
+    }
+    window.neonStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+  }
+  function safeDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+  }
+  function styles() {
+    if (document.getElementById('adminMessagesStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'adminMessagesStyles';
     style.textContent = `
-      .admin-message-modal { position: fixed; inset: 0; z-index: 12000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .58); }
-      .admin-message-modal.is-open { display: flex; }
-      .admin-message-panel { width: min(560px, 100%); max-height: min(80vh, 720px); overflow: auto; background: #fff; color: #172033; border-radius: 10px; box-shadow: 0 24px 70px rgba(0,0,0,.24); padding: 24px; }
-      .admin-message-panel h2 { margin: 0 36px 6px 0; font-size: 1.25rem; }
-      .admin-message-panel p { margin: 0 0 18px; color: #667085; }
-      .admin-message-panel textarea { width: 100%; min-height: 140px; resize: vertical; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; font: inherit; color: inherit; }
-      .admin-message-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-      .admin-message-actions button, .admin-message-close { border: 0; border-radius: 5px; padding: 9px 14px; font: inherit; cursor: pointer; }
-      .admin-message-send { background: #087f5b; color: #fff; font-weight: 600; }
-      .admin-message-cancel, .admin-message-read { background: #eef2f6; color: #263244; }
-      .admin-message-close { position: absolute; top: 16px; right: 16px; padding: 6px 10px; background: transparent; color: #475467; font-size: 1.4rem; }
-      .admin-message-panel { position: relative; }
-      .admin-message-list { display: grid; gap: 10px; }
-      .admin-message-item { border: 1px solid #e2e8f0; border-left: 3px solid #94a3b8; border-radius: 6px; padding: 12px; }
-      .admin-message-item.is-unread { border-left-color: #087f5b; background: #f4fbf8; }
-      .admin-message-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: #667085; font-size: .82rem; }
-      .admin-message-sender { color: #172033; font-weight: 700; }
-      .admin-message-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-      .admin-message-item .admin-message-read { margin-top: 10px; padding: 6px 10px; font-size: .82rem; }
-      .admin-message-empty { padding: 24px 8px; text-align: center; color: #667085; }
-      .admin-inbox-button { position: relative; display: inline-grid; place-items: center; width: 42px; height: 42px; margin-right: 12px; border: 1px solid var(--border, #dce2e8); border-radius: 8px; background: var(--bg-secondary, #fff); color: var(--fg, #172033); cursor: pointer; }
-      .admin-inbox-button svg { width: 20px; height: 20px; }
-      .admin-inbox-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 10px; background: #d94841; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
-      .admin-inbox-count[hidden] { display: none; }
-      @media (max-width: 520px) { .admin-message-panel { padding: 18px; } .admin-message-meta { flex-direction: column; gap: 2px; } }
+      .admin-message-modal{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.6)}
+      .admin-message-modal.is-open{display:flex}.admin-message-panel{position:relative;width:min(620px,100%);max-height:85vh;overflow:auto;background:#fff;color:#172033;border-radius:12px;padding:22px;box-shadow:0 24px 70px #0003}
+      .admin-message-panel h2{margin:0 34px 6px 0;font-size:1.2rem}.admin-message-panel p{margin:0 0 16px;color:#667085}
+      .admin-message-panel textarea{box-sizing:border-box;width:100%;min-height:110px;resize:vertical;border:1px solid #cbd5e1;border-radius:7px;padding:11px;font:inherit;color:inherit}
+      .admin-message-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.admin-message-actions button,.admin-message-read{border:0;border-radius:6px;padding:9px 13px;font:inherit;cursor:pointer}
+      .admin-message-send{background:#087f5b;color:#fff;font-weight:600}.admin-message-cancel,.admin-message-read{background:#eef2f6;color:#263244}
+      .admin-message-close{position:absolute;right:12px;top:10px;border:0;background:transparent;font-size:24px;cursor:pointer;color:#475467}
+      .admin-message-list{display:grid;gap:10px}.admin-message-item{border:1px solid #e2e8f0;border-left:3px solid #94a3b8;border-radius:7px;padding:12px}.admin-message-item.is-unread{border-left-color:#087f5b;background:#f4fbf8}
+      .admin-message-meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:#667085;font-size:.82rem}.admin-message-sender{color:#172033;font-weight:700}
+      .admin-message-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.admin-message-reply{margin-top:10px;padding:10px;background:#f1f5f9;border-radius:7px}.admin-message-reply textarea{min-height:72px;margin-top:8px}
+      .admin-inbox-button{position:relative;display:inline-grid;place-items:center;width:42px;height:42px;margin-right:10px;border:1px solid var(--border,#dce2e8);border-radius:8px;background:var(--bg-secondary,#fff);color:var(--fg,#172033);cursor:pointer}
+      .admin-inbox-count{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:#d94841;color:#fff;font-size:11px;line-height:18px;text-align:center}.admin-inbox-count[hidden]{display:none}
+      @media(max-width:520px){.admin-message-panel{padding:16px}.admin-message-meta{flex-direction:column;gap:2px}}
     `;
     document.head.appendChild(style);
   }
-
-  function createModal(title, description) {
-    const overlay = document.createElement("div");
-    overlay.className = "admin-message-modal";
-    overlay.setAttribute("role", "presentation");
-    const panel = document.createElement("section");
-    panel.className = "admin-message-panel";
-    panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-modal", "true");
-    panel.setAttribute("aria-label", title);
-    const closeButton = document.createElement("button");
-    closeButton.type = "button";
-    closeButton.className = "admin-message-close";
-    closeButton.setAttribute("aria-label", "Close");
-    closeButton.textContent = "×";
-    const heading = document.createElement("h2");
-    heading.textContent = title;
-    const intro = document.createElement("p");
-    intro.textContent = description;
-    panel.append(closeButton, heading, intro);
-    overlay.appendChild(panel);
-    document.body.appendChild(overlay);
-    const close = () => overlay.classList.remove("is-open");
-    closeButton.addEventListener("click", close);
-    overlay.addEventListener("click", (event) => {
-      if (event.target === overlay) close();
-    });
-    return { overlay, panel, close };
+  function modal(title, subtitle) {
+    const overlay = document.createElement('div'); overlay.className = 'admin-message-modal';
+    const panel = document.createElement('section'); panel.className = 'admin-message-panel'; panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true'); panel.setAttribute('aria-label',title);
+    const closeBtn = document.createElement('button'); closeBtn.type='button'; closeBtn.className='admin-message-close'; closeBtn.textContent='×'; closeBtn.setAttribute('aria-label','Close');
+    const h = document.createElement('h2'); h.textContent=title; const p=document.createElement('p'); p.textContent=subtitle;
+    panel.append(closeBtn,h,p); overlay.appendChild(panel); document.body.appendChild(overlay);
+    const close=()=>overlay.classList.remove('is-open'); closeBtn.addEventListener('click',close); overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+    return {overlay,panel,close};
   }
+  function node(tag, cls, value) { const el=document.createElement(tag); if(cls)el.className=cls; if(value!==undefined)el.textContent=value; return el; }
 
-  function initializeUserComposer() {
-    const menu = document.getElementById("navDropdownMenu");
-    if (!menu || isAdmin || menu.querySelector("[data-message-admin]") || !currentUser) return;
-
-    addStyles();
-    const action = document.createElement("button");
-    action.type = "button";
-    action.className = "nav-dropdown-item";
-    action.dataset.messageAdmin = "true";
-    action.textContent = "Message Admin";
-    const adminPanelLink = document.getElementById("adminPanelNavItem");
-    const divider = menu.querySelector(".nav-dropdown-divider");
-    menu.insertBefore(action, adminPanelLink || divider || null);
-
-    const modal = createModal("Message Admin", "Send a message to the system administrator.");
-    const form = document.createElement("form");
-    const textarea = document.createElement("textarea");
-    textarea.name = "message";
-    textarea.maxLength = 2000;
-    textarea.required = true;
-    textarea.placeholder = "Write your message...";
-    textarea.setAttribute("aria-label", "Your message");
-    const actions = document.createElement("div");
-    actions.className = "admin-message-actions";
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "admin-message-cancel";
-    cancel.textContent = "Cancel";
-    cancel.addEventListener("click", modal.close);
-    const send = document.createElement("button");
-    send.type = "submit";
-    send.className = "admin-message-send";
-    send.textContent = "Send message";
-    actions.append(cancel, send);
-    form.append(textarea, actions);
-    modal.panel.appendChild(form);
-
-    action.addEventListener("click", () => {
-      textarea.value = "";
-      modal.overlay.classList.add("is-open");
-      textarea.focus();
-    });
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const message = textarea.value.trim();
-      if (!message) return;
-      const sender = currentUser.fullName || currentUser.username || currentUser.email || "User";
-      const messages = getMessages();
-      messages.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        sender,
-        email: currentUser.email || "",
-        message,
-        createdAt: new Date().toISOString(),
-        read: false
-      });
-      try {
-        saveMessages(messages);
-        modal.close();
-      } catch (error) {
-        window.alert("The message could not be saved. Please try again.");
-      }
+  function initUser() {
+    if (isAdmin) return;
+    const menu=document.getElementById('navDropdownMenu');
+    if(menu && menu.querySelector('[data-message-admin]')) return;
+    styles();
+    const trigger=node('button',menu?'nav-dropdown-item':'admin-inbox-button',menu?'Message Admin':'Message Admin'); trigger.type='button'; trigger.dataset.messageAdmin='true';
+    if(menu){ const adminLink=document.getElementById('adminPanelNavItem'); const divider=menu.querySelector('.nav-dropdown-divider'); menu.insertBefore(trigger,adminLink||divider||null); }
+    else { trigger.style.cssText='position:fixed;right:18px;bottom:18px;z-index:11000;width:auto;padding:10px 14px;background:#087f5b;color:white;border:0;border-radius:24px;box-shadow:0 5px 18px #0003'; document.body.appendChild(trigger); }
+    const box=modal('Message Administrator','Send a private message to the system administrator.');
+    const form=document.createElement('form'); const input=document.createElement('textarea'); input.maxLength=2000; input.required=true; input.placeholder='Write your message…'; input.setAttribute('aria-label','Message');
+    const actions=node('div','admin-message-actions'); const cancel=node('button','admin-message-cancel','Cancel'); cancel.type='button'; cancel.addEventListener('click',box.close);
+    const send=node('button','admin-message-send','Send message'); send.type='submit'; actions.append(cancel,send); form.append(input,actions);
+    const replies=node('div','admin-message-list'); replies.style.marginTop='16px'; box.panel.append(form,replies);
+    function renderReplies(){
+      replies.replaceChildren(node('h3','','Your conversation'));
+      const mine=readMessages().filter(m=>String(m.senderId)===userId).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+      if(!mine.length){replies.append(node('div','admin-message-empty','You have not sent any messages yet.'));return;}
+      mine.forEach(m=>{const card=node('article','admin-message-item');card.append(node('div','admin-message-meta',`Sent ${safeDate(m.createdAt)} · ${m.status||'Sent'}`),node('div','admin-message-body',m.message||''));
+        (m.replies||[]).forEach(r=>{const reply=node('div','admin-message-reply');reply.append(node('div','admin-message-meta',`Administrator · ${safeDate(r.createdAt)}`),node('div','admin-message-body',r.message));card.append(reply);});replies.append(card);});
+    }
+    trigger.addEventListener('click',()=>{input.value='';renderReplies();box.overlay.classList.add('is-open');});
+    form.addEventListener('submit',e=>{e.preventDefault();const message=input.value.trim();if(!message)return;
+      try{const all=readMessages();all.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,sender:displayName,senderId:userId,email:String(currentUser.email||''),message,createdAt:new Date().toISOString(),read:false,status:'Sent',replies:[]});writeMessages(all);input.value='';renderReplies();window.alert('Your message has been sent to the administrator.');}
+      catch(err){console.error(err);window.alert('Your message could not be saved. Please try again.');}
     });
   }
 
-  function initializeAdminInbox() {
-    const isDashboard = window.location.pathname.toLowerCase().endsWith("/dashboard.html");
-    if (!isDashboard || !document.querySelector(".header-right") || !isAdmin) return;
-    addStyles();
-    const header = document.querySelector(".header-right");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "admin-inbox-button";
-    button.setAttribute("aria-label", "View user messages");
-    button.title = "User messages";
-    button.innerHTML = '<i class="fa-regular fa-bell" aria-hidden="true"></i><span class="admin-inbox-count" hidden></span>';
-    header.insertBefore(button, header.querySelector(".logout-btn") || null);
-
-    const modal = createModal("Messages from users", "Messages sent from the module navigation menus.");
-    const list = document.createElement("div");
-    list.className = "admin-message-list";
-    modal.panel.appendChild(list);
-
-    function renderMessages() {
-      const messages = getMessages().sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt));
-      const unreadCount = messages.filter((message) => !message.read).length;
-      const badge = button.querySelector(".admin-inbox-count");
-      badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
-      badge.hidden = unreadCount === 0;
-      list.replaceChildren();
-      if (!messages.length) {
-        const empty = document.createElement("div");
-        empty.className = "admin-message-empty";
-        empty.textContent = "No messages yet.";
-        list.appendChild(empty);
-        return;
-      }
-      messages.forEach((message) => {
-        const item = document.createElement("article");
-        item.className = `admin-message-item${message.read ? "" : " is-unread"}`;
-        const meta = document.createElement("div");
-        meta.className = "admin-message-meta";
-        const sender = document.createElement("span");
-        sender.className = "admin-message-sender";
-        sender.textContent = message.sender || "User";
-        const date = document.createElement("time");
-        date.dateTime = message.createdAt || "";
-        const parsedDate = new Date(message.createdAt);
-        date.textContent = Number.isNaN(parsedDate.getTime()) ? "" : parsedDate.toLocaleString();
-        meta.append(sender, date);
-        item.appendChild(meta);
-        if (message.email) {
-          const email = document.createElement("div");
-          email.className = "admin-message-meta";
-          email.textContent = message.email;
-          item.appendChild(email);
-        }
-        const body = document.createElement("div");
-        body.className = "admin-message-body";
-        body.textContent = message.message || "";
-        item.appendChild(body);
-        if (!message.read) {
-          const markRead = document.createElement("button");
-          markRead.type = "button";
-          markRead.className = "admin-message-read";
-          markRead.textContent = "Mark as read";
-          markRead.addEventListener("click", () => {
-            const updated = getMessages().map((entry) => entry.id === message.id ? { ...entry, read: true } : entry);
-            saveMessages(updated);
-            renderMessages();
-          });
-          item.appendChild(markRead);
-        }
-        list.appendChild(item);
+  function initAdmin() {
+    const isDashboard=window.location.pathname.toLowerCase().endsWith('/dashboard.html');
+    const header=document.querySelector('.header-right');
+    if(!isAdmin||!isDashboard||!header||header.querySelector('[data-admin-inbox]'))return;
+    styles(); const button=node('button','admin-inbox-button');button.type='button';button.dataset.adminInbox='true';button.title='Messages from users';button.setAttribute('aria-label','Messages from users');
+    const icon=node('span','','✉'); const badge=node('span','admin-inbox-count','0');badge.hidden=true;button.append(icon,badge);header.insertBefore(button,header.querySelector('.logout-btn')||null);
+    const box=modal('Messages from users','Read and reply to messages sent by users across the system.');const list=node('div','admin-message-list');box.panel.append(list);
+    function render(){const messages=readMessages().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));const unread=messages.filter(m=>!m.read).length;badge.textContent=unread>99?'99+':String(unread);badge.hidden=!unread;list.replaceChildren();
+      if(!messages.length){list.append(node('div','admin-message-empty','No messages yet.'));return;}
+      messages.forEach(m=>{const card=node('article',`admin-message-item${m.read?'':' is-unread'}`);card.append(node('div','admin-message-meta',`${m.sender||'User'} · ${safeDate(m.createdAt)}`));if(m.email)card.append(node('div','admin-message-meta',m.email));card.append(node('div','admin-message-body',m.message||''));
+        (m.replies||[]).forEach(r=>{const reply=node('div','admin-message-reply');reply.append(node('div','admin-message-meta',`Admin reply · ${safeDate(r.createdAt)}`),node('div','admin-message-body',r.message));card.append(reply);});
+        const controls=node('div','admin-message-actions');if(!m.read){const mark=node('button','admin-message-read','Mark as read');mark.type='button';mark.addEventListener('click',()=>{const all=readMessages();const target=all.find(x=>x.id===m.id);if(target){target.read=true;writeMessages(all);render();}});controls.append(mark);}
+        const replyForm=document.createElement('form');const replyInput=document.createElement('textarea');replyInput.maxLength=2000;replyInput.required=true;replyInput.placeholder='Write a reply to this user…';replyInput.setAttribute('aria-label','Reply');const send=node('button','admin-message-send','Send reply');send.type='submit';replyForm.append(replyInput,send);replyForm.addEventListener('submit',e=>{e.preventDefault();const message=replyInput.value.trim();if(!message)return;const all=readMessages();const target=all.find(x=>x.id===m.id);if(!target)return;target.replies=Array.isArray(target.replies)?target.replies:[];target.replies.push({message,createdAt:new Date().toISOString(),admin:displayName});target.status='Replied';target.read=true;try{writeMessages(all);render();}catch(err){console.error(err);window.alert('Reply could not be saved.');}});
+        card.append(controls,replyForm);list.append(card);
       });
     }
-
-    button.addEventListener("click", () => {
-      renderMessages();
-      modal.overlay.classList.add("is-open");
-    });
-    window.addEventListener("storage", (event) => {
-      if (event.key === STORAGE_KEY) renderMessages();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") modal.close();
-    });
-    renderMessages();
+    button.addEventListener('click',()=>{render();box.overlay.classList.add('is-open');});
+    window.addEventListener('storage',e=>{if(e.key==='__neon_cache_v1__')render();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')box.close();});render();
   }
-
-  initializeUserComposer();
-  initializeAdminInbox();
+  initUser(); initAdmin();
 })();
