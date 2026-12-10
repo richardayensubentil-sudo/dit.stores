@@ -63,6 +63,46 @@
   }
   function node(tag, cls, value) { const el=document.createElement(tag); if(cls)el.className=cls; if(value!==undefined)el.textContent=value; return el; }
 
+
+  function notify(title, body, key) {
+    styles();
+    let host = document.getElementById('ditMessageNotifications');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'ditMessageNotifications';
+      host.style.cssText = 'position:fixed;top:16px;right:16px;z-index:13000;display:grid;gap:8px;width:min(360px,calc(100vw - 32px));pointer-events:none';
+      document.body.appendChild(host);
+    }
+    const toast = node('div','admin-message-item is-unread');
+    toast.style.cssText = 'pointer-events:auto;background:#fff;color:#172033;box-shadow:0 8px 28px #0003;border-radius:10px;padding:13px;border:1px solid #dbe4ee';
+    const head = node('div','admin-message-meta',title);
+    const text = node('div','admin-message-body',body);
+    const actions = node('div','admin-message-actions');
+    const open = node('button','admin-message-send','Open messages');
+    open.type = 'button';
+    open.addEventListener('click', () => {
+      const target = document.querySelector('[data-admin-inbox], [data-message-admin]');
+      if (target) target.click();
+      toast.remove();
+    });
+    const dismiss = node('button','admin-message-cancel','Dismiss');
+    dismiss.type='button'; dismiss.addEventListener('click',()=>toast.remove());
+    actions.append(open,dismiss); toast.append(head,text,actions); host.appendChild(toast);
+    window.setTimeout(()=>{ if(toast.isConnected) toast.remove(); },12000);
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+      try { new Notification(title,{body,tag:key||'dit-message'}); } catch (_) {}
+    }
+  }
+
+  async function refreshSharedMessages() {
+    if (window.neonStorage && typeof window.neonStorage.refreshKey === 'function') {
+      try { await window.neonStorage.refreshKey(STORAGE_KEY); } catch (error) {
+        console.warn('[messages] background refresh failed:', error.message || error);
+      }
+    }
+    return readMessages();
+  }
+
   function initUser() {
     if (isAdmin) return;
     const menu=document.getElementById('navDropdownMenu');
@@ -88,27 +128,50 @@
       try{const all=readMessages();all.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,sender:displayName,senderId:userId,email:String(currentUser.email||''),message,createdAt:new Date().toISOString(),read:false,status:'Sent',replies:[]});writeMessages(all);input.value='';renderReplies();window.alert('Your message has been sent to the administrator.');}
       catch(err){console.error(err);window.alert('Your message could not be saved. Please try again.');}
     });
+    let knownReplyIds = new Set(readMessages().filter(m=>String(m.senderId)===userId).flatMap(m=>(m.replies||[]).map(r=>String(r.id||r.createdAt))));
+    window.setInterval(async()=>{
+      const latest=await refreshSharedMessages();
+      let changed=false;
+      latest.filter(m=>String(m.senderId)===userId).forEach(m=>(m.replies||[]).forEach(r=>{
+        const rid=String(r.id||r.createdAt);
+        if(!knownReplyIds.has(rid)){knownReplyIds.add(rid);notify('New administrator reply',r.message||'You have received a reply.',rid);changed=true;}
+      }));
+      if(changed && box.overlay.classList.contains('is-open')) renderReplies();
+    },4000);
   }
 
   function initAdmin() {
-    const isDashboard=window.location.pathname.toLowerCase().endsWith('/dashboard.html');
+    if(!isAdmin) return;
     const header=document.querySelector('.header-right');
-    if(!isAdmin||!isDashboard||!header||header.querySelector('[data-admin-inbox]'))return;
-    styles(); const button=node('button','admin-inbox-button');button.type='button';button.dataset.adminInbox='true';button.title='Messages from users';button.setAttribute('aria-label','Messages from users');
-    const icon=node('span','','✉'); const badge=node('span','admin-inbox-count','0');badge.hidden=true;button.append(icon,badge);header.insertBefore(button,header.querySelector('.logout-btn')||null);
+    styles();
+    const button=node('button','admin-inbox-button');button.type='button';button.dataset.adminInbox='true';button.title='Messages from users';button.setAttribute('aria-label','Messages from users');
+    const icon=node('span','','✉'); const badge=node('span','admin-inbox-count','0');badge.hidden=true;button.append(icon,badge);
+    if(header && !header.querySelector('[data-admin-inbox]')) header.insertBefore(button,header.querySelector('.logout-btn')||null);
+    else if(!document.querySelector('[data-admin-inbox]')) {
+      button.style.cssText='position:fixed;right:18px;bottom:18px;z-index:11000';
+      document.body.appendChild(button);
+    }
     const box=modal('Messages from users','Read and reply to messages sent by users across the system.');const list=node('div','admin-message-list');box.panel.append(list);
     function render(){const messages=readMessages().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));const unread=messages.filter(m=>!m.read).length;badge.textContent=unread>99?'99+':String(unread);badge.hidden=!unread;list.replaceChildren();
       if(!messages.length){list.append(node('div','admin-message-empty','No messages yet.'));return;}
       messages.forEach(m=>{const card=node('article',`admin-message-item${m.read?'':' is-unread'}`);card.append(node('div','admin-message-meta',`${m.sender||'User'} · ${safeDate(m.createdAt)}`));if(m.email)card.append(node('div','admin-message-meta',m.email));card.append(node('div','admin-message-body',m.message||''));
         (m.replies||[]).forEach(r=>{const reply=node('div','admin-message-reply');reply.append(node('div','admin-message-meta',`Admin reply · ${safeDate(r.createdAt)}`),node('div','admin-message-body',r.message));card.append(reply);});
         const controls=node('div','admin-message-actions');if(!m.read){const mark=node('button','admin-message-read','Mark as read');mark.type='button';mark.addEventListener('click',()=>{const all=readMessages();const target=all.find(x=>x.id===m.id);if(target){target.read=true;writeMessages(all);render();}});controls.append(mark);}
-        const replyForm=document.createElement('form');const replyInput=document.createElement('textarea');replyInput.maxLength=2000;replyInput.required=true;replyInput.placeholder='Write a reply to this user…';replyInput.setAttribute('aria-label','Reply');const send=node('button','admin-message-send','Send reply');send.type='submit';replyForm.append(replyInput,send);replyForm.addEventListener('submit',e=>{e.preventDefault();const message=replyInput.value.trim();if(!message)return;const all=readMessages();const target=all.find(x=>x.id===m.id);if(!target)return;target.replies=Array.isArray(target.replies)?target.replies:[];target.replies.push({message,createdAt:new Date().toISOString(),admin:displayName});target.status='Replied';target.read=true;try{writeMessages(all);render();}catch(err){console.error(err);window.alert('Reply could not be saved.');}});
+        const replyForm=document.createElement('form');const replyInput=document.createElement('textarea');replyInput.maxLength=2000;replyInput.required=true;replyInput.placeholder='Write a reply to this user…';replyInput.setAttribute('aria-label','Reply');const send=node('button','admin-message-send','Send reply');send.type='submit';replyForm.append(replyInput,send);replyForm.addEventListener('submit',e=>{e.preventDefault();const message=replyInput.value.trim();if(!message){return;}const all=readMessages();const target=all.find(x=>x.id===m.id);if(!target)return;target.replies=Array.isArray(target.replies)?target.replies:[];target.replies.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,message,createdAt:new Date().toISOString(),admin:displayName});target.status='Replied';target.read=true;try{writeMessages(all);render();}catch(err){console.error(err);window.alert('Reply could not be saved.');}});
         card.append(controls,replyForm);list.append(card);
       });
     }
     button.addEventListener('click',()=>{render();box.overlay.classList.add('is-open');});
-    window.addEventListener('storage',e=>{if(e.key==='__neon_cache_v1__')render();});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')box.close();});render();
+    let knownMessageIds = new Set(readMessages().map(m=>String(m.id)));
+    window.setInterval(async()=>{
+      const latest=await refreshSharedMessages();
+      const incoming=latest.filter(m=>!knownMessageIds.has(String(m.id)));
+      incoming.forEach(m=>{knownMessageIds.add(String(m.id));notify('New message from '+(m.sender||'a user'),m.message||'A user sent a message.',m.id);});
+      if(incoming.length || box.overlay.classList.contains('is-open')) render();
+    },4000);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')box.close();});
+    render();
   }
+
   initUser(); initAdmin();
 })();

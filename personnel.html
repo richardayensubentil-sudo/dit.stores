@@ -367,7 +367,49 @@
     .module-background { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
     .module-background canvas { width: 100%; height: 100%; display: block; }
     [data-theme="light"] .module-background { background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
-  </style>
+  
+    /* Personnel modal: keep every field and action inside the white dialog. */
+    #personnelModal { align-items: center; padding: 16px; }
+    #personnelModal .modal {
+      width: min(760px, calc(100vw - 32px));
+      max-width: 760px;
+      max-height: calc(100dvh - 32px);
+      margin: 0 auto;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+    }
+    #personnelModal .modal-header { flex: 0 0 auto; }
+    #personnelModal #addPersonnelForm {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      box-sizing: border-box;
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+    #personnelModal #addPersonnelForm > .form-group { min-width: 0; }
+    #personnelModal #addPersonnelForm .form-input,
+    #personnelModal #addPersonnelForm .form-select { min-width: 0; box-sizing: border-box; }
+    @media (max-width: 600px) {
+      #personnelModal { align-items: flex-start; padding: 8px; }
+      #personnelModal .modal {
+        width: calc(100vw - 16px);
+        max-height: calc(100dvh - 16px);
+        margin: 0 auto;
+        border-radius: 12px;
+      }
+      #personnelModal .modal-header { padding: 1rem !important; }
+      #personnelModal #addPersonnelForm { padding: 1rem !important; }
+      #personnelModal #addPersonnelForm .form-group[style*="grid-template-columns"] {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        gap: .75rem !important;
+      }
+    }
+
+</style>
   <link rel="stylesheet" href="responsive.css" />
   <script src="neon-storage.js"></script>
 <script defer src="/_vercel/speed-insights/script.js"></script>

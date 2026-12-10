@@ -126,6 +126,27 @@
       }
     },
 
+    refreshKey(key) {
+      return new Promise(function (resolve, reject) {
+        const req = new XMLHttpRequest();
+        req.open('GET', API_ROOT + '/' + encodeURIComponent(key), true);
+        req.onload = function () {
+          if (req.status >= 200 && req.status < 300) {
+            try {
+              const parsed = JSON.parse(req.responseText || '{}');
+              const val = parsed.value !== undefined ? parsed.value : null;
+              if (val === null) delete values[key];
+              else values[key] = val;
+              try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e) {}
+              resolve(val);
+            } catch (e) { reject(e); }
+          } else reject(new Error('HTTP ' + req.status));
+        };
+        req.onerror = function () { reject(new Error('Network error')); };
+        req.send();
+      });
+    },
+
     refresh() {
       return new Promise(function (resolve, reject) {
         const req = new XMLHttpRequest();
