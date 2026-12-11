@@ -525,9 +525,9 @@
               <div class="breakdown-item" onclick="filterCategory('dcs')"><div class="breakdown-title">DCS Staff</div><div class="breakdown-value" id="countDCS">0</div></div>
               <div class="breakdown-item" title="Active male personnel"><span class="breakdown-emoji" aria-hidden="true">👨</span><div class="breakdown-title">Male</div><div class="breakdown-value" id="countMale">0</div></div>
               <div class="breakdown-item" title="Active female personnel"><span class="breakdown-emoji" aria-hidden="true">👩</span><div class="breakdown-title">Female</div><div class="breakdown-value" id="countFemale">0</div></div>
-              <div class="breakdown-item" title="Intern personnel"><div class="breakdown-title">Interns</div><div class="breakdown-value" id="countInterns">0</div></div>
-              <div class="breakdown-item" title="National Service personnel"><div class="breakdown-title">National Service</div><div class="breakdown-value" id="countNationalService">0</div></div>
-              <div class="breakdown-item" title="Legacy CE records not yet classified"><div class="breakdown-title">Other CE</div><div class="breakdown-value" id="countOtherCE">0</div></div>
+              <div class="breakdown-item" title="Intern personnel" onclick="filterCategory('intern')"><div class="breakdown-title">Interns</div><div class="breakdown-value" id="countInterns">0</div></div>
+              <div class="breakdown-item" title="National Service personnel" onclick="filterCategory('nationalservice')"><div class="breakdown-title">National Service</div><div class="breakdown-value" id="countNationalService">0</div></div>
+              
             </div>
           </div>
 
@@ -559,7 +559,7 @@
                 </div>
                 
                 <div class="roster-filters" aria-label="Roster filters">
-                  <select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by unit" onchange="renderTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="CE">Interns / National Service (CE)</option></select>
+                  <select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by unit" onchange="renderTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="Intern">Interns</option><option value="National Service">National Service</option></select>
                   <select id="personnelSexFilter" class="form-select roster-filter" aria-label="Filter by sex" onchange="renderTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
                   <select id="personnelCellFilter" class="form-select roster-filter" aria-label="Filter by cell" onchange="renderTable()"><option value="">All Cells</option></select>
                 </div>
@@ -687,7 +687,7 @@
               <option value="Soldier">Soldier</option>
               <option value="Officer">Officer</option>
               <option value="DCS">DCS</option>
-              <option value="CE">Interns / National Service</option>
+              <option value="Intern">Intern</option><option value="National Service">National Service</option>
             </select>
           </div>
           <div>
@@ -697,13 +697,6 @@
               <input type="text" id="inputNo" class="form-input" placeholder="Service Number" required>
             </div>
           </div>
-        </div>
-        <div class="form-group" id="engagementTypeGroup" style="display:none;">
-          <label class="form-label">Personnel Type</label>
-          <select id="inputEngagementType" class="form-select">
-            <option value="Intern">Intern</option>
-            <option value="National Service">National Service</option>
-          </select>
         </div>
         <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
           <div>
@@ -720,7 +713,7 @@
               <option value="Navy">Navy</option>
               <option value="Air Force">Air Force</option>
               <option value="DCS">DCS</option>
-              <option value="CE">Interns / National Service</option>
+              <option value="Intern">Intern</option><option value="National Service">National Service</option>
             </select>
           </div>
         </div>
@@ -915,10 +908,21 @@
         showToast('error', 'Personnel records could not be loaded. Existing data has not been overwritten.');
         return;
       }
+      let migrated = false;
       personnel = storedPersonnel.map(function (p) {
-        return { ...p, arm: p.arm === 'DCE' ? 'DCS' : p.arm, userId: p.userId || getCurrentUserId() };
+        const record = { ...p, userId: p.userId || getCurrentUserId() };
+        const oldArm = String(record.arm || '').trim().toUpperCase();
+        if (oldArm === 'DCE') { record.arm = 'DCS'; migrated = true; }
+        // One-time compatibility migration: old CE records become the new explicit personnel types.
+        if (oldArm === 'CE' || ['CIVILIAN', 'CIVILIAN EMPLOYEE', 'CIVILIAN EMPLOYEES'].includes(oldArm)) {
+          const typeText = String(record.personnelType || record.engagementType || record.staffType || record.employmentType || '').toLowerCase();
+          record.arm = (typeText.includes('national') || typeText.includes('service')) ? 'National Service' : 'Intern';
+          record.personnelType = record.arm;
+          if (!typeText.includes('intern') && !typeText.includes('national') && !typeText.includes('service')) record.classificationReviewRequired = true;
+          migrated = true;
+        }
+        return record;
       });
-      const migrated = storedPersonnel.some(p => p && p.arm === 'DCE');
       const synced = syncPersonnelFromClothing();
       if (migrated || synced || !window.neonStorage.getItem('dit_personnel_data')) saveData();
     }
@@ -1066,7 +1070,7 @@
       select.innerHTML = '';
       const placeholder = document.createElement('option');
       placeholder.value = '';
-      placeholder.textContent = ['DCS','CE'].includes(category) ? 'N/A' : 'Select Rank';
+      placeholder.textContent = ['DCS','Intern','National Service'].includes(category) ? 'N/A' : 'Select Rank';
       select.appendChild(placeholder);
 
       ranks.forEach(rank => {
@@ -1076,7 +1080,7 @@
         select.appendChild(opt);
       });
 
-      if (!['DCS','CE'].includes(category)) {
+      if (!['DCS','Intern','National Service'].includes(category)) {
         const customOption = document.createElement('option');
         customOption.value = CUSTOM_RANK_VALUE;
         customOption.textContent = 'Other (enter rank)';
@@ -1139,6 +1143,8 @@
             if (currentFilter.value === 'officer') matchesFilter = OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS';
             if (currentFilter.value === 'soldier') matchesFilter = !OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS';
             if (currentFilter.value === 'dcs') matchesFilter = p.arm === 'DCS';
+            if (currentFilter.value === 'intern') matchesFilter = getPersonnelEngagementType(p) === 'Intern';
+            if (currentFilter.value === 'nationalservice') matchesFilter = getPersonnelEngagementType(p) === 'National Service';
           }
         }
 
@@ -1195,11 +1201,12 @@
     }
 
     function getPersonnelEngagementType(person) {
-      if (!person || person.arm !== 'CE') return '';
+      if (!person) return '';
+      const arm = String(person.arm || '').trim().toLowerCase();
       const raw = String(person.personnelType || person.engagementType || person.staffType || person.employmentType || '').toLowerCase();
-      if (raw.includes('intern')) return 'Intern';
-      if (raw.includes('national') || raw.includes('service')) return 'National Service';
-      return 'Other CE';
+      if (arm === 'intern' || raw.includes('intern')) return 'Intern';
+      if (arm === 'national service' || raw.includes('national') || raw.includes('service')) return 'National Service';
+      return '';
     }
 
     function updateStats() {
@@ -1217,14 +1224,12 @@
       });
 
       // Update Category Breakdown
-      document.getElementById('countOfficers').innerText = activePersonnel.filter(p => OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS').length;
-      document.getElementById('countSoldiers').innerText = activePersonnel.filter(p => !OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS').length;
+      document.getElementById('countOfficers').innerText = activePersonnel.filter(p => OFFICER_RANKS.includes(p.rank) && !['DCS','Intern','National Service'].includes(p.arm)).length;
+      document.getElementById('countSoldiers').innerText = activePersonnel.filter(p => !OFFICER_RANKS.includes(p.rank) && !['DCS','Intern','National Service'].includes(p.arm)).length;
       document.getElementById('countDCS').innerText = activePersonnel.filter(p => p.arm === 'DCS').length;
-      const ceTypes = activePersonnel.filter(p => p.arm === 'CE').map(getPersonnelEngagementType);
-      const internsEl=document.getElementById('countInterns'), nsEl=document.getElementById('countNationalService'), otherCEEl=document.getElementById('countOtherCE');
-      if(internsEl) internsEl.textContent=ceTypes.filter(t=>t==='Intern').length;
-      if(nsEl) nsEl.textContent=ceTypes.filter(t=>t==='National Service').length;
-      if(otherCEEl) otherCEEl.textContent=ceTypes.filter(t=>t==='Other CE').length;
+      const internsEl=document.getElementById('countInterns'), nsEl=document.getElementById('countNationalService');
+      if(internsEl) internsEl.textContent=activePersonnel.filter(p => getPersonnelEngagementType(p)==='Intern').length;
+      if(nsEl) nsEl.textContent=activePersonnel.filter(p => getPersonnelEngagementType(p)==='National Service').length;
       const maleEl=document.getElementById('countMale'), femaleEl=document.getElementById('countFemale');
       if(maleEl)maleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='M').length;
       if(femaleEl)femaleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='F').length;
@@ -1269,7 +1274,8 @@
     }
     function normalizePersonnelUnit(value) {
       const v = String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
-      if (['ce', 'civilian', 'civilian employee', 'civilian employees', 'civilian employees (ce)'].includes(v)) return 'CE';
+      if (v === 'intern' || v === 'interns') return 'Intern';
+      if (v === 'national service' || v === 'national service personnel') return 'National Service';
       if (v === 'army') return 'Army';
       if (v === 'navy') return 'Navy';
       if (v === 'air force' || v === 'airforce') return 'Air Force';
@@ -1639,11 +1645,10 @@
       document.getElementById('modalTitle').innerText = isEdit ? "Edit Personnel" : "Add New Personnel";
       document.getElementById('editId').value = isEdit ? data.id : "";
       if (isEdit && data) {
-        let category = data.arm === 'CE' ? 'CE' : (data.arm === 'DCS' ? 'DCS' : (OFFICER_RANKS.includes(data.rank) ? 'Officer' : 'Soldier'));
+        let category = ['Intern','National Service'].includes(data.arm) ? data.arm : (data.arm === 'DCS' ? 'DCS' : (OFFICER_RANKS.includes(data.rank) ? 'Officer' : 'Soldier'));
         document.getElementById('inputCategory').value = category;
         document.getElementById('inputNo').value = data.no.replace('GH/', ''); 
         document.getElementById('inputArm').value = data.arm;
-        const engagement = document.getElementById('inputEngagementType'); if(engagement) engagement.value = getPersonnelEngagementType(data)==='National Service' ? 'National Service' : 'Intern';
         document.getElementById('inputName').value = data.name;
         document.getElementById('inputSex').value = data.sex || 'M';
         refreshPersonnelDatalists(data.loc || '');
@@ -1662,10 +1667,10 @@
       checkPrefixLogic();
       if (isEdit && data) {
         const rankSelect = document.getElementById('inputRank');
-        const availableRanks = ['DCS','CE'].includes(data.arm) ? ['N/A'] : (data.arm && OFFICER_RANKS.includes(data.rank) ? OFFICER_RANKS : SOLDIER_RANKS);
+        const availableRanks = ['DCS','Intern','National Service'].includes(data.arm) ? ['N/A'] : (data.arm && OFFICER_RANKS.includes(data.rank) ? OFFICER_RANKS : SOLDIER_RANKS);
         if (availableRanks.includes(data.rank)) {
           rankSelect.value = data.rank;
-        } else if (!['DCS','CE'].includes(data.arm)) {
+        } else if (!['DCS','Intern','National Service'].includes(data.arm)) {
           rankSelect.value = CUSTOM_RANK_VALUE;
           document.getElementById('inputCustomRank').value = data.rank;
           checkPrefixLogic();
@@ -1684,8 +1689,8 @@
     function checkPrefixLogic() {
       const category = document.getElementById('inputCategory').value;
       const armSelect=document.getElementById('inputArm');
-      if(category==='CE' && armSelect) armSelect.value='CE';
-      else if(category!=='CE' && armSelect && armSelect.value==='CE') armSelect.value=category==='DCS'?'DCS':'Army';
+      if(['Intern','National Service'].includes(category) && armSelect) armSelect.value=category;
+      else if(!['Intern','National Service'].includes(category) && armSelect && ['Intern','National Service'].includes(armSelect.value)) armSelect.value=category==='DCS'?'DCS':'Army';
       const prefixEl = document.getElementById('prefixLabel');
       const inputEl = document.getElementById('inputNo');
       const rankEl = document.getElementById('inputRank');
@@ -1701,12 +1706,12 @@
       }
 
       const engagementGroup=document.getElementById('engagementTypeGroup');
-      if(engagementGroup) engagementGroup.style.display=(category==='CE' || document.getElementById('inputArm').value==='CE')?'block':'none';
+      if(engagementGroup) engagementGroup.style.display='none';
       if (!rankEl) return;
 
       const availableRanks = category === 'Officer' ? OFFICER_RANKS : (category === 'Soldier' ? SOLDIER_RANKS : ['N/A']);
       const currentCustomRank = customRankEl ? customRankEl.value.trim() : '';
-      const keepCustomRank = !['DCS','CE'].includes(category) && (currentRank === CUSTOM_RANK_VALUE || (currentRank && !availableRanks.includes(currentRank)));
+      const keepCustomRank = !['DCS','Intern','National Service'].includes(category) && (currentRank === CUSTOM_RANK_VALUE || (currentRank && !availableRanks.includes(currentRank)));
       const nextOptions = [];
 
       availableRanks.forEach(rank => {
@@ -1720,18 +1725,18 @@
 
       const placeholder = document.createElement('option');
       placeholder.value = '';
-      placeholder.textContent = ['DCS','CE'].includes(category) ? 'N/A' : 'Select Rank';
+      placeholder.textContent = ['DCS','Intern','National Service'].includes(category) ? 'N/A' : 'Select Rank';
       rankEl.appendChild(placeholder);
 
       nextOptions.forEach(opt => rankEl.appendChild(opt));
-      if (!['DCS','CE'].includes(category)) {
+      if (!['DCS','Intern','National Service'].includes(category)) {
         const customOption = document.createElement('option');
         customOption.value = CUSTOM_RANK_VALUE;
         customOption.textContent = 'Other (enter rank)';
         rankEl.appendChild(customOption);
       }
 
-      if (category === 'DCS' || category === 'CE') {
+      if (['DCS','Intern','National Service'].includes(category)) {
         rankEl.value = 'N/A';
         customRankEl.value = '';
         customRankEl.style.display = 'none';
@@ -1766,8 +1771,8 @@
       const contactNo = document.getElementById('inputContactNo').value.trim();
       const cell = document.getElementById('inputCell').value.trim();
       const category = document.getElementById('inputCategory').value;
-      if(category==='CE') arm='CE';
-      const engagementType = (category === 'CE' || arm === 'CE') ? document.getElementById('inputEngagementType').value : '';
+      if (['Intern','National Service'].includes(category)) arm = category;
+      const engagementType = ['Intern','National Service'].includes(arm) ? arm : '';
       const isOfficer = category === 'Officer';
       const finalNo = isOfficer ? `GH/${no}` : no;
 
