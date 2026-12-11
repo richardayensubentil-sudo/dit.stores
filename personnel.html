@@ -562,6 +562,7 @@
                   <select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by unit" onchange="renderTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="Intern">Interns</option><option value="National Service">National Service</option></select>
                   <select id="personnelSexFilter" class="form-select roster-filter" aria-label="Filter by sex" onchange="renderTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
                   <select id="personnelCellFilter" class="form-select roster-filter" aria-label="Filter by cell" onchange="renderTable()"><option value="">All Cells</option></select>
+                  <button type="button" id="manageCellsButton" class="btn btn-ghost" onclick="openCellManager()" style="display:none;white-space:nowrap" title="Manage department cells">Manage Cells</button>
                 </div>
                 <div class="roster-actions">
                 <!-- Parade State Button -->
@@ -743,24 +744,6 @@
             <label class="form-label">Cell</label>
             <select id="inputCell" class="form-select">
               <option value="">Select Cell</option>
-              <option>Admin Office</option>
-              <option>Conference Room</option>
-              <option>Corridor</option>
-              <option>Data Entry</option>
-              <option>Data Entry Annex</option>
-              <option>Deputy</option>
-              <option>Director</option>
-              <option>Director Eatry</option>
-              <option>Eatry</option>
-              <option>Edit Cell</option>
-              <option>Network Cell</option>
-              <option>Operations Office</option>
-              <option>Orderly Room</option>
-              <option>Reception</option>
-              <option>Server Room</option>
-              <option>Stores</option>
-              <option>SWO</option>
-              <option>Technical Cell</option>
             </select>
           </div>
           <div>
@@ -773,6 +756,27 @@
           <button type="submit" class="btn btn-primary">Save Personnel</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Admin cell directory manager -->
+  <div class="modal-overlay" id="cellManagerModal" style="z-index:1200;display:none;align-items:center;justify-content:center;padding:1rem;">
+    <div class="modal" style="max-width:520px;width:100%;max-height:85vh;overflow:auto;background:var(--card);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.2);">
+      <div class="modal-header" style="padding:1.25rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)">
+        <h3 style="font-size:1.1rem;font-weight:600">Department Cell Directory</h3>
+        <button type="button" class="action-btn" onclick="closeCellManager()" aria-label="Close">✕</button>
+      </div>
+      <div style="padding:1.25rem">
+        <p style="font-size:.88rem;color:var(--muted);margin-bottom:1rem">Add department cells here. Saved cells become available in the Personnel Register and its All Cells filter for every user.</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+          <input id="newPersonnelCellName" class="form-input" type="text" maxlength="60" placeholder="Enter new cell name" style="flex:1;min-width:180px">
+          <button type="button" class="btn btn-primary" onclick="addPersonnelCell()">Add Cell</button>
+        </div>
+        <div id="personnelCellDirectoryList" style="display:flex;flex-wrap:wrap;gap:.5rem"></div>
+      </div>
+      <div style="padding:0 1.25rem 1.25rem;display:flex;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost" onclick="closeCellManager()">Done</button>
+      </div>
     </div>
   </div>
 
@@ -884,6 +888,10 @@
         document.querySelectorAll('[onclick*="deletePersonnel"], [onclick*="confirmDelete"]').forEach(function(el){ el.style.display = 'none'; });
       }
       loadData();
+      const manageCellsButton=document.getElementById('manageCellsButton');
+      if(manageCellsButton && _isAdmin) manageCellsButton.style.display='inline-flex';
+      populatePersonnelCellSelect();
+      populatePersonnelRosterFilters();
       initRankSelect();
       const searchBox = document.getElementById('searchInput');
       const clearSearch = document.getElementById('clearSearchBtn');
@@ -994,55 +1002,70 @@
       }
     }
 
-    // Cell choices come from the cell/location names shown in the user's video.
-    // Current Location choices are different: they are derived from the existing Clothing
-    // C/LOC records and the saved Personnel roster, not from the Cell list.
+    // Official 18-item department room/office/cell directory confirmed by the user.
     const DEFAULT_PERSONNEL_CELLS = ['Admin Office','Conference Room','Corridor','Data Entry','Data Entry Annex','Deputy','Director','Director Eatry','Eatry','Edit Cell','Network Cell','Operations Office','Orderly Room','Reception','Server Room','Stores','SWO','Technical Cell'];
+    const PERSONNEL_CELL_STORAGE_KEY = 'dit_personnel_cell_directory_v1';
+    function isPersonnelAdmin() {
+      try { const u=JSON.parse(sessionStorage.getItem('loggedInUser')||'null'); return !!u && ['admin','administrator'].includes(String(u.role||'').toLowerCase()); } catch(e) { return false; }
+    }
+    function getSavedPersonnelCells() {
+      try { const v=JSON.parse(window.neonStorage?.getItem(PERSONNEL_CELL_STORAGE_KEY)||'[]'); return Array.isArray(v)?v.map(x=>String(x||'').trim()).filter(Boolean):[]; } catch(e) { return []; }
+    }
+    function getPersonnelCellDirectory() {
+      const used=(personnel||[]).map(p=>String(p.cell||'').trim()).filter(Boolean);
+      return [...new Set([...DEFAULT_PERSONNEL_CELLS,...getSavedPersonnelCells(),...used])].sort((a,b)=>a.localeCompare(b));
+    }
+    function savePersonnelCellDirectory(cells) {
+      if (!isPersonnelAdmin()) { showToast('error','Only administrators can manage department cells.'); return false; }
+      try { window.neonStorage.setItem(PERSONNEL_CELL_STORAGE_KEY,JSON.stringify([...new Set(cells.map(x=>String(x||'').trim()).filter(Boolean))])); return true; }
+      catch(e) { console.error('Cell directory save failed',e); showToast('error','Could not save the cell directory. Check the connection.'); return false; }
+    }
     function getExistingRosterLocations() {
-      const values = [];
-      try {
-        const payload = JSON.parse(window.neonStorage?.getItem('military_clothing_db_v6') || 'null');
-        const records = payload && Array.isArray(payload.records) ? payload.records : [];
-        records.forEach(r => { const v = String(r?.cloc || r?.location || '').trim(); if (v) values.push(v); });
-      } catch (e) { console.warn('Could not read Clothing locations:', e); }
-      personnel.forEach(p => { const v = String(p?.loc || '').trim(); if (v) values.push(v); });
-      return [...new Set(values)].sort((a,b) => a.localeCompare(b));
+      const values=[];
+      try { const payload=JSON.parse(window.neonStorage?.getItem('military_clothing_db_v6')||'null'); const records=payload&&Array.isArray(payload.records)?payload.records:[]; records.forEach(r=>{const v=String(r?.cloc||r?.location||'').trim();if(v)values.push(v);}); } catch(e) { console.warn('Could not read Clothing locations:',e); }
+      personnel.forEach(p=>{const v=String(p?.loc||'').trim();if(v)values.push(v);});
+      return [...new Set(values)].sort((a,b)=>a.localeCompare(b));
     }
     function refreshPersonnelDatalists(selectedValue) {
-      const select = document.getElementById('inputLocSelect');
-      if (!select) return;
-      const previous = selectedValue !== undefined ? String(selectedValue || '') : String(document.getElementById('inputLoc')?.value || select.value || '');
-      const locations = getExistingRosterLocations();
-      select.innerHTML = '<option value="">Select Current Location</option>' + locations.map(v => `<option value="${String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('') + '<option value="__other__">Other — enter a new location</option>';
-      if (previous && locations.includes(previous)) select.value = previous;
-      else if (previous) { select.value = '__other__'; document.getElementById('inputLocCustom').value = previous; }
+      const select=document.getElementById('inputLocSelect'); if(!select)return;
+      const previous=selectedValue!==undefined?String(selectedValue||''):String(document.getElementById('inputLoc')?.value||select.value||'');
+      const locations=getExistingRosterLocations();
+      select.innerHTML='<option value="">Select Current Location</option>'+locations.map(v=>`<option value="${String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('')+'<option value="__other__">Other — enter a new location</option>';
+      if(previous&&locations.includes(previous))select.value=previous;else if(previous){select.value='__other__';document.getElementById('inputLocCustom').value=previous;}
       handlePersonnelLocationChange();
     }
     function handlePersonnelLocationChange() {
-      const select = document.getElementById('inputLocSelect');
-      const custom = document.getElementById('inputLocCustom');
-      const hidden = document.getElementById('inputLoc');
-      if (!select || !custom || !hidden) return;
-      const isOther = select.value === '__other__';
-      custom.style.display = isOther ? 'block' : 'none';
-      custom.required = isOther;
-      hidden.value = isOther ? custom.value.trim() : select.value;
+      const select=document.getElementById('inputLocSelect'),custom=document.getElementById('inputLocCustom'),hidden=document.getElementById('inputLoc');
+      if(!select||!custom||!hidden)return;const other=select.value==='__other__';custom.style.display=other?'block':'none';custom.required=other;hidden.value=other?custom.value.trim():select.value;
     }
-    document.addEventListener('input', function(e) {
-      if (e.target && e.target.id === 'inputLocCustom') handlePersonnelLocationChange();
-    });
-    function ensurePersonnelCellOption(value) {
-      const select = document.getElementById('inputCell');
-      const cell = String(value || '').trim();
-      if (!select || !cell || [...select.options].some(o => o.value === cell)) return;
-      const option = document.createElement('option'); option.value = cell; option.textContent = cell; option.dataset.legacy = 'true';
-      select.appendChild(option);
+    document.addEventListener('input',function(e){if(e.target&&e.target.id==='inputLocCustom')handlePersonnelLocationChange();});
+    function populatePersonnelCellSelect(selectedValue) {
+      const select=document.getElementById('inputCell'); if(!select)return;
+      const prior=selectedValue!==undefined?String(selectedValue||''):select.value;
+      const cells=getPersonnelCellDirectory();
+      select.innerHTML='<option value="">Select Cell</option>'+cells.map(v=>`<option value="${v.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('');
+      if(prior&&!cells.includes(prior)){const opt=document.createElement('option');opt.value=prior;opt.textContent=prior;select.appendChild(opt);}
+      if(prior)select.value=prior;
     }
-    function refreshParadeCellOptions() {
-      const select = document.getElementById('paradeCellFilter'); if (!select) return;
-      const prior = select.value; const cells = [...new Set([...DEFAULT_PERSONNEL_CELLS, ...personnel.map(p => String(p.cell || '').trim()).filter(Boolean)])].sort();
-      select.innerHTML = '<option value="">All Cells</option>' + cells.map(v => `<option value="${v.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${v}</option>`).join('');
-      select.value = cells.includes(prior) ? prior : '';
+    function ensurePersonnelCellOption(value) { populatePersonnelCellSelect(value); }
+    function populatePersonnelRosterFilters() {
+      const el=document.getElementById('personnelCellFilter');if(!el)return;const old=el.value;const cells=getPersonnelCellDirectory();
+      el.innerHTML='<option value="">All Cells</option>'+cells.map(c=>'<option value="'+c.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');if(cells.includes(old))el.value=old;
+    }
+    function refreshParadeCellOptions() { populatePersonnelRosterFilters(); }
+    function openCellManager() {
+      if(!isPersonnelAdmin())return;renderPersonnelCellDirectory();const modal=document.getElementById('cellManagerModal');if(modal)modal.style.display='flex';
+    }
+    function closeCellManager() { const modal=document.getElementById('cellManagerModal');if(modal)modal.style.display='none'; }
+    function renderPersonnelCellDirectory() {
+      const host=document.getElementById('personnelCellDirectoryList');if(!host)return;host.innerHTML='';
+      getPersonnelCellDirectory().forEach(cell=>{const tag=document.createElement('span');tag.textContent=cell;tag.style.cssText='padding:.45rem .7rem;border:1px solid var(--border);border-radius:999px;background:var(--bg-secondary);font-size:.82rem';host.appendChild(tag);});
+    }
+    function addPersonnelCell() {
+      if(!isPersonnelAdmin())return;const input=document.getElementById('newPersonnelCellName');const name=String(input?.value||'').trim();
+      if(!name){showToast('error','Enter a cell name first.');return;}
+      const cells=getSavedPersonnelCells();if(getPersonnelCellDirectory().some(c=>c.toLowerCase()===name.toLowerCase())){showToast('info','That cell is already in the directory.');return;}
+      cells.push(name);if(savePersonnelCellDirectory(cells)){input.value='';populatePersonnelCellSelect();populatePersonnelRosterFilters();renderPersonnelCellDirectory();showToast('success',name+' added to the cell directory.');}
     }
     function notifyAdminPersonnelAdded(record) {
       try {
@@ -1120,7 +1143,6 @@
 
     // --- Core Personnel UI ---
 
-    function populatePersonnelRosterFilters(){const el=document.getElementById('personnelCellFilter');if(!el)return;const old=el.value;const cells=[...new Set((personnel||[]).map(p=>String(p.cell||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));el.innerHTML='<option value="">All Cells</option>'+cells.map(c=>'<option value="'+c.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');if(cells.includes(old))el.value=old;}
     function renderTable() {
       populatePersonnelRosterFilters();
       const tbody = document.getElementById('personnelTableBody');
@@ -1641,6 +1663,7 @@
     // --- Personnel Modal ---
     function openModal(isEdit = false, data = null) {
       document.getElementById('addPersonnelForm').reset();
+      populatePersonnelCellSelect();
       refreshPersonnelDatalists();
       document.getElementById('modalTitle').innerText = isEdit ? "Edit Personnel" : "Add New Personnel";
       document.getElementById('editId').value = isEdit ? data.id : "";
