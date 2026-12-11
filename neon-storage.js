@@ -1,181 +1,120 @@
 (function () {
+  'use strict';
   const API_ROOT = '/api/storage';
-  const LS_KEY   = '__neon_cache_v1__';
-  const values   = Object.create(null);
-  let loadError  = null;
+  const LS_KEY = '__neon_cache_v1__';
+  const values = Object.create(null);
+  const writeQueues = new Map();
+  let loadError = null;
+  let hasCache = false;
 
-  // ── 1. Seed instantly from localStorage (zero network, zero block) ────────
-  let hadCache = false;
   try {
     const cached = localStorage.getItem(LS_KEY);
-    if (cached) {
-      Object.assign(values, JSON.parse(cached));
-      hadCache = true;
-    }
-  } catch(e) {}
+    if (cached) { Object.assign(values, JSON.parse(cached)); hasCache = true; }
+  } catch (e) { console.warn('[neon-storage] Local cache could not be read:', e); }
 
-  if (hadCache) {
-    // Cache hit — page renders immediately from localStorage.
-    // Fire async refresh in background so data stays fresh.
+  function saveCache() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(values)); }
+    catch (e) { console.warn('[neon-storage] Local cache is full or unavailable:', e); }
+  }
+  function parseResponse(text) {
+    const parsed = JSON.parse(text || '{}');
+    Object.keys(values).forEach(k => delete values[k]);
+    Object.assign(values, parsed && typeof parsed === 'object' ? parsed : {});
+    saveCache();
+    return values;
+  }
+  async function fetchAll() {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 20000) : null;
     try {
-      const bg = new XMLHttpRequest();
-      bg.open('GET', API_ROOT, true); // async — never blocks
-      bg.onload = function () {
-        if (bg.status >= 200 && bg.status < 300) {
-          try {
-            const fresh = JSON.parse(bg.responseText);
-            Object.keys(values).forEach(function(k){ delete values[k]; });
-            Object.assign(values, fresh);
-            try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e){}
-          } catch(e) {}
-        }
-      };
-      bg.send();
-    } catch(e) {}
-
-  } else {
-    // First ever visit — do one blocking load, then cache it.
-    try {
-      const request = new XMLHttpRequest();
-      request.open('GET', API_ROOT, false); // sync — first visit only
-      request.send();
-      if (request.status >= 200 && request.status < 300) {
-        const fresh = JSON.parse(request.responseText);
-        Object.assign(values, fresh);
-        try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e){}
-      } else {
-        console.warn('neon-storage: initial load HTTP ' + request.status);
-      }
-    } catch (error) {
-      loadError = error;
-      console.warn('neon-storage: initial load failed:', error.message || error);
-    }
+      const response = await fetch(API_ROOT, { method: 'GET', cache: 'no-store', signal: controller ? controller.signal : undefined });
+      if (!response.ok) throw new Error('Storage refresh failed (HTTP ' + response.status + ')');
+      return parseResponse(await response.text());
+    } finally { if (timeout) clearTimeout(timeout); }
   }
 
-  // ── Helper: sync XHR for writes ──────────────────────────────────────────
-  function syncRequest(method, url, body) {
-    const MAX_TRIES = 3;
-    let lastErr = null;
-    for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
-      try {
-        const req = new XMLHttpRequest();
-        req.open(method, url, false);
-        if (body !== undefined) req.setRequestHeader('Content-Type', 'application/json');
-        req.send(body !== undefined ? body : null);
-        if (req.status >= 200 && req.status < 300) return req;
-        if (req.status === 413) {
-          throw new Error('Payload too large (HTTP 413). Try clearing old records.');
-        }
-        if (req.status >= 500 && attempt < MAX_TRIES) continue;
-        throw new Error('HTTP ' + req.status + ': ' + (req.responseText || '').slice(0, 200));
-      } catch (e) {
-        lastErr = e;
-        if (e.message && e.message.startsWith('Payload too large')) throw e;
-        if (attempt < MAX_TRIES) continue;
+  // Inventory waits for an asynchronous server refresh before initialising its data model.
+  // Other legacy pages retain their synchronous first-visit fallback for compatibility.
+  const isInventoryPage = /(?:^|\/)inventories\.html(?:$|[?#])/i.test(location.pathname + location.search);
+  let ready;
+  if (isInventoryPage) {
+    ready = fetchAll().then(data => { loadError = null; return data; }).catch(error => {
+      loadError = error;
+      console.warn('[neon-storage] Using local cache because the server refresh failed:', error);
+      return values;
+    });
+  } else if (hasCache) {
+    ready = Promise.resolve(values);
+    fetchAll().catch(error => { loadError = error; console.warn('[neon-storage] Background refresh failed:', error); });
+  } else {
+    // Compatibility path for older pages; inventory itself never uses this blocking path.
+    try {
+      const req = new XMLHttpRequest();
+      req.open('GET', API_ROOT, false);
+      req.send();
+      if (req.status >= 200 && req.status < 300) { parseResponse(req.responseText); ready = Promise.resolve(values); }
+      else { loadError = new Error('Initial storage load HTTP ' + req.status); ready = Promise.resolve(values); }
+    } catch (error) { loadError = error; ready = Promise.resolve(values); }
+  }
+
+  function queueWrite(key, operation) {
+    const previous = writeQueues.get(key) || Promise.resolve();
+    const next = previous.catch(() => {}).then(operation);
+    writeQueues.set(key, next);
+    next.finally(() => { if (writeQueues.get(key) === next) writeQueues.delete(key); }).catch(() => {});
+    return next;
+  }
+  function request(method, url, body) {
+    return fetch(url, {
+      method,
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? body : undefined,
+      keepalive: true,
+      cache: 'no-store'
+    }).then(async response => {
+      if (!response.ok) {
+        let detail = '';
+        try { detail = (await response.text()).slice(0, 240); } catch (_) {}
+        throw new Error('Storage request failed (HTTP ' + response.status + ')' + (detail ? ': ' + detail : ''));
       }
-    }
-    throw lastErr || new Error('Request failed after ' + MAX_TRIES + ' attempts');
+      return response;
+    });
   }
 
   window.neonStorage = {
-
+    ready,
     getItem(key) {
-      // Return from cache if available
       if (Object.prototype.hasOwnProperty.call(values, key)) return values[key];
-      // Not in cache — fetch individually (sync, one-off)
-      try {
-        const req = syncRequest('GET', API_ROOT + '/' + encodeURIComponent(key));
-        const parsed = JSON.parse(req.responseText || '{}');
-        const val = parsed.value !== undefined ? parsed.value : null;
-        if (val !== null) {
-          values[key] = val;
-          try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e){}
-        }
-        return val;
-      } catch (e) {
-        console.error('neon-storage: getItem failed for "' + key + '":', e.message || e);
-        return null;
-      }
+      return null;
     },
-
     setItem(key, value) {
       const serialized = String(value);
+      values[key] = serialized;
+      saveCache();
       const body = JSON.stringify({ value: serialized });
       const bytes = new Blob([body]).size;
-      if (bytes > 3 * 1024 * 1024) {
-        console.warn('neon-storage: setItem "' + key + '" is ' + (bytes/1024/1024).toFixed(2) + ' MB');
-      }
-      try {
-        syncRequest('PUT', API_ROOT + '/' + encodeURIComponent(key), body);
-        values[key] = serialized;
-        try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e){}
-      } catch (error) {
-        console.error('neon-storage: setItem failed for "' + key + '":', error.message || error);
-        throw error;
-      }
+      if (bytes > 3 * 1024 * 1024) console.warn('[neon-storage] Large write for key "' + key + '": ' + (bytes / 1024 / 1024).toFixed(2) + ' MB');
+      return queueWrite(key, () => request('PUT', API_ROOT + '/' + encodeURIComponent(key), body))
+        .catch(error => { console.error('[neon-storage] Save failed for "' + key + '":', error); throw error; });
     },
-
     removeItem(key) {
-      try {
-        syncRequest('DELETE', API_ROOT + '/' + encodeURIComponent(key));
-        delete values[key];
-        try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e){}
-      } catch (error) {
-        console.error('neon-storage: removeItem failed for "' + key + '":', error.message || error);
-        throw error;
-      }
+      delete values[key];
+      saveCache();
+      return queueWrite(key, () => request('DELETE', API_ROOT + '/' + encodeURIComponent(key)))
+        .catch(error => { console.error('[neon-storage] Delete failed for "' + key + '":', error); throw error; });
     },
-
-    refreshKey(key) {
-      return new Promise(function (resolve, reject) {
-        const req = new XMLHttpRequest();
-        req.open('GET', API_ROOT + '/' + encodeURIComponent(key), true);
-        req.onload = function () {
-          if (req.status >= 200 && req.status < 300) {
-            try {
-              const parsed = JSON.parse(req.responseText || '{}');
-              const val = parsed.value !== undefined ? parsed.value : null;
-              if (val === null) delete values[key];
-              else values[key] = val;
-              try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e) {}
-              resolve(val);
-            } catch (e) { reject(e); }
-          } else reject(new Error('HTTP ' + req.status));
-        };
-        req.onerror = function () { reject(new Error('Network error')); };
-        req.send();
-      });
+    async refreshKey(key) {
+      const response = await request('GET', API_ROOT + '/' + encodeURIComponent(key));
+      const parsed = await response.json();
+      const value = parsed && parsed.value !== undefined ? parsed.value : null;
+      if (value === null) delete values[key]; else values[key] = value;
+      saveCache();
+      return value;
     },
-
-    refresh() {
-      return new Promise(function (resolve, reject) {
-        const req = new XMLHttpRequest();
-        req.open('GET', API_ROOT, true); // always async
-        req.onload = function () {
-          if (req.status >= 200 && req.status < 300) {
-            try {
-              const fresh = JSON.parse(req.responseText);
-              Object.keys(values).forEach(function(k){ delete values[k]; });
-              Object.assign(values, fresh);
-              loadError = null;
-              try { localStorage.setItem(LS_KEY, JSON.stringify(values)); } catch(e){}
-              resolve(fresh);
-            } catch (e) { reject(e); }
-          } else {
-            reject(new Error('HTTP ' + req.status));
-          }
-        };
-        req.onerror = function () { reject(new Error('Network error')); };
-        req.send();
-      });
-    },
-
-    // Force clear cache (call this on logout)
-    clearCache() {
-      try { localStorage.removeItem(LS_KEY); } catch(e){}
-      Object.keys(values).forEach(function(k){ delete values[k]; });
-    },
-
-    get _cache() { return values; }
+    async refresh() { const data = await fetchAll(); loadError = null; return data; },
+    async flush() { await Promise.all(Array.from(writeQueues.values())); return true; },
+    clearCache() { try { localStorage.removeItem(LS_KEY); } catch (_) {} Object.keys(values).forEach(k => delete values[k]); },
+    get _cache() { return values; },
+    get _loadError() { return loadError; }
   };
 })();

@@ -1,0 +1,26 @@
+DIT STORES — FULL INVENTORY PERFORMANCE & RECOGNITION REPAIR
+Date: 2026-12-11
+
+WHAT CHANGED
+1. Inventory page startup now waits for the Neon storage refresh asynchronously. It shows a loading screen rather than freezing the browser while a synchronous network request runs.
+2. Inventory saves update the local cache immediately and send Neon writes asynchronously. Writes for the same storage key are queued in order to prevent out-of-order overwrites.
+3. Inventory recognition migration now runs in small idle-time batches instead of processing the full inventory in one blocking task.
+4. System recognition migration is persisted once and does not generate one activity-log entry/write per migrated item.
+5. Inventory activity changes are collected and written as one batch instead of writing the activity log once per changed item.
+6. Inventory table page size is reduced to 40 rows to limit DOM work while keeping all records available through pagination.
+7. Professional recognition review UI is retained: search, editable brand/model, Save, Unknown and pagination. No browser-native prompt/alert is used for recognition.
+8. Existing data keys, item schema, loan records, departments, offices and inventory workflows are preserved.
+
+VALIDATION PERFORMED
+- node --check passed for neon-storage.js, access-control.js, message-admin.js, api/storage.js and api/s3-storage.js.
+- Inline JavaScript syntax checked across all HTML files (28 inline scripts); all parsed successfully.
+- ZIP archive integrity checked after packaging.
+
+IMPORTANT LIMITATIONS
+- This is static/code validation only. It has not been connected to the user's live Neon database or deployed to Vercel for an end-to-end test.
+- Keep a separate verified backup before deploying any database-related change.
+- The existing /api/storage endpoint still has no robust server-side user/admin authorization. Do not add or use a destructive Neon wipe operation until authenticated admin authorization, backup verification, restore testing and audit logging are implemented server-side.
+- Asynchronous writes are queued per key and use fetch keepalive, but a live multi-user test is still required to validate concurrency and browser shutdown behaviour.
+
+DEPLOYMENT
+Upload the contents of this project folder to the existing GitHub repository root (not the outer ZIP folder), then allow Vercel to redeploy. Keep the current Vercel environment variables, especially DATABASE_URL, unchanged.
