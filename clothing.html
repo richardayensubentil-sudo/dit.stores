@@ -10499,6 +10499,36 @@
         refresh();
       });
     </script>
+    <script>
+    // Admin review queue for user-submitted Personnel Management records.
+    (function () {
+      'use strict';
+      function initPersonnelReviewQueue() {
+        var user = {}; try { user = JSON.parse(sessionStorage.getItem('loggedInUser') || '{}'); } catch (_) {}
+        if (!['admin','administrator'].includes(String(user.role || '').toLowerCase()) || sessionStorage.getItem('isAdminSession') !== 'true') return;
+        var storage = window.neonStorage; if (!storage) return;
+        var btn = document.createElement('button'); btn.type='button'; btn.textContent='Personnel submissions';
+        btn.style.cssText='position:fixed;right:18px;bottom:78px;z-index:10990;padding:11px 15px;border:0;border-radius:24px;background:#155e75;color:#fff;font-weight:600;box-shadow:0 5px 18px #0003;cursor:pointer';
+        document.body.appendChild(btn);
+        var overlay=document.createElement('div'); overlay.style.cssText='display:none;position:fixed;inset:0;z-index:12020;background:#0f172a99;align-items:center;justify-content:center;padding:16px';
+        var panel=document.createElement('section'); panel.style.cssText='width:min(760px,100%);max-height:85vh;overflow:auto;background:#fff;color:#172033;border-radius:12px;padding:20px';
+        var head=document.createElement('div'); head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px';
+        var title=document.createElement('h2'); title.textContent='Personnel submissions for Clothing';
+        var close=document.createElement('button'); close.type='button'; close.textContent='Close'; close.onclick=function(){overlay.style.display='none';}; head.append(title,close);
+        var list=document.createElement('div'); list.style.cssText='display:grid;gap:10px;margin-top:14px'; panel.append(head,list); overlay.append(panel); document.body.append(overlay);
+        function getQueue(){try{var q=JSON.parse(storage.getItem('dit_admin_personnel_notifications')||'[]');return Array.isArray(q)?q:[];}catch(_){return[];}}
+        function getClothing(){try{var d=JSON.parse(storage.getItem('military_clothing_db_v6')||'{}');if(!d||typeof d!=='object')d={};if(!Array.isArray(d.records))d.records=[];return d;}catch(_){return {records:[]};}}
+        function render(){list.replaceChildren();var q=getQueue().filter(x=>x&&x.type==='personnel_added'&&x.status!=='approved'&&x.status!=='dismissed');if(!q.length){var empty=document.createElement('p');empty.textContent='No pending personnel submissions.';list.append(empty);return;}
+          q.forEach(function(item){var r=item.record||{};var card=document.createElement('article');card.style.cssText='border:1px solid #dbe3eb;border-radius:9px;padding:13px';var info=document.createElement('div');info.textContent=[r.rank,r.name,r.serviceNo,r.unit,r.location,r.cell].filter(Boolean).join(' · ');var meta=document.createElement('small');meta.textContent='Submitted by '+(item.actorName||r.addedBy||'User')+' · '+new Date(item.createdAt||Date.now()).toLocaleString();var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+            var approve=document.createElement('button');approve.type='button';approve.textContent='Approve and add to Clothing';approve.style.cssText='padding:8px 12px;border:0;border-radius:6px;background:#087f5b;color:white';approve.onclick=function(){var db=getClothing();var norm=function(v){return String(v||'').replace(/^GH\//i,'').replace(/\s+/g,'').toUpperCase();};var key=norm(r.serviceNo);if(!key){window.alert('This submission has no service number and cannot be safely matched.');return;}var existing=db.records.find(x=>norm(x.svcNo)===key);if(!existing){db.records.push({svcNo:r.serviceNo,rank:r.rank||'',name:r.name||'',unit:r.unit||'',cloc:r.location||'',sex:r.sex||'',dept:r.unit||'',userId:item.actorName||'Personnel Management'});}else{window.alert('A Clothing record with this service number already exists. The existing record was kept.');}
+              storage.setItem('military_clothing_db_v6',JSON.stringify(db));var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='approved';found.approvedAt=new Date().toISOString();found.approvedBy=user.username||user.fullName||user.email||'Admin';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();window.alert(existing?'Duplicate detected; submission marked reviewed.':'Personnel added to Clothing. It will sync to Personnel Management on next load.');};
+            var dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Dismiss';dismiss.style.cssText='padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc';dismiss.onclick=function(){var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='dismissed';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();};actions.append(approve,dismiss);card.append(info,meta,actions);list.append(card);});}
+        btn.onclick=function(){render();overlay.style.display='flex';};
+      }
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPersonnelReviewQueue);else initPersonnelReviewQueue();
+    })();
+    </script>
+
     <script src="message-admin.js"></script>
     <script src="module-background.js"></script>
   </body>

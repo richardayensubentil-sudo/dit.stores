@@ -118,20 +118,21 @@
     const replies=node('div','admin-message-list'); replies.style.marginTop='16px'; box.panel.append(form,replies);
     function renderReplies(){
       replies.replaceChildren(node('h3','','Your conversation'));
-      const mine=readMessages().filter(m=>String(m.senderId)===userId).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+      const mine=readMessages().filter(m=>String(m.senderId)===userId || (m.direction==='admin_to_user' && (String(m.recipientId)===userId || m.recipientId==='all'))).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
       if(!mine.length){replies.append(node('div','admin-message-empty','You have not sent any messages yet.'));return;}
       mine.forEach(m=>{const card=node('article','admin-message-item');card.append(node('div','admin-message-meta',`Sent ${safeDate(m.createdAt)} · ${m.status||'Sent'}`),node('div','admin-message-body',m.message||''));
         (m.replies||[]).forEach(r=>{const reply=node('div','admin-message-reply');reply.append(node('div','admin-message-meta',`Administrator · ${safeDate(r.createdAt)}`),node('div','admin-message-body',r.message));card.append(reply);});replies.append(card);});
     }
     trigger.addEventListener('click',()=>{input.value='';renderReplies();box.overlay.classList.add('is-open');});
     form.addEventListener('submit',e=>{e.preventDefault();const message=input.value.trim();if(!message)return;
-      try{const all=readMessages();all.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,sender:displayName,senderId:userId,email:String(currentUser.email||''),message,createdAt:new Date().toISOString(),read:false,status:'Sent',replies:[]});writeMessages(all);input.value='';renderReplies();window.alert('Your message has been sent to the administrator.');}
+      try{const all=readMessages();all.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,direction:'user_to_admin',recipientId:'admin',sender:displayName,senderId:userId,email:String(currentUser.email||''),message,createdAt:new Date().toISOString(),read:false,status:'Sent',replies:[]});writeMessages(all);input.value='';renderReplies();window.alert('Your message has been sent to the administrator.');}
       catch(err){console.error(err);window.alert('Your message could not be saved. Please try again.');}
     });
-    let knownReplyIds = new Set(readMessages().filter(m=>String(m.senderId)===userId).flatMap(m=>(m.replies||[]).map(r=>String(r.id||r.createdAt))));
+    let knownReplyIds = new Set(readMessages().filter(m=>String(m.senderId)===userId).flatMap(m=>(m.replies||[]).map(r=>String(r.id||r.createdAt))).concat(readMessages().filter(m=>m.direction==='admin_to_user' && (String(m.recipientId)===userId || m.recipientId==='all')).map(m=>'admin:'+String(m.id))));
     window.setInterval(async()=>{
       const latest=await refreshSharedMessages();
       let changed=false;
+      latest.filter(m=>m.direction==='admin_to_user' && (String(m.recipientId)===userId || m.recipientId==='all')).forEach(m=>{const mid=String(m.id);if(!knownReplyIds.has('admin:'+mid)){knownReplyIds.add('admin:'+mid);notify(m.recipientId==='all'?'New system announcement':'New private message from administrator',m.message||'You have a new message.',mid);changed=true;}});
       latest.filter(m=>String(m.senderId)===userId).forEach(m=>(m.replies||[]).forEach(r=>{
         const rid=String(r.id||r.createdAt);
         if(!knownReplyIds.has(rid)){knownReplyIds.add(rid);notify('New administrator reply',r.message||'You have received a reply.',rid);changed=true;}
@@ -151,33 +152,34 @@
       button.style.cssText='position:fixed;right:18px;bottom:18px;z-index:11000';
       document.body.appendChild(button);
     }
-    const box=modal('Messages from users','Read and reply to messages sent by users across the system.');const list=node('div','admin-message-list');box.panel.append(list);
-    function render(){
-      const messages=readMessages().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-      const unread=messages.filter(m=>!m.read).length;
-      badge.textContent=unread>99?'99+':String(unread);
-      badge.hidden=!unread;
-      // Do not replace the inbox DOM while an administrator is typing.
-      // The old four-second poll rebuilt the list and destroyed the focused
-      // textarea, causing the cursor to jump away and drafts to disappear.
-      const activeReply = document.activeElement &&
-        document.activeElement.classList &&
-        document.activeElement.classList.contains('admin-message-reply-input');
-      if (activeReply) return;
-      list.replaceChildren();
+    const box=modal('Messages and announcements','Reply privately, message one user, or send an announcement to everyone.');
+    const compose=node('section','admin-message-item');
+    const recipientLabel=node('label','','Recipient'); recipientLabel.style.cssText='display:block;font-weight:600;margin-bottom:6px';
+    const recipient=document.createElement('select'); recipient.style.cssText='width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;margin-bottom:9px';
+    const broadcast=document.createElement('option'); broadcast.value='all'; broadcast.textContent='All ordinary users (announcement)'; recipient.append(broadcast);
+    function refreshRecipients(){
+      while(recipient.options.length>1) recipient.remove(1);
+      try { const usersRaw=window.neonStorage && window.neonStorage.getItem('dit_stores_users'); const users=typeof usersRaw==='string'?JSON.parse(usersRaw||'[]'):(usersRaw||[]); (Array.isArray(users)?users:[]).filter(u=>!['admin','administrator'].includes(String(u.role||'').toLowerCase())).forEach(u=>{const id=String(u.userId||u.id||u.username||u.email||u.fullName||'');if(!id)return;const opt=document.createElement('option');opt.value=id;opt.textContent=(u.fullName||u.username||u.email||id)+' ('+id+')';recipient.append(opt);}); } catch(e){console.warn('[messages] User list unavailable',e);}
+    }
+    refreshRecipients();
+    const composeInput=document.createElement('textarea');composeInput.maxLength=2000;composeInput.placeholder='Write a private message or announcement…';composeInput.setAttribute('aria-label','Admin message');
+    const composeActions=node('div','admin-message-actions');const composeSend=node('button','admin-message-send','Send message');composeSend.type='button';composeActions.append(composeSend);compose.append(recipientLabel,recipient,composeInput,composeActions);
+    const list=node('div','admin-message-list');box.panel.append(compose,list);
+    composeSend.addEventListener('click',()=>{const message=composeInput.value.trim();if(!message)return;const target=recipient.value||'all';const all=readMessages();all.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,direction:'admin_to_user',recipientId:target,sender:displayName,senderId:userId,message,createdAt:new Date().toISOString(),read:false,status:'Sent',replies:[]});try{writeMessages(all);composeInput.value='';window.alert(target==='all'?'Announcement sent to all ordinary users.':'Private message sent.');}catch(err){console.error(err);window.alert('Message could not be saved.');}});
+    function render(){const messages=readMessages().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));const unread=messages.filter(m=>!m.read).length;badge.textContent=unread>99?'99+':String(unread);badge.hidden=!unread;list.replaceChildren();
       if(!messages.length){list.append(node('div','admin-message-empty','No messages yet.'));return;}
       messages.forEach(m=>{const card=node('article',`admin-message-item${m.read?'':' is-unread'}`);card.append(node('div','admin-message-meta',`${m.sender||'User'} · ${safeDate(m.createdAt)}`));if(m.email)card.append(node('div','admin-message-meta',m.email));card.append(node('div','admin-message-body',m.message||''));
         (m.replies||[]).forEach(r=>{const reply=node('div','admin-message-reply');reply.append(node('div','admin-message-meta',`Admin reply · ${safeDate(r.createdAt)}`),node('div','admin-message-body',r.message));card.append(reply);});
         const controls=node('div','admin-message-actions');if(!m.read){const mark=node('button','admin-message-read','Mark as read');mark.type='button';mark.addEventListener('click',()=>{const all=readMessages();const target=all.find(x=>x.id===m.id);if(target){target.read=true;writeMessages(all);render();}});controls.append(mark);}
-        const replyForm=document.createElement('form');const replyInput=document.createElement('textarea');replyInput.className='admin-message-reply-input';replyInput.maxLength=2000;replyInput.required=true;replyInput.placeholder='Write a reply to this user…';replyInput.setAttribute('aria-label','Reply');const send=node('button','admin-message-send','Send reply');send.type='submit';replyForm.append(replyInput,send);replyForm.addEventListener('submit',e=>{e.preventDefault();const message=replyInput.value.trim();if(!message){return;}const all=readMessages();const target=all.find(x=>x.id===m.id);if(!target)return;target.replies=Array.isArray(target.replies)?target.replies:[];target.replies.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,message,createdAt:new Date().toISOString(),admin:displayName});target.status='Replied';target.read=true;try{writeMessages(all);render();}catch(err){console.error(err);window.alert('Reply could not be saved.');}});
+        const replyForm=document.createElement('form');const replyInput=document.createElement('textarea');replyInput.maxLength=2000;replyInput.required=true;replyInput.placeholder='Write a reply to this user…';replyInput.setAttribute('aria-label','Reply');const send=node('button','admin-message-send','Send reply');send.type='submit';replyForm.append(replyInput,send);replyForm.addEventListener('submit',e=>{e.preventDefault();const message=replyInput.value.trim();if(!message){return;}const all=readMessages();const target=all.find(x=>x.id===m.id);if(!target)return;target.replies=Array.isArray(target.replies)?target.replies:[];target.replies.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,message,createdAt:new Date().toISOString(),admin:displayName});target.status='Replied';target.read=true;try{writeMessages(all);render();}catch(err){console.error(err);window.alert('Reply could not be saved.');}});
         card.append(controls,replyForm);list.append(card);
       });
     }
-    button.addEventListener('click',()=>{render();box.overlay.classList.add('is-open');});
+    button.addEventListener('click',()=>{refreshRecipients();render();box.overlay.classList.add('is-open');});
     let knownMessageIds = new Set(readMessages().map(m=>String(m.id)));
     window.setInterval(async()=>{
       const latest=await refreshSharedMessages();
-      const incoming=latest.filter(m=>!knownMessageIds.has(String(m.id)));
+      const incoming=latest.filter(m=>(m.direction==='user_to_admin' || !m.direction) && !knownMessageIds.has(String(m.id)));
       incoming.forEach(m=>{knownMessageIds.add(String(m.id));notify('New message from '+(m.sender||'a user'),m.message||'A user sent a message.',m.id);});
       if(incoming.length || box.overlay.classList.contains('is-open')) render();
     },4000);
