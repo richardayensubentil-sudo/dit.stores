@@ -76,10 +76,18 @@
     }
     .summary-total { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--fg); cursor: pointer; transition: color 0.2s; }
     .summary-total:hover { color: var(--accent); }
-    .summary-breakdown { display: flex; gap: 2.5rem; }
-    .breakdown-item { text-align: center; cursor: pointer; transition: opacity 0.2s; }
+    .summary-breakdown { display: grid; grid-template-columns: repeat(8, minmax(76px, 1fr)); gap: .75rem; flex: 1 1 760px; align-items: stretch; }
+    .breakdown-item { text-align: center; cursor: pointer; transition: opacity 0.2s; padding: .65rem .45rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary, transparent); min-width: 0; }
     .breakdown-item:hover { opacity: 0.7; }
-    .breakdown-title { font-size: 0.75rem; color:var(--muted); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .breakdown-title { font-size: 0.68rem; color:var(--muted); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.035em; line-height: 1.25; }
+    .breakdown-emoji { display:block; font-size:1.25rem; line-height:1.2; margin-bottom:.2rem; }
+    .sex-year-panel { max-width:540px; width:100%; margin: 0 0 1.25rem; }
+    .sex-year-panel .table-header { padding:.75rem 1rem; }
+    .sex-year-panel .table-scroll-wrapper { max-height:190px; overflow:auto; }
+    .sex-year-panel .data-table { min-width:0; width:100%; table-layout:fixed; }
+    .sex-year-panel .data-table th, .sex-year-panel .data-table td { padding:.55rem .8rem; font-size:.82rem; }
+    @media(max-width:900px){ .summary-breakdown{grid-template-columns:repeat(4,minmax(70px,1fr));} }
+    @media(max-width:560px){ .summary-breakdown{grid-template-columns:repeat(2,minmax(0,1fr));} .horizontal-summary{padding:1rem;} }
     .breakdown-value { font-size: 1.5rem; font-weight: 700; color: var(--fg); transition: color 0.2s; }
 
     .status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
@@ -512,24 +520,18 @@
               <div class="summary-total" onclick="clearFilter()" id="totalCount">0</div>
             </div>
             <div class="summary-breakdown">
-              <div class="breakdown-item" onclick="filterCategory('officer')">
-                <div class="breakdown-title">Officers</div>
-                <div class="breakdown-value" id="countOfficers">0</div>
-              </div>
-              <div class="breakdown-item" onclick="filterCategory('soldier')">
-                <div class="breakdown-title">Soldiers</div>
-                <div class="breakdown-value" id="countSoldiers">0</div>
-              </div>
-              <div class="breakdown-item" onclick="filterCategory('dcs')">
-                <div class="breakdown-title">DCS Staff</div>
-                <div class="breakdown-value" id="countDCS">0</div>
-              </div>
-              <div class="breakdown-item" title="Active male personnel"><div class="breakdown-title">Male</div><div class="breakdown-value" id="countMale">0</div></div>
-              <div class="breakdown-item" title="Active female personnel"><div class="breakdown-title">Female</div><div class="breakdown-value" id="countFemale">0</div></div>
+              <div class="breakdown-item" onclick="filterCategory('officer')"><div class="breakdown-title">Officers</div><div class="breakdown-value" id="countOfficers">0</div></div>
+              <div class="breakdown-item" onclick="filterCategory('soldier')"><div class="breakdown-title">Soldiers</div><div class="breakdown-value" id="countSoldiers">0</div></div>
+              <div class="breakdown-item" onclick="filterCategory('dcs')"><div class="breakdown-title">DCS Staff</div><div class="breakdown-value" id="countDCS">0</div></div>
+              <div class="breakdown-item" title="Active male personnel"><span class="breakdown-emoji" aria-hidden="true">👨</span><div class="breakdown-title">Male</div><div class="breakdown-value" id="countMale">0</div></div>
+              <div class="breakdown-item" title="Active female personnel"><span class="breakdown-emoji" aria-hidden="true">👩</span><div class="breakdown-title">Female</div><div class="breakdown-value" id="countFemale">0</div></div>
+              <div class="breakdown-item" title="Intern personnel"><div class="breakdown-title">Interns</div><div class="breakdown-value" id="countInterns">0</div></div>
+              <div class="breakdown-item" title="National Service personnel"><div class="breakdown-title">National Service</div><div class="breakdown-value" id="countNationalService">0</div></div>
+              <div class="breakdown-item" title="Legacy CE records not yet classified"><div class="breakdown-title">Other CE</div><div class="breakdown-value" id="countOtherCE">0</div></div>
             </div>
           </div>
 
-          <div class="table-container" style="margin:14px 0"><div class="table-header"><strong>Personnel by Sex and Year</strong></div><div class="table-scroll-wrapper"><table class="data-table"><thead><tr><th>Year</th><th>Male</th><th>Female</th><th>Total</th></tr></thead><tbody id="personnelSexYearBody"></tbody></table></div></div>
+          <div class="table-container sex-year-panel"><div class="table-header"><strong>Personnel by Sex and Year</strong></div><div class="table-scroll-wrapper"><table class="data-table"><thead><tr><th>Year</th><th>Male</th><th>Female</th><th>Total</th></tr></thead><tbody id="personnelSexYearBody"></tbody></table></div></div>
           <!-- Status Grid -->
           <div class="status-grid" id="statusGrid">
             <!-- Cards generated via JS -->
@@ -685,7 +687,7 @@
               <option value="Soldier">Soldier</option>
               <option value="Officer">Officer</option>
               <option value="DCS">DCS</option>
-              <option value="CE">Interns / National Service Personnel (CE)</option>
+              <option value="CE">Interns / National Service</option>
             </select>
           </div>
           <div>
@@ -695,6 +697,13 @@
               <input type="text" id="inputNo" class="form-input" placeholder="Service Number" required>
             </div>
           </div>
+        </div>
+        <div class="form-group" id="engagementTypeGroup" style="display:none;">
+          <label class="form-label">Personnel Type</label>
+          <select id="inputEngagementType" class="form-select">
+            <option value="Intern">Intern</option>
+            <option value="National Service">National Service</option>
+          </select>
         </div>
         <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
           <div>
@@ -711,7 +720,7 @@
               <option value="Navy">Navy</option>
               <option value="Air Force">Air Force</option>
               <option value="DCS">DCS</option>
-              <option value="CE">Interns / National Service Personnel (CE)</option>
+              <option value="CE">Interns / National Service</option>
             </select>
           </div>
         </div>
@@ -1185,6 +1194,14 @@
       return `<span class="status-badge ${config.class}">${config.label}</span>`;
     }
 
+    function getPersonnelEngagementType(person) {
+      if (!person || person.arm !== 'CE') return '';
+      const raw = String(person.personnelType || person.engagementType || person.staffType || person.employmentType || '').toLowerCase();
+      if (raw.includes('intern')) return 'Intern';
+      if (raw.includes('national') || raw.includes('service')) return 'National Service';
+      return 'Other CE';
+    }
+
     function updateStats() {
       // Total Personnel counts should exclude 'Posted' personnel
       const activePersonnel = personnel.filter(p => p.status !== 'Posted');
@@ -1203,6 +1220,11 @@
       document.getElementById('countOfficers').innerText = activePersonnel.filter(p => OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS').length;
       document.getElementById('countSoldiers').innerText = activePersonnel.filter(p => !OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS').length;
       document.getElementById('countDCS').innerText = activePersonnel.filter(p => p.arm === 'DCS').length;
+      const ceTypes = activePersonnel.filter(p => p.arm === 'CE').map(getPersonnelEngagementType);
+      const internsEl=document.getElementById('countInterns'), nsEl=document.getElementById('countNationalService'), otherCEEl=document.getElementById('countOtherCE');
+      if(internsEl) internsEl.textContent=ceTypes.filter(t=>t==='Intern').length;
+      if(nsEl) nsEl.textContent=ceTypes.filter(t=>t==='National Service').length;
+      if(otherCEEl) otherCEEl.textContent=ceTypes.filter(t=>t==='Other CE').length;
       const maleEl=document.getElementById('countMale'), femaleEl=document.getElementById('countFemale');
       if(maleEl)maleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='M').length;
       if(femaleEl)femaleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='F').length;
@@ -1621,6 +1643,7 @@
         document.getElementById('inputCategory').value = category;
         document.getElementById('inputNo').value = data.no.replace('GH/', ''); 
         document.getElementById('inputArm').value = data.arm;
+        const engagement = document.getElementById('inputEngagementType'); if(engagement) engagement.value = getPersonnelEngagementType(data)==='National Service' ? 'National Service' : 'Intern';
         document.getElementById('inputName').value = data.name;
         document.getElementById('inputSex').value = data.sex || 'M';
         refreshPersonnelDatalists(data.loc || '');
@@ -1660,6 +1683,9 @@
 
     function checkPrefixLogic() {
       const category = document.getElementById('inputCategory').value;
+      const armSelect=document.getElementById('inputArm');
+      if(category==='CE' && armSelect) armSelect.value='CE';
+      else if(category!=='CE' && armSelect && armSelect.value==='CE') armSelect.value=category==='DCS'?'DCS':'Army';
       const prefixEl = document.getElementById('prefixLabel');
       const inputEl = document.getElementById('inputNo');
       const rankEl = document.getElementById('inputRank');
@@ -1674,6 +1700,8 @@
         inputEl.classList.remove('has-prefix');
       }
 
+      const engagementGroup=document.getElementById('engagementTypeGroup');
+      if(engagementGroup) engagementGroup.style.display=(category==='CE' || document.getElementById('inputArm').value==='CE')?'block':'none';
       if (!rankEl) return;
 
       const availableRanks = category === 'Officer' ? OFFICER_RANKS : (category === 'Soldier' ? SOLDIER_RANKS : ['N/A']);
@@ -1730,7 +1758,7 @@
       const rankValue = document.getElementById('inputRank').value;
       const customRank = document.getElementById('inputCustomRank').value.trim();
       const rank = rankValue === CUSTOM_RANK_VALUE ? customRank : rankValue;
-      const arm = document.getElementById('inputArm').value;
+      let arm = document.getElementById('inputArm').value;
       const name = document.getElementById('inputName').value;
       const sex = document.getElementById('inputSex').value;
       handlePersonnelLocationChange();
@@ -1738,6 +1766,8 @@
       const contactNo = document.getElementById('inputContactNo').value.trim();
       const cell = document.getElementById('inputCell').value.trim();
       const category = document.getElementById('inputCategory').value;
+      if(category==='CE') arm='CE';
+      const engagementType = (category === 'CE' || arm === 'CE') ? document.getElementById('inputEngagementType').value : '';
       const isOfficer = category === 'Officer';
       const finalNo = isOfficer ? `GH/${no}` : no;
 
@@ -1751,11 +1781,11 @@
       if (editId) {
         const index = personnel.findIndex(p => p.id == editId);
         if (index !== -1) {
-          personnel[index] = { ...personnel[index], no: finalNo, rank, arm, name, sex, loc, cell, contactNo, userId: currentUserId };
+          personnel[index] = { ...personnel[index], no: finalNo, rank, arm, name, sex, loc, cell, contactNo, personnelType: engagementType || personnel[index].personnelType || '', userId: currentUserId };
           logActivity('Personnel updated', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
         }
       } else {
-        personnel.push({ id: Date.now(), no: finalNo, rank, arm, name, sex, loc, cell, contactNo, status: 'Present', userId: currentUserId, sourceModule: 'personnel' });
+        personnel.push({ id: Date.now(), no: finalNo, rank, arm, name, sex, loc, cell, contactNo, personnelType: engagementType, status: 'Present', userId: currentUserId, sourceModule: 'personnel' });
         logActivity('Personnel added', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
       }
       if (!saveData()) return;
