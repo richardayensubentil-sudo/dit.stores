@@ -510,9 +510,12 @@
                 <div class="breakdown-title">DCS Staff</div>
                 <div class="breakdown-value" id="countDCS">0</div>
               </div>
+              <div class="breakdown-item" title="Active male personnel"><div class="breakdown-title">Male</div><div class="breakdown-value" id="countMale">0</div></div>
+              <div class="breakdown-item" title="Active female personnel"><div class="breakdown-title">Female</div><div class="breakdown-value" id="countFemale">0</div></div>
             </div>
           </div>
 
+          <div class="table-container" style="margin:14px 0"><div class="table-header"><strong>Personnel by Sex and Year</strong></div><div class="table-scroll-wrapper"><table class="data-table"><thead><tr><th>Year</th><th>Male</th><th>Female</th><th>Total</th></tr></thead><tbody id="personnelSexYearBody"></tbody></table></div></div>
           <!-- Status Grid -->
           <div class="status-grid" id="statusGrid">
             <!-- Cards generated via JS -->
@@ -539,6 +542,9 @@
                   </button>
                 </div>
                 
+                <select id="personnelUnitFilter" class="form-select" aria-label="Filter by unit" onchange="renderTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="CE">Civilian Employees (CE)</option></select>
+                <select id="personnelSexFilter" class="form-select" aria-label="Filter by sex" onchange="renderTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
+                <select id="personnelCellFilter" class="form-select" aria-label="Filter by cell" onchange="renderTable()"><option value="">All Cells</option></select>
                 <!-- Parade State Button -->
                 <button class="btn btn-ghost" onclick="switchView('parade')">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -601,9 +607,7 @@
                     <div style="font-size:0.85rem; color:var(--muted);">Posted personnel are excluded from Parade State.</div>
                  </div>
                  <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
-                    <select id="paradeUnitFilter" class="form-select" style="min-width:130px" onchange="renderParadeTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="CE">Civilian Employees (CE)</option></select>
-                    <select id="paradeSexFilter" class="form-select" style="min-width:110px" onchange="renderParadeTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
-                    <select id="paradeCellFilter" class="form-select" style="min-width:150px" onchange="renderParadeTable()"><option value="">All Cells</option></select>
+                    <span id="paradeSelectionSummary" style="font-size:.85rem;color:var(--muted)">Showing the selected roster filters</span>
                     <!-- Print Button Added -->
                     <button class="btn btn-ghost" onclick="window.print()">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -1085,7 +1089,9 @@
 
     // --- Core Personnel UI ---
 
+    function populatePersonnelRosterFilters(){const el=document.getElementById('personnelCellFilter');if(!el)return;const old=el.value;const cells=[...new Set((personnel||[]).map(p=>String(p.cell||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));el.innerHTML='<option value="">All Cells</option>'+cells.map(c=>'<option value="'+c.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');if(cells.includes(old))el.value=old;}
     function renderTable() {
+      populatePersonnelRosterFilters();
       const tbody = document.getElementById('personnelTableBody');
       tbody.innerHTML = '';
 
@@ -1109,6 +1115,10 @@
           }
         }
 
+        const uf=document.getElementById('personnelUnitFilter')?.value||'', sf=document.getElementById('personnelSexFilter')?.value||'', cf=document.getElementById('personnelCellFilter')?.value||'';
+        if(uf && normalizePersonnelUnit(p.arm)!==uf)matchesFilter=false;
+        if(sf && normalizePersonnelSex(p.sex)!==sf)matchesFilter=false;
+        if(cf && normalizePersonnelCell(p.cell)!==normalizePersonnelCell(cf))matchesFilter=false;
         let matchesSearch = true;
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
@@ -1175,6 +1185,11 @@
       document.getElementById('countOfficers').innerText = activePersonnel.filter(p => OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS').length;
       document.getElementById('countSoldiers').innerText = activePersonnel.filter(p => !OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS').length;
       document.getElementById('countDCS').innerText = activePersonnel.filter(p => p.arm === 'DCS').length;
+      const maleEl=document.getElementById('countMale'), femaleEl=document.getElementById('countFemale');
+      if(maleEl)maleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='M').length;
+      if(femaleEl)femaleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='F').length;
+      const sexBody=document.getElementById('personnelSexYearBody');if(sexBody){const years={};activePersonnel.forEach(p=>{const raw=p.year||p.joinYear||p.yearOfService||p.dateAdded||p.createdAt||'';const m=String(raw).match(/(?:19|20)\d{2}/);const y=m?m[0]:'Year not recorded';years[y]=years[y]||{m:0,f:0};const sx=normalizePersonnelSex(p.sex);if(sx==='M')years[y].m++;else if(sx==='F')years[y].f++;});const keys=Object.keys(years).sort((a,b)=>a==='Year not recorded'?1:b==='Year not recorded'?-1:Number(b)-Number(a));sexBody.innerHTML=keys.length?keys.map(y=>'<tr><td>'+y+'</td><td>'+years[y].m+'</td><td>'+years[y].f+'</td><td>'+(years[y].m+years[y].f)+'</td></tr>').join(''):'<tr><td colspan="4">No personnel records</td></tr>';}
+
     }
 
     function updateFilterBar(count) {
@@ -1242,9 +1257,10 @@
       
       tbody.innerHTML = '';
       const sortedData = [...personnel].sort(comparePersonnelTableOrder);
-      const unitFilter = document.getElementById('paradeUnitFilter')?.value || '';
-      const sexFilter = document.getElementById('paradeSexFilter')?.value || '';
-      const cellFilter = document.getElementById('paradeCellFilter')?.value || '';
+      const unitFilter = document.getElementById('personnelUnitFilter')?.value || '';
+      const sexFilter = document.getElementById('personnelSexFilter')?.value || '';
+      const cellFilter = document.getElementById('personnelCellFilter')?.value || '';
+      const summary=document.getElementById('paradeSelectionSummary'); if(summary)summary.textContent='Filters: '+(unitFilter||'All units')+' · '+(sexFilter==='M'?'Male':sexFilter==='F'?'Female':'All sexes')+' · '+(cellFilter||'All cells');
       const activeData = sortedData.filter(p =>
         p.status !== 'Posted' &&
         (!unitFilter || normalizePersonnelUnit(p.arm) === unitFilter) &&

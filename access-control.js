@@ -20,7 +20,8 @@
   var isAdmin = !!(user && /^(admin|administrator)$/i.test(String(user.role || '')));
   var permission = isAdmin ? { view: true, add: true, edit: true, delete: true } :
     ((user && user.modules && user.modules[moduleKey]) || {});
-  function allowed(action) { return isAdmin || permission[action] === true || permission === true; }
+  function allowed(action) { return isAdmin || permission === true || (!!permission && permission[action] === true); }
+  var viewOnly = !isAdmin && !!permission && (permission === true || permission.view === true) && !permission.add && !permission.edit && !permission.delete;
 
   if (!user) {
     location.replace('index.html');
@@ -31,6 +32,13 @@
     return;
   }
 
+  if (viewOnly) {
+    document.documentElement.classList.add('dit-view-only');
+    var st=document.createElement('style'); st.textContent='html.dit-view-only button,html.dit-view-only a,html.dit-view-only input,html.dit-view-only select,html.dit-view-only textarea,html.dit-view-only [onclick],html.dit-view-only [role=button],html.dit-view-only summary{pointer-events:none!important;cursor:default!important}';
+    (document.head||document.documentElement).appendChild(st);
+    ['click','dblclick','submit','change','input','keydown','keyup','contextmenu','dragstart'].forEach(function(type){document.addEventListener(type,function(e){var t=e.target;if(t&&t.closest&&t.closest('button,a[href],input,select,textarea,[onclick],[role=button],summary,[tabindex]')){e.preventDefault();e.stopImmediatePropagation();}},true);});
+    document.addEventListener('focusin',function(e){if(e.target&&/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName))e.target.blur();},true);
+  }
   function actionFor(el) {
     var form = el.closest && el.closest('form');
     var modal = el.closest && el.closest('.modal, .modal-overlay, [role="dialog"]');

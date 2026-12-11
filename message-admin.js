@@ -81,8 +81,8 @@
     const open = node('button','admin-message-send','Open messages');
     open.type = 'button';
     open.addEventListener('click', () => {
-      const target = document.querySelector('[data-admin-inbox], [data-message-admin]');
-      if (target) target.click();
+      const target = document.querySelector('[data-admin-inbox]');
+      if (target) target.click(); else window.location.href='dashboard.html?openMessages=1';
       toast.remove();
     });
     const dismiss = node('button','admin-message-cancel','Dismiss');
@@ -143,15 +143,14 @@
 
   function initAdmin() {
     if(!isAdmin) return;
-    const header=document.querySelector('.header-right');
+    const isDashboard=(location.pathname.split('/').pop()||'').toLowerCase()==='dashboard.html';
     styles();
+    if(!isDashboard){let known=new Set(readMessages().map(m=>String(m.id)));window.setInterval(async()=>{const latest=await refreshSharedMessages();latest.filter(m=>(m.direction==='user_to_admin'||!m.direction)&&!known.has(String(m.id))).forEach(m=>{known.add(String(m.id));notify('New message from '+(m.sender||'a user'),'A user sent you a message. Open the dashboard to reply.',m.id);});},4000);return;}
+    const header=document.querySelector('.header-right');
     const button=node('button','admin-inbox-button');button.type='button';button.dataset.adminInbox='true';button.title='Messages from users';button.setAttribute('aria-label','Messages from users');
     const icon=node('span','','✉'); const badge=node('span','admin-inbox-count','0');badge.hidden=true;button.append(icon,badge);
     if(header && !header.querySelector('[data-admin-inbox]')) header.insertBefore(button,header.querySelector('.logout-btn')||null);
-    else if(!document.querySelector('[data-admin-inbox]')) {
-      button.style.cssText='position:fixed;right:18px;bottom:18px;z-index:11000';
-      document.body.appendChild(button);
-    }
+    else if(!document.querySelector('[data-admin-inbox]')) { /* no floating inbox icon outside dashboard */ }
     const box=modal('Messages and announcements','Reply privately, message one user, or send an announcement to everyone.');
     const compose=node('section','admin-message-item');
     const recipientLabel=node('label','','Recipient'); recipientLabel.style.cssText='display:block;font-weight:600;margin-bottom:6px';
@@ -185,6 +184,7 @@
     },4000);
     document.addEventListener('keydown',e=>{if(e.key==='Escape')box.close();});
     render();
+    if(new URLSearchParams(location.search).get('openMessages')==='1')setTimeout(()=>button.click(),250);
   }
 
   initUser(); initAdmin();

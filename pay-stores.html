@@ -40,13 +40,17 @@
         padding: 0;
         box-sizing: border-box;
       }
+      html{font-size:14px}
       body {
         background: var(--bg-main);
+        font-size:14px;line-height:1.45;
         color: var(--text-main);
         font-family: "Space Grotesk", system-ui, sans-serif;
         min-height: 100vh;
         overflow-x:hidden;overflow-y:auto;
       }
+      body,body *{font-family:"Space Grotesk",system-ui,sans-serif}
+      button,input,select,textarea{font:inherit}
       .container {
         position: relative;
         z-index: 1;

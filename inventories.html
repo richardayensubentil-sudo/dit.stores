@@ -1120,13 +1120,7 @@
             align-items: center
         }
 
-        #officeList {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            flex: 1
-        }
+        #officeList{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none;padding:3px 2px;scroll-snap-type:x mandatory}#officeList::-webkit-scrollbar{display:none}#officeList .office-btn{flex:0 0 auto;scroll-snap-align:start}.office-strip-arrow{flex:0 0 36px;width:36px;height:36px;border:1px solid var(--border-color);border-radius:9px;background:var(--card-bg);color:var(--text-main);cursor:pointer;display:grid;place-items:center}.office-strip-arrow:hover{border-color:var(--primary);color:var(--primary)}
 
         .row-select-cb {
             accent-color: var(--primary);
@@ -6822,9 +6816,7 @@ body::after {
                 <p id="dash-offices">0</p>
             </div>
         </div>
-        <div class="controls-bar">
-            <div id="officeList"></div>
-        </div>
+        <div class="controls-bar office-strip-wrap"><button type="button" class="office-strip-arrow" aria-label="Previous offices" onclick="scrollOfficeStrip(-1)">‹</button><div id="officeList"></div><button type="button" class="office-strip-arrow" aria-label="Next offices" onclick="scrollOfficeStrip(1)">›</button></div>
         <div id="storesTableBanner" class="stores-table-banner">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             Default Stores — Items below include shelf/rack location
@@ -12348,6 +12340,7 @@ body::after {
                     });
             }
 
+            function scrollOfficeStrip(d){const c=document.getElementById('officeList');if(c)c.scrollBy({left:d*Math.max(220,c.clientWidth*.75),behavior:'smooth'});}
             function renderSidebarOffices() { const c = document.getElementById('officeList'); c.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).sort((a, b) => { if (a.isDefault && !b.isDefault) return -1; if (!a.isDefault && b.isDefault) return 1; return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }); }).forEach(off => { const btn = document.createElement('button'); btn.className = 'office-btn' + (state.activeOffice === off.name ? ' active' : '') + (off.isDefault && state.activeOffice !== off.name ? ' default-store' : ''); const deptPw = getDeptAccessPassword(off.dept); const pwBadge = (off.isDefault || !deptPw) ? '' : '<span class="office-lock-badge" title="Password protected"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>'; btn.innerHTML = '<span>' + escHtml(off.name) + '</span>' + pwBadge + '<button class="office-menu-btn" onclick="event.stopPropagation();showOfficeMenu(event,\'' + escAttr(off.name) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>'; btn.onclick = (e) => { if (e.target.closest('.office-menu-btn')) return; selectOffice(off.name); }; c.appendChild(btn); }); }
 
             function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; currentInventoryPage = 1; setTimeout(function(){ renderSidebarOffices(); renderMainTable(); updateDashboard(); }, 0); }

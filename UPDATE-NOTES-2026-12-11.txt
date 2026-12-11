@@ -1,0 +1,10 @@
+DIT STORES - UI AND PERMISSIONS CORRECTIONS
+
+1. View Only module access: applies a strict client-side interaction lock to buttons, links, forms, controls, onclick elements and keyboard activation while preserving scrolling and reading. This is a front-end restriction; API-side authorization is still required for a security boundary.
+2. Admin messaging: the admin inbox icon is displayed only on Dashboard. On other modules, incoming messages appear as in-app banner notifications with a route to Dashboard; opening from a banner can open the inbox automatically.
+3. Pay Stores: normalized base typography and inherited form/button fonts for consistent character sizing.
+4. Personnel: male/female active-personnel counts and a sex-by-year table are displayed. Existing records without a reliable year are grouped as “Year not recorded” rather than assigning a fabricated year.
+5. Personnel parade workflow: unit, sex and cell filters are placed beside the roster search area; Parade State uses those selected filters to generate the printable parade list.
+6. Inventory offices: office selector is a horizontal scroll strip with previous/next controls rather than wrapping all offices into a large block.
+
+Validation: JavaScript syntax checks passed for access-control.js and message-admin.js; inline scripts parsed for personnel.html, inventories.html, pay-stores.html and dashboard.html. No live Neon/Vercel multi-account browser test was performed.
