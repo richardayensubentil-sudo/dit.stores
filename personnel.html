@@ -108,6 +108,20 @@
     .table-header > div:last-child { display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; min-width:0; }
     
     .search-wrapper { position: relative; width: 250px; min-width: 210px; flex: 0 1 250px; }
+    /* Compact, horizontal roster controls: filters should look like toolbar controls,
+       not full-width form fields stacked vertically. */
+    .roster-toolbar { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; width:100%; }
+    .roster-toolbar .roster-filters { display:flex; align-items:center; gap:.5rem; flex:1 1 390px; min-width:0; flex-wrap:nowrap; overflow-x:auto; padding:2px 1px 6px; scrollbar-width:thin; }
+    .roster-toolbar .roster-filter { width:auto !important; flex:0 0 auto; min-width:122px; max-width:160px; height:40px; padding:.5rem 1.9rem .5rem .7rem; font-size:.84rem; white-space:nowrap; }
+    .roster-toolbar .search-wrapper { flex:1 1 230px; min-width:190px; max-width:280px; }
+    .roster-actions { display:flex; align-items:center; gap:.35rem; flex-wrap:nowrap; flex:0 0 auto; }
+    .roster-actions .btn { white-space:nowrap; padding:.6rem .85rem; }
+    @media(max-width:760px) {
+      .roster-toolbar { align-items:stretch; }
+      .roster-toolbar .search-wrapper { max-width:none; width:100%; flex-basis:100%; }
+      .roster-toolbar .roster-filters { flex-basis:100%; }
+      .roster-actions { flex-wrap:wrap; }
+    }
     .search-input { width: 100%; padding: 0.6rem 2.25rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.9rem; outline: none; transition: border 0.2s; }
     .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-light); }
     .search-icon { position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; pointer-events: none; }
@@ -532,7 +546,7 @@
           <div class="table-container">
             <div class="table-header">
               <div style="font-size:1.1rem; font-weight:600;">Personnel Roster</div>
-              <div style="display:flex; gap:0.75rem; align-items:center;">
+              <div class="roster-toolbar">
                 <!-- Search -->
                 <div class="search-wrapper">
                   <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -542,9 +556,12 @@
                   </button>
                 </div>
                 
-                <select id="personnelUnitFilter" class="form-select" aria-label="Filter by unit" onchange="renderTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="CE">Civilian Employees (CE)</option></select>
-                <select id="personnelSexFilter" class="form-select" aria-label="Filter by sex" onchange="renderTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
-                <select id="personnelCellFilter" class="form-select" aria-label="Filter by cell" onchange="renderTable()"><option value="">All Cells</option></select>
+                <div class="roster-filters" aria-label="Roster filters">
+                  <select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by unit" onchange="renderTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="CE">Interns / National Service (CE)</option></select>
+                  <select id="personnelSexFilter" class="form-select roster-filter" aria-label="Filter by sex" onchange="renderTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
+                  <select id="personnelCellFilter" class="form-select roster-filter" aria-label="Filter by cell" onchange="renderTable()"><option value="">All Cells</option></select>
+                </div>
+                <div class="roster-actions">
                 <!-- Parade State Button -->
                 <button class="btn btn-ghost" onclick="switchView('parade')">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -564,6 +581,7 @@
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   Add Personnel
                 </button>
+                </div>
               </div>
             </div>
             <div class="table-scroll-wrapper" role="region" aria-label="Personnel roster table; scroll horizontally to see all columns" tabindex="0">
@@ -667,7 +685,7 @@
               <option value="Soldier">Soldier</option>
               <option value="Officer">Officer</option>
               <option value="DCS">DCS</option>
-              <option value="CE">Civilian Employees (CE)</option>
+              <option value="CE">Interns / National Service Personnel (CE)</option>
             </select>
           </div>
           <div>
@@ -693,7 +711,7 @@
               <option value="Navy">Navy</option>
               <option value="Air Force">Air Force</option>
               <option value="DCS">DCS</option>
-              <option value="CE">Civilian Employees (CE)</option>
+              <option value="CE">Interns / National Service Personnel (CE)</option>
             </select>
           </div>
         </div>
