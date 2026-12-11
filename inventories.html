@@ -6978,6 +6978,7 @@ body::after {
                             </select></div>
                     </div>
                     <div class="form-group" style="margin-bottom:10px"><label for="addItemBrand">Brand / Manufacturer</label><input id="addItemBrand" placeholder="e.g. Samsung, LG, Nasco" data-capitalize></div>
+                    <div class="form-group" style="margin-bottom:10px"><label for="addItemModel">Model / Capacity (auto-detected)</label><input id="addItemModel" placeholder="e.g. 2.5 HP, 5420, 32 GB" data-capitalize></div>
                     <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
                         <div class="form-group" style="flex:1;min-width:0;margin-bottom:0"><label
                                 style="font-weight:600;margin-bottom:5px;display:block">Tracking Mode</label>
@@ -7124,6 +7125,7 @@ body::after {
         <label for="editItemBrand">Brand / Manufacturer</label>
         <input id="editItemBrand" placeholder="e.g. Samsung, LG, Nasco" data-capitalize>
     </div>
+    <div class="form-group" style="margin-bottom:12px"><label for="editItemModel">Model / Capacity</label><input id="editItemModel" placeholder="e.g. 2.5 HP, 5420, 32 GB" data-capitalize></div>
 
     <div class="form-group" id="editTrackingModeGroup" style="margin-bottom:12px">
         <label style="font-weight:600;margin-bottom:5px;display:block;font-size:.8rem">
@@ -11538,7 +11540,17 @@ body::after {
                 });
             }
 
-            document.addEventListener('DOMContentLoaded', () => { loadState(); migrateLegacyInventoryBrands(); initApp(); });
+            function initInventoryRecognitionReview(){
+                if(!isAdminMode)return;
+                const pending=()=>state.data.items.filter(i=>i&&i.recognitionStatus==='needs_review');
+                const btn=document.createElement('button');btn.type='button';btn.id='inventoryRecognitionReviewBtn';
+                btn.style.cssText='position:fixed;right:18px;bottom:132px;z-index:10980;padding:10px 14px;border:0;border-radius:22px;background:#7c3aed;color:#fff;font-weight:700;box-shadow:0 4px 16px #0003;cursor:pointer;display:none';
+                function update(){const n=pending().length;btn.textContent='Review inventory recognition ('+n+')';btn.style.display=n?'block':'none';}
+                btn.addEventListener('click',function(){const list=pending();if(!list.length){update();return;}const item=list[0];const brand=window.prompt('Confirm brand/manufacturer for:\n'+item.name+'\n\nDetected: '+(item.brand||'Not recognised')+'\nEnter the correct brand (leave blank if unknown):',item.brand||'');if(brand===null)return;const model=window.prompt('Confirm model/capacity for:\n'+item.name+'\n\nDetected: '+(item.model||'Not recognised')+'\nEnter model/capacity (leave blank if unknown):',item.model||'');if(model===null)return;item.brand=brand.trim();item.model=model.trim();item.productType=item.productType||detectInventoryProductType(item.name);item.recognitionStatus=(item.brand&&(item.model||item.productType))?'confirmed':'needs_review';if(item.recognitionStatus==='needs_review')window.alert('This record remains in the review queue until a brand and model/product type can be confirmed.');saveState();refreshAll();update();});
+                document.body.appendChild(btn);update();
+                const prior=window.refreshInventoryRecognitionReview;window.refreshInventoryRecognitionReview=function(){if(prior)prior();update();};
+            }
+            document.addEventListener('DOMContentLoaded', () => { loadState(); migrateLegacyInventoryBrands(); initApp(); initInventoryRecognitionReview(); });
 
             var activitySnapshot = null;
             function recordInventoryActivity(action, detail, office, itemName) {
@@ -12209,55 +12221,88 @@ body::after {
 
             window.returnFromStatusTable = function (itemId, sk) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s || s.status !== 'loaned') return; s.status = 'available'; delete s.loanTo; delete s.loanLocation; delete s.loanContact; delete s.loanDate; delete s.loanRank; delete s.loanSvcNo; saveState(); updateDashboard(); showToast('Item returned successfully.'); openStatusTable('loan'); };
 
-            // Brand recognition: use an explicitly entered manufacturer first, then
-            // recognise known brand names embedded anywhere in the description.
-            // This is deterministic/offline so inventory entry never depends on an AI API.
+            // Offline inventory recognition engine. It extracts a known manufacturer,
+            // product family and model/capacity without sending inventory data externally.
             const INVENTORY_BRAND_CATALOG = [
-                'Sony Walkman', 'Sony Walk', 'Hewlett Packard', 'HP', 'Samsung', 'Nasco', 'Chigo',
-                'Midea', 'Hisense', 'LG', 'Toshiba', 'Panasonic', 'Sharp', 'TCL', 'Philips',
-                'Bruhm', 'Binatone', 'Polystar', 'Skyrun', 'Tornado', 'Daikin', 'Haier',
-                'Acer', 'Dell', 'Lenovo', 'Asus', 'Apple', 'Microsoft', 'Epson', 'Canon',
-                'Brother', 'Xerox', 'Ricoh', 'Kyocera', 'Zebra', 'Cisco', 'D-Link', 'TP-Link',
-                'Ubiquiti', 'MikroTik', 'APC', 'Blue Gate', 'Bluegate', 'Mercury', 'Sanyu',
-                'Pearl', 'Chiku', 'Sunny Walk', 'Sony'
+                'Sony Walkman','Sony Walk','Hewlett Packard','Blue Gate','Bluegate','Sunny Walk',
+                'Samsung','Nasco','Chigo','Midea','Hisense','Toshiba','Panasonic','Sharp','Philips',
+                'Bruhm','Binatone','Polystar','Skyrun','Tornado','Daikin','Haier','Acer','Dell','Lenovo',
+                'Asus','Apple','Microsoft','Epson','Canon','Brother','Xerox','Ricoh','Kyocera','Zebra',
+                'Cisco','D-Link','TP-Link','Ubiquiti','MikroTik','APC','Mercury','Sanyu','Pearl','Chiku','LG','TCL','HP','Sony'
             ];
-            const INVENTORY_GENERIC_WORDS = new Set(('air conditioner ac television tv computer laptop desktop monitor printer scanner projector refrigerator fridge freezer fan photocopier copier generator stabilizer ups keyboard mouse router switch cable extension speaker radio phone smartphone tablet hard disk drive hdd ssd ram screen 2.5 2.0 1.5 1.0 hp inch inches litre liter watts watt kva va gb tb').split(' '));
+            const INVENTORY_PRODUCT_TERMS = [
+                'air conditioner','television','smartphone','refrigerator','photocopier','projector',
+                'computer','laptop','desktop','monitor','printer','scanner','freezer','generator',
+                'stabilizer','router','switch','speaker','radio','fan','tablet','hard disk','keyboard','mouse','ups'
+            ];
             function detectInventoryBrand(description, explicitBrand) {
-                const manual = String(explicitBrand || '').trim();
-                if (manual) return manual;
-                const raw = String(description || '').trim();
-                if (!raw) return '';
-                const normal = raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-                const candidates = INVENTORY_BRAND_CATALOG.slice().sort((a,b) => b.length-a.length);
-                for (const candidate of candidates) {
-                    const needle = candidate.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-                    if (needle && (' ' + normal + ' ').includes(' ' + needle + ' ')) return candidate;
+                const manual=String(explicitBrand||'').trim(); if(manual) return manual;
+                const raw=String(description||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+                for(const candidate of INVENTORY_BRAND_CATALOG.slice().sort((a,b)=>b.length-a.length)){
+                    const n=candidate.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+                    if(n && (' '+raw+' ').includes(' '+n+' ')) return candidate;
                 }
-                // Unknown descriptions are left unclassified for admin review; do not
-                // guess a manufacturer from arbitrary product-description words.
                 return '';
             }
-            function getInventoryBrandKey(item) {
-                const detected = detectInventoryBrand(item && item.name, item && item.brand);
-                return detected.toLocaleLowerCase().trim();
+            function detectInventoryProductType(description){
+                const raw=String(description||'').toLowerCase();
+                for(const term of INVENTORY_PRODUCT_TERMS) if(raw.includes(term)) return term.replace(/\b\w/g,c=>c.toUpperCase());
+                return '';
             }
-            function migrateLegacyInventoryBrands() {
-                if (!state || !state.data || !Array.isArray(state.data.items)) return;
-                let changed = false;
-                state.data.items.forEach(function(item) {
-                    if (!item || String(item.brand || '').trim()) return;
-                    const brand = detectInventoryBrand(item.name, '');
-                    if (brand) { item.brand = brand; changed = true; }
+            function detectInventoryModel(description, explicitModel){
+                const manual=String(explicitModel||'').trim(); if(manual) return manual;
+                const raw=String(description||'');
+                const patterns=[
+                    /\b\d+(?:\.\d+)?\s*(?:hp|horsepower|btu|kva|kva|va|watts?|w|gb|tb|mb|inch(?:es)?|lit(?:re|er)s?)\b/i,
+                    /\b(?:model|mdl)\s*[:#-]?\s*([a-z0-9][a-z0-9._/-]{1,})/i,
+                    /\b[A-Z]{1,5}[- ]?\d{2,}[A-Z0-9-]*\b/
+                ];
+                for(const re of patterns){const m=raw.match(re);if(m)return (m[1]||m[0]).replace(/\s+/g,' ').trim().toUpperCase();}
+                return '';
+            }
+            function getInventoryRecognition(item){
+                const name=item&&item.name||'';
+                const brand=detectInventoryBrand(name,item&&item.brand);
+                const model=detectInventoryModel(name,item&&item.model);
+                const productType=detectInventoryProductType(name);
+                const confident=!!brand && (!!model || !!productType);
+                return {brand,model,productType,confident,status:confident?'confirmed':'needs_review'};
+            }
+            function getInventoryTypeKey(item){
+                const r=getInventoryRecognition(item||{});
+                if(!r.brand) return '';
+                // Model/capacity differentiates variants; product family is a safe fallback.
+                return [r.brand,r.model||r.productType||'unspecified model'].join(' ').toLocaleLowerCase().trim();
+            }
+            function getInventoryBrandKey(item){return getInventoryTypeKey(item);}
+            function migrateLegacyInventoryBrands(){
+                if(!state||!state.data||!Array.isArray(state.data.items))return;
+                let changed=false;
+                state.data.items.forEach(function(item){
+                    if(!item)return;
+                    const r=getInventoryRecognition(item);
+                    if(r.brand && item.brand!==r.brand){item.brand=r.brand;changed=true;}
+                    if(r.model && item.model!==r.model){item.model=r.model;changed=true;}
+                    if(r.productType && item.productType!==r.productType){item.productType=r.productType;changed=true;}
+                    if(!r.confident){if(item.recognitionStatus!=='needs_review'){item.recognitionStatus='needs_review';changed=true;}}
+                    else if(item.recognitionStatus!=='confirmed' && item.brand && (item.model || item.productType)){item.recognitionStatus='confirmed';changed=true;}
                 });
-                if (changed && typeof saveState === 'function') saveState();
+                if(changed&&typeof saveState==='function')saveState();
             }
-            function bindInventoryBrandSuggestion(nameId, brandId) {
-                const nameEl = document.getElementById(nameId), brandEl = document.getElementById(brandId);
-                if (!nameEl || !brandEl || nameEl.dataset.brandSuggestBound) return;
-                nameEl.dataset.brandSuggestBound = '1';
-                const suggest = function () { if (!brandEl.value.trim()) { const guess = detectInventoryBrand(nameEl.value, ''); if (guess) brandEl.value = guess; } };
-                nameEl.addEventListener('blur', suggest);
-                nameEl.addEventListener('change', suggest);
+            function confirmInventoryRecognition(name, brand, model){
+                if(brand && model) return true;
+                return window.confirm('Inventory recognition needs your confirmation for: '+name+'\nDetected brand: '+(brand||'Not recognised')+'\nDetected model/capacity: '+(model||'Not recognised')+'\n\nContinue and save this record as needing admin review?');
+            }
+            function bindInventoryBrandSuggestion(nameId, brandId){
+                const nameEl=document.getElementById(nameId),brandEl=document.getElementById(brandId);
+                if(!nameEl||!brandEl||nameEl.dataset.brandSuggestBound)return;
+                nameEl.dataset.brandSuggestBound='1';
+                const modelEl=document.getElementById(nameId==='addItemName'?'addItemModel':'editItemModel');
+                const suggest=function(){
+                    const brand=detectInventoryBrand(nameEl.value,''); if(!brandEl.value.trim()&&brand)brandEl.value=brand;
+                    const model=detectInventoryModel(nameEl.value,''); if(modelEl&&!modelEl.value.trim()&&model)modelEl.value=model;
+                };
+                nameEl.addEventListener('input',suggest);nameEl.addEventListener('blur',suggest);nameEl.addEventListener('change',suggest);
             }
 
             function renderSidebarCategories() {
@@ -12375,12 +12420,12 @@ body::after {
                 _currentOpenSheetCategory = categoryName; document.getElementById('sheetCategoryName').innerText = categoryName; document.getElementById('sheetBtnCatName').innerText = categoryName;
                 const tbody = document.getElementById('sheetItemsBody'); tbody.innerHTML = '';
                 const items = state.data.items.filter(i => i.category === categoryName && i.department === state.activeDept);
-                // Types means distinct brands, not item rows or unit quantity. Fall back to description for legacy records without a brand field.
+                // Types means distinct recognised brand/model combinations, never item rows or unit quantity.
                 const distinctBrandTypes = new Set(items.map(getInventoryBrandKey).filter(Boolean)).size;
                 const gm = {}; items.forEach(item => { const k = item.name.trim().toLowerCase(); if (!gm[k]) gm[k] = { name: item.name.trim(), items: [] }; gm[k].items.push(item); });
                 const ga = Object.values(gm); let tc = 0, tac = 0, rt = 0, idx = 1;
                 ga.forEach(group => { let at = 0, aa = 0, aser = []; group.items.forEach(item => { const q = getItemQtyInfo(item); at += q.total; aa += q.available; if (item.type !== 'bulk' && item.serials) item.serials.forEach(s => aser.push(s)); }); const isTransferredOut = at === 0; const primary = group.items.reduce((a, b) => (a.dateReceived || '') > (b.dateReceived || '') ? a : b, group.items[0]); let sheetThumbHtml = ''; if (primary.image) { sheetThumbHtml = `<img src="${escAttr(primary.image)}" class="sheet-thumb" onclick="openLightbox('${escJsAttr(primary.image)}', '${escJsAttr(group.name)}')" alt="" loading="lazy" style="margin-right:8px">`; } else { sheetThumbHtml = '<div class="sheet-thumb-placeholder" style="margin-right:8px"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>'; } let sd = ''; if (isTransferredOut) { sd = '<span class="transferred-masked">Item Transferred</span> <span class="transferred-badge">Transferred</span>'; } else if (group.items[0].type === 'bulk') { sd = '<span class="na-badge">N/A</span>'; } else if (aser.length === 0) { sd = '<span class="na-badge">N/A</span>'; } else if (aser.length === 1) { const s = aser[0]; sd = '<span class="sheet-serial-text">' + (isNaSerial(s) ? '<span class="ssn-na">N/A</span>' : escHtml(s.no)) + '</span>'; } else { const f = aser[0]; const fDisp = isNaSerial(f) ? '<span class="ssn-na">N/A</span>' : escHtml(f.no); let restList = ''; aser.forEach(s => { restList += '<div>' + (isNaSerial(s) ? '<span class="ssn-na">N/A</span>' : escHtml(s.no)) + '</div>'; }); sd = '<div class="serial-cell"><div class="serial-main"><span class="sheet-serial-text" style="display:inline">' + fDisp + '</span><button class="serial-toggle" onclick="toggleSerialList(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg><span class="serial-more-count">+' + (aser.length - 1) + '</span></button></div><div class="serial-list">' + restList + '</div></div>'; } const avail = rt; rt = avail + at; tc += at; tac += aa; const sa = '<div class="actions" style="justify-content:center"><div class="action-btn-group"><button class="action-btn btn-view" data-tooltip="Item History" onclick="showCategoryItemHistory(this,\'' + escAttr(categoryName) + '\',\'' + escAttr(group.name) + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn btn-edit" data-tooltip="Edit" onclick="openEditItemModal(\'' + escAttr(primary.id) + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><div class="action-divider"></div><button class="action-btn btn-delete" data-tooltip="Delete" onclick="openDeleteModal(\'' + escAttr(primary.id) + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></div>'; const tr = document.createElement('tr'); tr.innerHTML = '<td class="center">' + idx++ + '</td><td>' + sheetThumbHtml + (isTransferredOut ? '<span class="transferred-masked">Item Transferred</span>' : escHtml(group.name)) + '</td><td>' + sd + '</td><td class="center" style="font-weight:600">' + at + '</td><td class="center" style="font-weight:bold;color:' + (avail > 0 ? 'var(--success)' : 'var(--text-dim)') + '">' + avail + '</td><td class="center" style="font-weight:700;color:var(--primary-dark)">' + rt + '</td><td>' + escHtml(primary.receivedFrom || '-') + '</td><td>' + escHtml(primary.receivedBy || '-') + '</td><td>' + formatDateDisplay(primary.dateReceived) + '</td><td>' + sa + '</td>'; tbody.appendChild(tr); });
-                document.getElementById('sheetStats').innerHTML = '<span>Types (Brands): <b>' + distinctBrandTypes + '</b></span><span>Total Qty In: <b>' + tc + '</b></span><span>Available: <b style="color:var(--success)">' + tac + '</b></span><span>Cumulative: <b style="color:var(--primary-dark)">' + rt + '</b></span>';
+                document.getElementById('sheetStats').innerHTML = '<span>Types (Brand / Model): <b>' + distinctBrandTypes + '</b></span><span>Total Qty In: <b>' + tc + '</b></span><span>Available: <b style="color:var(--success)">' + tac + '</b></span><span>Cumulative: <b style="color:var(--primary-dark)">' + rt + '</b></span>';
                 openModal('categorySheetModal');
             }
 
@@ -12400,7 +12445,7 @@ body::after {
             document.getElementById('newOfficeNameInput').addEventListener('keypress', e => { if (e.key === 'Enter') document.getElementById('newOfficeSaveBtn').click(); });
 
             function autoSetItemTypeForCategory(catName) { if (!catName) return; const catItems = state.data.items.filter(i => i.category === catName && i.department === state.activeDept); if (catItems.length > 0 && catItems.every(i => i.type === 'bulk')) { document.getElementsByName('addItemType')[0].checked = true; addToggleItemType('bulk'); } }
-            function openAddItemModal(prefillCategory) { bindInventoryBrandSuggestion('addItemName','addItemBrand'); document.getElementById('addItemName').value = ''; { const b = document.getElementById('addItemBrand'); if (b) b.value = ''; } document.getElementById('addItemQty').value = 1; document.getElementById('addItemQtyWithoutSerial').value = 0; document.getElementById('addItemReceivedFrom').value = ''; { const _aiurl = document.getElementById('addItemImageUrl'); if (_aiurl) _aiurl.value = ''; } document.getElementById('addNewSerialInput').value = ''; document.getElementById('addSerialTagContainer').innerHTML = ''; document.getElementById('addUsSerialList').innerHTML = ''; document.getElementById('addInitialAvailCalc').innerText = '0'; document.getElementById('addInitialUsCalc').innerText = '0'; document.getElementById('addItemDepartment').value = state.activeDept; document.getElementById('addItemDate').valueAsDate = new Date(); document.getElementById('addItemDofQ').value = 'Each'; document.getElementById('addItemClass').value = 'G'; document.getElementById('addUsSection').style.display = 'none'; document.getElementById('addUsCountBadge').innerText = '0'; document.getElementById('addItemRcvdBy').value = currentUser; document.getElementsByName('addItemType')[1].checked = true; addToggleItemType('serialized'); const catSelect = document.getElementById('addItemCategory'); catSelect.innerHTML = ''; state.data.categories.filter(c => c.dept === state.activeDept).forEach(c => { const opt = document.createElement('option'); opt.value = c.name; opt.textContent = c.name; catSelect.appendChild(opt); }); window._addTempCategory = prefillCategory || null; if (window._addTempCategory) catSelect.value = window._addTempCategory; autoSetItemTypeForCategory(window._addTempCategory); const offSelect = document.getElementById('addItemOffice'); offSelect.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).forEach(o => { const opt = document.createElement('option'); opt.value = o.name; opt.textContent = o.name; offSelect.appendChild(opt); }); if (state.activeOffice) offSelect.value = state.activeOffice; else offSelect.value = getOfficeDefaultForDept(state.activeDept); populateAddItemNamesList(); openModal('addItemModal'); }
+            function openAddItemModal(prefillCategory) { bindInventoryBrandSuggestion('addItemName','addItemBrand'); document.getElementById('addItemName').value = ''; { const b = document.getElementById('addItemBrand'); if (b) b.value = ''; const m=document.getElementById('addItemModel'); if(m)m.value=''; } document.getElementById('addItemQty').value = 1; document.getElementById('addItemQtyWithoutSerial').value = 0; document.getElementById('addItemReceivedFrom').value = ''; { const _aiurl = document.getElementById('addItemImageUrl'); if (_aiurl) _aiurl.value = ''; } document.getElementById('addNewSerialInput').value = ''; document.getElementById('addSerialTagContainer').innerHTML = ''; document.getElementById('addUsSerialList').innerHTML = ''; document.getElementById('addInitialAvailCalc').innerText = '0'; document.getElementById('addInitialUsCalc').innerText = '0'; document.getElementById('addItemDepartment').value = state.activeDept; document.getElementById('addItemDate').valueAsDate = new Date(); document.getElementById('addItemDofQ').value = 'Each'; document.getElementById('addItemClass').value = 'G'; document.getElementById('addUsSection').style.display = 'none'; document.getElementById('addUsCountBadge').innerText = '0'; document.getElementById('addItemRcvdBy').value = currentUser; document.getElementsByName('addItemType')[1].checked = true; addToggleItemType('serialized'); const catSelect = document.getElementById('addItemCategory'); catSelect.innerHTML = ''; state.data.categories.filter(c => c.dept === state.activeDept).forEach(c => { const opt = document.createElement('option'); opt.value = c.name; opt.textContent = c.name; catSelect.appendChild(opt); }); window._addTempCategory = prefillCategory || null; if (window._addTempCategory) catSelect.value = window._addTempCategory; autoSetItemTypeForCategory(window._addTempCategory); const offSelect = document.getElementById('addItemOffice'); offSelect.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).forEach(o => { const opt = document.createElement('option'); opt.value = o.name; opt.textContent = o.name; offSelect.appendChild(opt); }); if (state.activeOffice) offSelect.value = state.activeOffice; else offSelect.value = getOfficeDefaultForDept(state.activeDept); populateAddItemNamesList(); openModal('addItemModal'); }
             function populateAddItemNamesList() { const dl = document.getElementById('addItemNamesList'); dl.innerHTML = '';[...new Set(state.data.items.map(i => i.name))].forEach(n => { const o = document.createElement('option'); o.value = n; dl.appendChild(o); }); }
             document.querySelectorAll('input[name="addItemType"]').forEach(r => r.addEventListener('change', e => addToggleItemType(e.target.value)));
             document.querySelectorAll('input[name="editItemType"]').forEach(r => r.addEventListener('change', e => {
@@ -12418,14 +12463,14 @@ body::after {
             function addUpdateSerialCalc() { const n = document.querySelectorAll('#addSerialTagContainer .s-tag').length; const u = document.querySelectorAll('#addUsSerialList .s-tag').length; const wos = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; document.getElementById('addInitialAvailCalc').innerText = n + wos; document.getElementById('addUsCountBadge').innerText = u; document.getElementById('addInitialUsCalc').innerText = u; document.getElementById('addUsSection').style.display = u > 0 ? 'block' : 'none'; }
 
             document.getElementById('addItemCategory').addEventListener('change', function () { autoSetItemTypeForCategory(this.value); });
-            document.getElementById('addItemSaveBtn').addEventListener('click', () => { let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); saveState(); closeModal('addItemModal'); refreshAll(); showToast('Item updated.'); return; } const brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()); const newItem = { id: 'itm_' + Date.now(), name, brand, category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); showToast(_mc ? 'Item added and merged with existing ' + _mc + ' duplicate(s).' : 'Item added.'); saveState(); closeModal('addItemModal'); refreshAll(); });
+            document.getElementById('addItemSaveBtn').addEventListener('click', () => { let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()) || existing.brand || ''; existing.model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()) || existing.model || ''; existing.productType = detectInventoryProductType(name) || existing.productType || ''; existing.recognitionStatus = (existing.brand && (existing.model || existing.productType)) ? 'confirmed' : 'needs_review'; existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); saveState(); closeModal('addItemModal'); refreshAll(); showToast('Item updated.'); return; } const brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()); const model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()); if(!confirmInventoryRecognition(name,brand,model)) return; const recognition = getInventoryRecognition({name,brand,model}); const newItem = { id: 'itm_' + Date.now(), name, brand, model, productType: recognition.productType, recognitionStatus: recognition.confident ? 'confirmed' : 'needs_review', category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); showToast(_mc ? 'Item added and merged with existing ' + _mc + ' duplicate(s).' : 'Item added.'); saveState(); closeModal('addItemModal'); refreshAll(); if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview(); });
 
             function openEditItemModal(itemId) { bindInventoryBrandSuggestion('editItemName','editItemBrand');
                 const item = state.data.items.find(i => i.id === itemId);
                 if (!item) return;
                 window._editingItemId = itemId;
                 window._editingItemOriginal = JSON.parse(JSON.stringify(item));
-                document.getElementById('editItemName').value = item.name; { const b = document.getElementById('editItemBrand'); if (b) b.value = item.brand || ''; }
+                document.getElementById('editItemName').value = item.name; { const b = document.getElementById('editItemBrand'); if (b) b.value = item.brand || ''; const m=document.getElementById('editItemModel'); if(m)m.value=item.model || detectInventoryModel(item.name,''); }
                 document.getElementById('editItemDofQ').value = item.dofq;
                 document.getElementById('editItemClass').value = item.itemClass || 'G';
                 document.getElementById('editItemReceivedFrom').value = item.receivedFrom || '';
@@ -12771,6 +12816,7 @@ body::after {
                     customInputs.forEach(input => { item.customFields[input.dataset.customFieldKey] = input.value.trim(); });
                 }
                 saveState();
+                if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview();
                 showToast('Item updated');
                 closeModal('editItemModal');
                 refreshAll();
@@ -12782,8 +12828,15 @@ body::after {
                 let name = document.getElementById('editItemName').value;
                 if (!name) return showToast('Description required', 'error');
                 name = capitalizeWords(name);
+                const detectedBrand = detectInventoryBrand(name, (document.getElementById('editItemBrand')?.value || '').trim());
+                const detectedModel = detectInventoryModel(name, (document.getElementById('editItemModel')?.value || '').trim());
+                const detectedProductType = detectInventoryProductType(name);
+                if(!confirmInventoryRecognition(name,detectedBrand,detectedModel)) return;
                 item.name = name;
-                item.brand = detectInventoryBrand(name, (document.getElementById('editItemBrand')?.value || '').trim());
+                item.brand = detectedBrand;
+                item.model = detectedModel;
+                item.productType = detectedProductType;
+                item.recognitionStatus = (item.brand && (item.model || item.productType)) ? 'confirmed' : 'needs_review';
                 item.dofq = document.getElementById('editItemDofQ').value;
                 item.itemClass = document.getElementById('editItemClass').value;
                 item.receivedFrom = capitalizeWords(document.getElementById('editItemReceivedFrom').value);
