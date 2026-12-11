@@ -722,6 +722,17 @@
         max-width: 180px;
         text-align: left;
       }
+      /* Keep editable Rank and Name values visually consistent with the other table cells. */
+      td:nth-child(4) input,
+      td:nth-child(5) input {
+        font-family: "Space Grotesk", system-ui, sans-serif !important;
+        font-size: 0.76rem !important;
+        font-weight: 400 !important;
+        line-height: 1.2 !important;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        letter-spacing: 0;
+      }
       td:nth-child(5) input {
         text-align: left;
         padding-left: 8px;
