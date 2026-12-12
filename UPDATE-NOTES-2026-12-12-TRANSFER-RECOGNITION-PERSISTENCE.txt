@@ -1,0 +1,27 @@
+DIT STORES — 12 DECEMBER 2026 UPDATE
+
+Changes integrated into the uploaded dit.stores-main.zip:
+
+1) Inventory transfers
+- Transfer confirmation now waits for the Neon storage PUT to complete before reporting success.
+- Prevents double-submission while a transfer save is in progress.
+- Generates a transfer reference and records it on both source and destination history entries.
+- Transfer history now records source/target department and office fields.
+- Newly created destination item records retain brand, model, product type and recognition status.
+- If the server save fails, the in-memory inventory is restored from a pre-transfer snapshot and the UI reports that the transfer was not confirmed.
+
+2) Recognition review
+- Manual brand/manufacturer text is accepted as entered; no brand catalogue lookup is required to save it.
+- A brand can be saved while model/product type remains incomplete; item stays in needs_review until completed.
+- Unknown remains an explicit option.
+- Recognition saves now wait for the storage request and report server save failure.
+
+3) Persistence API
+- Existing Neon storage API and browser storage adapter retained.
+- Transfer now awaits the existing API acknowledgement rather than treating a local optimistic cache update as completed persistence.
+
+Validation:
+- Node syntax checks passed for available standalone JS files and inline scripts in inventories, clothing, personnel, dashboard and pay-stores.
+- ZIP integrity test passed.
+- No live Neon or Vercel deployment test was performed.
+- This update improves acknowledged transfer persistence, but the existing whole-state key/value storage model is not a fully serializable multi-admin transaction system. For strict concurrent multi-admin guarantees, a normalized transfer endpoint/database transaction and server-side authorization are still required.
