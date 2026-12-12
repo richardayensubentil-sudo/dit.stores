@@ -1,0 +1,13 @@
+DIT STORES – INVENTORY RECOGNITION SCOPE UPDATE
+
+Changes in this update:
+- Recognition review queue is scoped to the currently selected department tab.
+- When an office chip is selected, the queue is additionally scoped to that office; when no office is selected, it shows the selected department's offices together.
+- The button count, modal scope label, search/page reset, and save guard use the same live scope.
+- Added synchronization on department-tab and office-chip clicks and on their active-state changes, so switching from DIRECTORATE to GAFSIT refreshes the queue instead of retaining the previous count.
+- The editable Body Number prefix input for GHQ/DIT/GEN and GHQ/DIT/TECH was retained; repaired quoting in its generated input markup.
+
+Validation:
+- The updated ZIP is checked for archive integrity.
+- Live Neon/Vercel and multi-user browser behaviour were not tested in this environment.
+- No inventory records or Neon data were changed by preparing this source update.

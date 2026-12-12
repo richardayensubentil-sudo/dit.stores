@@ -11214,11 +11214,16 @@ body::after {
             function isCustomBodyNo(full) { const t = String(full || '').trim(); return !!t && !parseFullBodyNo(t); }
             const BN_OVERRIDE_BTN = '<button type="button" class="bn-override-btn" title="Edit the complete Body No., including GHQ/DIT/GEN or TECH prefix" aria-label="Edit full Body Number" style="font-size:.66rem;font-weight:800;white-space:nowrap;padding:4px 8px;width:auto;min-width:60px">Edit full</button>';
             // Reads a body-no input group: override mode returns the typed text as-is, otherwise prefix/year are applied.
-            function resolveBodyNo(numInput, yearInput, itemClass) {
+            function resolveBodyNo(numInput, yearInput, itemClass, prefixInput) {
                 if (!numInput) return '';
                 const group = numInput.closest('.input-group');
                 if (group && group.classList.contains('override')) return numInput.value.trim();
-                return constructFullBodyNo(numInput.value, itemClass, yearInput ? yearInput.value : undefined);
+                const number = numInput.value.trim();
+                if (!number) return '';
+                const year = yearInput ? String(yearInput.value || getCurrentBodyNoYear()).trim() : getCurrentBodyNoYear();
+                const prefix = prefixInput ? String(prefixInput.value || '').trim().replace(/\s+/g, '') : getBodyNoPrefix(itemClass);
+                if (!prefix) return constructFullBodyNo(number, itemClass, year);
+                return prefix.replace(/\/+$/, '') + '/' + number + '/' + year;
             }
             document.addEventListener('click', function (e) {
                 const btn = e.target.closest && e.target.closest('.bn-override-btn');
@@ -11539,8 +11544,29 @@ body::after {
 
             function initInventoryRecognitionReview(){
                 if(!isAdminMode)return;
-                const normScope=v=>String(v||'').trim().toLocaleLowerCase();
-                const pending=()=>state.data.items.filter(i=>i&&i.recognitionStatus==='needs_review'&&normScope(i.department)===normScope(state.activeDept)&&(!state.activeOffice||normScope(i.office)===normScope(state.activeOffice)));
+                const normScope=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+                // Read the selected department from the visible tab as well as state. This
+                // prevents the review badge/modal from retaining a stale department scope.
+                const selectedDepartment=()=>{
+                    const activeTab=document.querySelector('.tab-btn.active[data-dept]');
+                    return (activeTab&&activeTab.dataset.dept)||state.activeDept||'';
+                };
+                const selectedOffice=()=>{
+                    const activeOfficeButton=document.querySelector('#officeList .office-btn.active');
+                    if(activeOfficeButton){const label=activeOfficeButton.querySelector('span');if(label)return label.textContent.trim();}
+                    return state.activeOffice||'';
+                };
+                const pending=()=>{
+                    const dept=normScope(selectedDepartment());
+                    const office=normScope(selectedOffice());
+                    if(!dept)return [];
+                    return state.data.items.filter(i=>{
+                        if(!i||i.recognitionStatus!=='needs_review')return false;
+                        const itemDept=normScope(i.department||i.dept||'');
+                        const itemOffice=normScope(i.office||'');
+                        return itemDept===dept&&(!office||itemOffice===office);
+                    });
+                };
                 const btn=document.createElement('button');btn.type='button';btn.id='inventoryRecognitionReviewBtn';
                 btn.style.cssText='position:fixed;right:18px;bottom:132px;z-index:10980;padding:11px 16px;border:0;border-radius:14px;background:#4930a8;color:#fff;font-weight:700;box-shadow:0 8px 24px #17112f30;cursor:pointer;display:none;font-size:13px';
                 btn.setAttribute('aria-label','Open inventory recognition review queue');
@@ -11556,7 +11582,16 @@ body::after {
                 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                 let page=0;const pageSize=15;
                 let lastScopeKey='';
-                function update(){const scopeKey=normScope(state.activeDept)+'::'+normScope(state.activeOffice||'__ALL_OFFICES__');if(scopeKey!==lastScopeKey){lastScopeKey=scopeKey;page=0;const search=overlay.querySelector('#irSearch');if(search)search.value='';}const n=pending().length;const scope=state.activeDept+(state.activeOffice?' · '+state.activeOffice:' · All offices');btn.textContent='Review recognition · '+n;btn.style.display=n?'block':'none';btn.dataset.department=state.activeDept||'';btn.dataset.office=state.activeOffice||'';overlay.querySelector('#irScope').textContent=scope+' · '+n+' pending';if(overlay.style.display==='flex')render();}
+                function update(){
+                    const dept=selectedDepartment(),office=selectedOffice();
+                    const scopeKey=normScope(dept)+'::'+normScope(office||'__ALL_OFFICES__');
+                    if(scopeKey!==lastScopeKey){lastScopeKey=scopeKey;page=0;const search=overlay.querySelector('#irSearch');if(search)search.value='';}
+                    const n=pending().length;const scope=dept+(office?' · '+office:' · All offices');
+                    btn.textContent='Review recognition · '+n;btn.style.display=n?'block':'none';
+                    btn.dataset.department=dept;btn.dataset.office=office;
+                    overlay.querySelector('#irScope').textContent=scope+' · '+n+' pending';
+                    if(overlay.style.display==='flex')render();
+                }
                 function render(){
                     const q=(overlay.querySelector('#irSearch').value||'').trim().toLowerCase();
                     const all=pending().filter(i=>!q||String(i.name||'').toLowerCase().includes(q)||String(i.brand||'').toLowerCase().includes(q));
@@ -11570,12 +11605,24 @@ body::after {
                     const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:flex-end;gap:8px;padding-top:14px';nav.innerHTML=`<button type="button" data-ir-prev ${page===0?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Previous</button><button type="button" data-ir-next ${page>=pages-1?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Next</button>`;host.appendChild(nav);
                     nav.querySelector('[data-ir-prev]').addEventListener('click',()=>{page--;render();});nav.querySelector('[data-ir-next]').addEventListener('click',()=>{page++;render();});
                 }
-                function saveRow(row,unknown){if(!row)return;const item=state.data.items[Number(row.dataset.irIndex)];if(!item||normScope(item.department)!==normScope(state.activeDept)||(state.activeOffice&&normScope(item.office)!==normScope(state.activeOffice))){showToast('The selected department or office changed. Please reopen the current review list.','error');update();return;}const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();item.brand=brand;item.model=model;item.productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');item.recognitionStatus=unknown?'reviewed_unknown':(brand&&(model||item.productType)?'confirmed':'needs_review');if(!unknown&&item.recognitionStatus==='needs_review'){showToast('Add a brand and model/product type, or mark it Unknown.','error');return;}saveState();refreshAll();showToast(unknown?'Item marked as unknown.':'Recognition details saved.');update();}
+                function saveRow(row,unknown){if(!row)return;const item=state.data.items[Number(row.dataset.irIndex)];if(!item||normScope(item.department||item.dept)!==normScope(selectedDepartment())||(selectedOffice()&&normScope(item.office)!==normScope(selectedOffice()))){showToast('The selected department or office changed. Please reopen the current review list.','error');update();return;}const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();item.brand=brand;item.model=model;item.productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');item.recognitionStatus=unknown?'reviewed_unknown':(brand&&(model||item.productType)?'confirmed':'needs_review');if(!unknown&&item.recognitionStatus==='needs_review'){showToast('Add a brand and model/product type, or mark it Unknown.','error');return;}saveState();refreshAll();showToast(unknown?'Item marked as unknown.':'Recognition details saved.');update();}
                 function close(){overlay.style.display='none';btn.focus();}
                 btn.addEventListener('click',()=>{overlay.style.display='flex';page=0;render();overlay.querySelector('#irSearch').focus();});
                 overlay.querySelectorAll('[data-ir-close]').forEach(b=>b.addEventListener('click',close));overlay.addEventListener('click',e=>{if(e.target===overlay)close();});overlay.querySelector('#irSearch').addEventListener('input',()=>{page=0;render();});
                 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.style.display==='flex')close();});
                 document.body.appendChild(btn);update();
+                // Keep the badge and open queue synchronized with both department tabs
+                // and office chips, including clicks that update the DOM asynchronously.
+                document.addEventListener('click',function(e){
+                    if(e.target.closest('.tab-btn,[data-dept],#officeList .office-btn')){
+                        requestAnimationFrame(()=>requestAnimationFrame(update));
+                    }
+                },true);
+                const scopeObserver=new MutationObserver(()=>update());
+                const deptTabs=document.getElementById('deptTabsWrap')||document.getElementById('tabNav');
+                const officeList=document.getElementById('officeList');
+                if(deptTabs)scopeObserver.observe(deptTabs,{subtree:true,attributes:true,attributeFilter:['class','data-dept']});
+                if(officeList)scopeObserver.observe(officeList,{subtree:true,attributes:true,attributeFilter:['class']});
                 const prior=window.refreshInventoryRecognitionReview;window.refreshInventoryRecognitionReview=function(){if(prior)prior();update();};
             }
             document.addEventListener('DOMContentLoaded', async () => {
@@ -12642,7 +12689,7 @@ body::after {
                     const np = isOriginalType ? (bulkCustom ? item.bodyNo : extractBodyNoNumber(item.bodyNo || '', cls)) : '';
                     const yr = isOriginalType ? extractBodyNoYear(item.bodyNo || '', cls) : '';
                     const isExempt = isOriginalType && !!item.bodyNoExempt;
-                    bnBulk.innerHTML = '<label class="checkbox-item" style="margin-bottom:8px;font-size:.8rem;font-weight:600"><input type="checkbox" id="editBulkNoBodyNo"' + (isExempt ? ' checked' : '') + '> <span>Large bulk quantity &mdash; no Body No. / Serial No. can be assigned</span></label><div id="editBulkBodyNoInputWrap" style="display:' + (isExempt ? 'none' : 'block') + '"><label style="font-weight:600;font-size:.8rem">Body No.</label><div class="input-group triplet' + (bulkCustom ? ' override' : '') + '" style="margin-top:4px"><div class="input-prefix">' + escHtml(pfx) + '</div><input type="text" id="editBulkBodyNoNum" value="' + escAttr(np) + '" placeholder="e.g. 001" style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600"><div class="input-suffix" style="padding:0;display:flex;align-items:center">/<input type="text" id="editBulkBodyNoYear" class="ebn-year" value="' + escAttr(yr) + '" placeholder="YY" maxlength="4" title="Year (edit for a previous year)" style="width:38px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600;border:none;background:transparent;padding:0"></div>' + BN_OVERRIDE_BTN + '</div></div><p id="editBulkNoBodyNoHint" style="font-size:.72rem;color:var(--text-dim);margin-top:6px;display:' + (isExempt ? 'block' : 'none') + '">This item will be recorded as bulk quantity only, with no individual Body No.</p>';
+                    bnBulk.innerHTML = '<label class="checkbox-item" style="margin-bottom:8px;font-size:.8rem;font-weight:600"><input type="checkbox" id="editBulkNoBodyNo"' + (isExempt ? ' checked' : '') + '> <span>Large bulk quantity &mdash; no Body No. / Serial No. can be assigned</span></label><div id="editBulkBodyNoInputWrap" style="display:' + (isExempt ? 'none' : 'block') + '"><label style="font-weight:600;font-size:.8rem">Body No.</label><div class="input-group triplet' + (bulkCustom ? ' override' : '') + '" style="margin-top:4px"><input type="text" class="ebn-prefix-edit" id="editBulkBodyNoPrefix" value="' + escAttr(pfx) + '" aria-label="Editable Body Number prefix" title="Edit department prefix, e.g. GHQ/DIT/GEN/" style="width:126px;min-width:108px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:.72rem;font-weight:700;padding:4px 5px;border:1px solid var(--border-color);border-radius:6px;background:#fff"><input type="text" id="editBulkBodyNoNum" value="' + escAttr(np) + '" placeholder="e.g. 001" style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600"><div class="input-suffix" style="padding:0;display:flex;align-items:center">/<input type="text" id="editBulkBodyNoYear" class="ebn-year" value="' + escAttr(yr) + '" placeholder="YY" maxlength="4" title="Year (edit for a previous year)" style="width:38px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600;border:none;background:transparent;padding:0"></div>' + BN_OVERRIDE_BTN + '</div></div><p id="editBulkNoBodyNoHint" style="font-size:.72rem;color:var(--text-dim);margin-top:6px;display:' + (isExempt ? 'block' : 'none') + '">This item will be recorded as bulk quantity only, with no individual Body No.</p>';
                     const bulkNoBodyChk = document.getElementById('editBulkNoBodyNo');
                     const bulkBodyWrap = document.getElementById('editBulkBodyNoInputWrap');
                     const bulkNoBodyHint = document.getElementById('editBulkNoBodyNoHint');
@@ -12657,7 +12704,7 @@ body::after {
                     bnList.style.display = 'block';
                     bnBulk.style.display = 'none';
                     bnHint.style.display = 'block';
-                    bnHint.textContent = 'Serial numbers are editable. To change the full Body No. or its department/location prefix, select Edit full beside the Body No. field and enter the complete identifier.';
+                    bnHint.textContent = 'Serial numbers, the GHQ/DIT/GEN or GHQ/DIT/TECH prefix, number, year and physical location are editable independently. Select Edit full to enter the complete identifier.';
                     const serials = item.serials || [];
                     if (serials.length === 0) {
                         bnHint.textContent = 'No serials found.';
@@ -12695,7 +12742,7 @@ body::after {
                             imgHtml += '<input type="file" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.svg,.ico,.avif,.tif,.tiff,.heic,.heif" class="edit-serial-img-input" data-serial-index="' + i + '" style="display:none">';
                             imgHtml += '</div>';
 
-                            row.innerHTML = imgHtml + '<input type="text" class="edit-serial-no" data-serial-index="' + i + '" value="' + escAttr(s.no) + '" style="max-width:130px;font-family:\'JetBrains Mono\',monospace;font-size:.78rem;font-weight:600;padding:4px 6px" placeholder="Serial #">' + badge + togBtn + '<div class="input-group triplet' + (sCustom ? ' override' : '') + '" style="flex:1;max-width:200px"><div class="input-prefix ebn-prefix">' + escHtml(pfx) + '</div><input type="text" class="edit-serial-bodyno" data-serial-index="' + i + '" value="' + escAttr(np) + '" placeholder="Num" style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600"><div class="input-suffix ebn-suffix" style="padding:0;display:flex;align-items:center">/<input type="text" class="edit-serial-year ebn-year" data-serial-index="' + i + '" value="' + escAttr(syr) + '" placeholder="YY" maxlength="4" title="Year (edit for a previous year)" style="width:34px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600;border:none;background:transparent;padding:0"></div>' + BN_OVERRIDE_BTN + '</div><input type="text" class="edit-serial-location" data-serial-index="' + i + '" value="' + escAttr(s.location || '') + '" placeholder="Location" data-capitalize style="flex:1;min-width:80px;max-width:140px;font-size:.75rem;padding:4px 6px;color:var(--text-muted)" title="Location in store (shelf, rack, cabinet, etc.)">';
+                            row.innerHTML = imgHtml + '<input type="text" class="edit-serial-no" data-serial-index="' + i + '" value="' + escAttr(s.no) + '" style="max-width:130px;font-family:\'JetBrains Mono\',monospace;font-size:.78rem;font-weight:600;padding:4px 6px" placeholder="Serial #">' + badge + togBtn + '<div class="input-group triplet' + (sCustom ? ' override' : '') + '" style="flex:1;max-width:200px"><input type="text" class="ebn-prefix-edit edit-serial-bodyno-prefix" data-serial-index="' + i + '" value="' + escAttr(pfx) + '" aria-label="Editable Body Number prefix" title="Edit department prefix, e.g. GHQ/DIT/GEN/" style="width:126px;min-width:108px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-size:.72rem;font-weight:700;padding:4px 5px;border:1px solid var(--border-color);border-radius:6px;background:#fff"><input type="text" class="edit-serial-bodyno" data-serial-index="' + i + '" value="' + escAttr(np) + '" placeholder="Num" style="text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600"><div class="input-suffix ebn-suffix" style="padding:0;display:flex;align-items:center">/<input type="text" class="edit-serial-year ebn-year" data-serial-index="' + i + '" value="' + escAttr(syr) + '" placeholder="YY" maxlength="4" title="Year (edit for a previous year)" style="width:34px;text-align:center;font-family:\'JetBrains Mono\',monospace;font-weight:600;border:none;background:transparent;padding:0"></div>' + BN_OVERRIDE_BTN + '</div><input type="text" class="edit-serial-location" data-serial-index="' + i + '" value="' + escAttr(s.location || '') + '" placeholder="Location" data-capitalize style="flex:1;min-width:80px;max-width:140px;font-size:.75rem;padding:4px 6px;color:var(--text-muted)" title="Location in store (shelf, rack, cabinet, etc.)">';
                             bnList.appendChild(row);
                         });
 
@@ -12983,7 +13030,7 @@ body::after {
                         } else {
                             const bni = document.getElementById('editBulkBodyNoNum');
                             const byi = document.getElementById('editBulkBodyNoYear');
-                            item.bodyNo = bni ? resolveBodyNo(bni, byi, item.itemClass) : '';
+                            item.bodyNo = bni ? resolveBodyNo(bni, byi, item.itemClass, document.getElementById('editBulkBodyNoPrefix')) : '';
                         }
                         addHistoryEntry(item, { date: item.dateReceived, type: 'adjust', rcvdFrom: item.receivedFrom || '', rcvdBy: currentUser, qty: q.total, note: 'Converted from Serialized to Bulk tracking (' + q.total + ' unit(s) merged)' });
                         finishEditItemSave(item);
@@ -13017,7 +13064,7 @@ body::after {
                     } else {
                         const bni = document.getElementById('editBulkBodyNoNum');
                         const byi = document.getElementById('editBulkBodyNoYear');
-                        if (bni) item.bodyNo = resolveBodyNo(bni, byi, item.itemClass);
+                        if (bni) item.bodyNo = resolveBodyNo(bni, byi, item.itemClass, document.getElementById('editBulkBodyNoPrefix'));
                     }
                 } else {
                     const sni = document.querySelectorAll('.edit-serial-no');
@@ -13045,7 +13092,7 @@ body::after {
                         const idx = parseInt(input.dataset.serialIndex);
                         if (item.serials[idx] !== undefined) {
                             const yInput = document.getElementById('editBodyNoList').querySelector('.edit-serial-year[data-serial-index="' + idx + '"]');
-                            item.serials[idx].bodyNo = resolveBodyNo(input, yInput, item.itemClass);
+                            item.serials[idx].bodyNo = resolveBodyNo(input, yInput, item.itemClass, document.querySelector('.edit-serial-bodyno-prefix[data-serial-index=\"' + idx + '\"]'));
                         }
                     });
                     document.querySelectorAll('.edit-serial-location').forEach(input => {
@@ -13623,7 +13670,11 @@ body::after {
             };
 
             document.getElementById('exportDeptDlBtn').addEventListener('click', function () {
-                try { const dept = document.getElementById('exportDeptSelect2').value; const allDepts = dept === 'all' ? state.departments : [dept]; const deptItemsMap = {}; allDepts.forEach(dName => { const items = state.data.items.filter(i => i.department === dName); if (items.length > 0) deptItemsMap[dName] = items; }); if (Object.keys(deptItemsMap).length === 0) { showToast('No items found.', 'error'); return; } const htmlContent = generateExportDeptDocHtml(deptItemsMap); const fileContent = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export by Department</title><style>body { font-family: Arial, sans-serif; font-size: 9pt; margin: 24px; } h2 { text-align: center; text-transform: uppercase; font-size: 12pt; margin: 8pt 0 1pt; } h3 { text-align: center; font-size: 9pt; margin: 0 0 4pt; letter-spacing: 1px; } table { border-collapse: collapse; width: 100%; margin: 5pt 0 10pt; table-layout: fixed; border: 2px solid #000; } th, td { border: 1px solid #000; padding: 4pt 6pt; text-align: left; font-size: 9pt; line-height: 1.2; background: #fff; color: #111827; } th { font-weight: bold; text-align: center; background: #fff; color: #111827; } thead tr:nth-child(2) th { border-top: 2px solid #000; font-weight: normal; }</style></head><body>" + htmlContent + "</body></html>"; const blob = new Blob([fileContent], { type: 'application/msword' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; const fileName = dept === 'all' ? 'ALL_DEPARTMENTS' : dept.replace(/\s+/g, '_'); a.download = 'DEPT_INVENTORY_' + fileName + '_' + new Date().toISOString().split('T')[0] + '.doc'; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000); showToast('Department export downloaded.'); closeModal('exportDeptModal'); } catch (err) { console.error('Dept export error:', err); showToast('Export failed: ' + err.message, 'error'); }
+                try { const dept = document.getElementById('exportDeptSelect2').value; const allDepts = dept === 'all' ? state.departments : [dept]; const deptItemsMap = {}; allDepts.forEach(dName => { const items = state.data.items.filter(i => i.department === dName); if (items.length > 0) deptItemsMap[dName] = items; }); if (Object.keys(deptItemsMap).length === 0) { showToast('No items found.', 'error'); return; } const htmlContent = generateExportDeptDocHtml(deptItemsMap); const fileContent = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export by Department</title><style>body { font-family: Arial, sans-serif; font-size: 9pt; margin: 24px; } h2 { text-align: center; text-transform: uppercase; font-size: 12pt; margin: 8pt 0 1pt; } h3 { text-align: center; font-size: 9pt; margin: 0 0 4pt; letter-spacing: 1px; } table { border-collapse: collapse; width: 100%; margin: 5pt 0 10pt; table-layout: fixed; border: 2px solid #000; } th, td { border: 1px solid #000; padding: 4pt 6pt; text-align: left; font-size: 9pt; line-height: 1.2; background: #fff; color: #111827; } th { font-weight: bold; text-align: center; background: #fff; color: #111827; } thead tr:nth-child(2) th { border-top: 2px solid #000; font-weight: normal; }
+        .edit-bodyno-row .ebn-prefix-edit { flex:0 0 126px !important; max-width:126px !important; min-width:108px !important; color:var(--primary-dark); background:rgba(255,255,255,.95); }
+        .edit-bodyno-row .input-group.triplet { flex-wrap:nowrap; min-width:280px; }
+        .edit-bodyno-row .input-group.triplet.override .ebn-prefix-edit { display:none; }
+</style></head><body>" + htmlContent + "</body></html>"; const blob = new Blob([fileContent], { type: 'application/msword' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; const fileName = dept === 'all' ? 'ALL_DEPARTMENTS' : dept.replace(/\s+/g, '_'); a.download = 'DEPT_INVENTORY_' + fileName + '_' + new Date().toISOString().split('T')[0] + '.doc'; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 2000); showToast('Department export downloaded.'); closeModal('exportDeptModal'); } catch (err) { console.error('Dept export error:', err); showToast('Export failed: ' + err.message, 'error'); }
             });
 
             let _pendingImportItems = [];
