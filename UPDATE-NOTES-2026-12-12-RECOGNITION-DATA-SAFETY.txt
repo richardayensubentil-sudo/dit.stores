@@ -18,3 +18,9 @@ Important limitations:
 - No live Neon database was accessed or modified during this repair.
 - This is not a substitute for a verified backup. Take a Neon backup/export before deploying any production update.
 - The storage API still uses whole-value JSON records for ordinary inventory saves. This hotfix narrows the recognition path only; full transactional/concurrency-safe inventory storage requires a separate API/schema migration.
+
+Follow-up correction (12 December 2026):
+- Removed the unintended requirement that a brand must also have a model/capacity or product type before it can be saved as confirmed.
+- Any non-empty user-entered brand/manufacturer text (including a brand not in the built-in catalogue, such as Sharp) is accepted and saved as confirmed.
+- Model/capacity and product type are optional enrichment fields. The recognition migration no longer re-queues a valid manually entered brand solely because those optional fields are blank.
+- The review queue now removes an item after its brand is successfully saved, rather than continuing to display the same instruction.

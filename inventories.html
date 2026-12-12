@@ -11577,7 +11577,7 @@ body::after {
                     const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();
                     const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();
                     const productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');
-                    const recognitionStatus=unknown?'reviewed_unknown':(brand&&(model||productType)?'confirmed':'needs_review');
+                    const recognitionStatus=unknown?'reviewed_unknown':(brand?'confirmed':'needs_review');
                     if(!unknown&&!brand){showToast('Enter any brand/manufacturer name, or mark the item Unknown.','error');return;}
                     const saveButton=row.querySelector('[data-ir-save]');
                     const unknownButton=row.querySelector('[data-ir-unknown]');
@@ -11588,7 +11588,7 @@ body::after {
                         state=latest;
                         activitySnapshot=JSON.parse(JSON.stringify(state.data.items||[]));
                         refreshAll();
-                        showToast(unknown?'Item marked as unknown.':(recognitionStatus==='confirmed'?'Recognition details saved.':'Brand saved; model/product type can be completed later.'));
+                        showToast(unknown?'Item marked as unknown.':(model||productType?'Brand and product details saved.':'Brand saved. Model/capacity is optional and can be added later.'));
                         update();
                     }catch(err){
                         console.error('[inventory] Safe recognition update failed:',err);
@@ -12343,7 +12343,8 @@ body::after {
                 const brand=detectInventoryBrand(name,item&&item.brand);
                 const model=detectInventoryModel(name,item&&item.model);
                 const productType=detectInventoryProductType(name);
-                const confident=!!brand && (!!model || !!productType);
+                // A manually supplied manufacturer is valid on its own. Model/capacity and product type are optional enrichment, not save requirements.
+                const confident=!!brand;
                 return {brand,model,productType,confident,status:confident?'confirmed':'needs_review'};
             }
             function getInventoryTypeKey(item){
@@ -12365,7 +12366,7 @@ body::after {
                         if(r.model && item.model!==r.model){item.model=r.model;changed=true;}
                         if(r.productType && item.productType!==r.productType){item.productType=r.productType;changed=true;}
                         if(!r.confident){if(item.recognitionStatus!=='needs_review'&&item.recognitionStatus!=='reviewed_unknown'){item.recognitionStatus='needs_review';changed=true;}}
-                        else if(item.recognitionStatus!=='confirmed' && item.brand && (item.model || item.productType)){item.recognitionStatus='confirmed';changed=true;}
+                        else if(item.recognitionStatus!=='confirmed' && item.brand){item.recognitionStatus='confirmed';changed=true;}
                     }
                     if(cursor<items.length){
                         if('requestIdleCallback' in window) requestIdleCallback(runChunk,{timeout:700});
