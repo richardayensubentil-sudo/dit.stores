@@ -19,3 +19,6 @@ Validation:
 - All inline JavaScript blocks in inventories.html and clothing.html passed Node syntax checks.
 - Existing 18-entry personnel directory and project files preserved.
 - Live Neon/Vercel integration and browser end-to-end tests have not been run.
+
+
+Inventory office strip adjustment (2026-12-12): Previous/next arrows now scroll by exactly one office button width plus the strip gap, rather than 75% of the whole visible strip. This keeps navigation sequential and avoids skipping several offices per click.

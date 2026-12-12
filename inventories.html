@@ -11584,7 +11584,7 @@ body::after {
                     if(saveButton)saveButton.disabled=true;if(unknownButton)unknownButton.disabled=true;
                     try{
                         if(!memoryStore||typeof memoryStore.patchInventoryRecognition!=='function')throw new Error('Safe recognition storage is unavailable.');
-                        const latest=await memoryStore.patchInventoryRecognition(STORAGE_KEY,[{id:item.id||item.itemId,brand,model,productType,recognitionStatus}]);
+                        const latest=await memoryStore.patchInventoryRecognition(STORAGE_KEY,[{id:item.id||item.itemId,match:item,brand,model,productType,recognitionStatus}]);
                         state=latest;
                         activitySnapshot=JSON.parse(JSON.stringify(state.data.items||[]));
                         refreshAll();
@@ -11592,7 +11592,7 @@ body::after {
                         update();
                     }catch(err){
                         console.error('[inventory] Safe recognition update failed:',err);
-                        showToast('Recognition was NOT saved. Your inventory was not replaced. Please retry.','error');
+                        showToast('Recognition was NOT saved: '+String(err&&err.message||'Unknown storage error')+' Your inventory was not replaced.','error');
                     }finally{if(saveButton)saveButton.disabled=false;if(unknownButton)unknownButton.disabled=false;}
                 }
                 function close(){overlay.style.display='none';btn.focus();}
@@ -12440,7 +12440,7 @@ body::after {
                     });
             }
 
-            function scrollOfficeStrip(d){const c=document.getElementById('officeList');if(c)c.scrollBy({left:d*Math.max(220,c.clientWidth*.75),behavior:'smooth'});}
+            function scrollOfficeStrip(d){const c=document.getElementById('officeList');if(!c)return;const first=c.querySelector('.office-btn');if(!first)return;const styles=window.getComputedStyle(c);const gap=parseFloat(styles.columnGap||styles.gap)||8;const step=first.getBoundingClientRect().width+gap;c.scrollBy({left:(d<0?-1:1)*step,behavior:'smooth'});}
             function renderSidebarOffices() { const c = document.getElementById('officeList'); c.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).sort((a, b) => { if (a.isDefault && !b.isDefault) return -1; if (!a.isDefault && b.isDefault) return 1; return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }); }).forEach(off => { const btn = document.createElement('button'); btn.className = 'office-btn' + (state.activeOffice === off.name ? ' active' : '') + (off.isDefault && state.activeOffice !== off.name ? ' default-store' : ''); const deptPw = getDeptAccessPassword(off.dept); const pwBadge = (off.isDefault || !deptPw) ? '' : '<span class="office-lock-badge" title="Password protected"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>'; btn.innerHTML = '<span>' + escHtml(off.name) + '</span>' + pwBadge + '<button class="office-menu-btn" onclick="event.stopPropagation();showOfficeMenu(event,\'' + escAttr(off.name) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>'; btn.onclick = (e) => { if (e.target.closest('.office-menu-btn')) return; selectOffice(off.name); }; c.appendChild(btn); }); }
 
             function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; currentInventoryPage = 1; setTimeout(function(){ renderSidebarOffices(); renderMainTable(); updateDashboard(); if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview(); }, 0); }

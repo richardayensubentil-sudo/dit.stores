@@ -117,26 +117,46 @@
       if (!Array.isArray(patches) || !patches.length) return Promise.reject(new Error('No recognition changes were supplied.'));
       return queueWrite(key, async () => {
         const response = await request('GET', API_ROOT + '/' + encodeURIComponent(key));
-        const payload = await response.json();
+        let payload;
+        try { payload = await response.json(); } catch (_) { throw new Error('The storage API returned an unreadable response.'); }
         const raw = payload && payload.value;
-        if (typeof raw !== 'string' || !raw.trim()) throw new Error('The saved inventory record is unavailable. No changes were made.');
+        if (typeof raw !== 'string' || !raw.trim()) throw new Error('The latest inventory record is missing from Neon. Refresh the inventory from the server before retrying.');
         let latest;
-        try { latest = JSON.parse(raw); } catch (_) { throw new Error('The saved inventory record is invalid. No changes were made.'); }
-        if (!latest || !latest.data || !Array.isArray(latest.data.items)) throw new Error('The saved inventory structure is not valid. No changes were made.');
-        const byId = new Map(latest.data.items.map((item, index) => [String(item && (item.id || item.itemId) || ''), index]).filter(entry => entry[0]));
+        try { latest = JSON.parse(raw); } catch (_) { throw new Error('The latest Neon inventory record is not valid JSON. No changes were made.'); }
+        if (!latest || !latest.data || !Array.isArray(latest.data.items)) throw new Error('The latest Neon record does not contain a valid inventory item list. No changes were made.');
+
+        const norm = value => String(value == null ? '' : value).trim().toLocaleLowerCase();
+        const makeSignature = item => [item && item.name, item && item.department, item && item.office,
+          item && (item.serialNumber || item.serialNo || item.serial),
+          item && (item.bodyNumber || item.bodyNo), item && item.category]
+          .map(norm).join('|');
         let applied = 0;
         for (const patch of patches) {
-          const id = String(patch && patch.id || '');
-          if (!id || !byId.has(id)) continue;
-          const item = latest.data.items[byId.get(id)];
-          if (!item || typeof item !== 'object') continue;
+          const id = String(patch && patch.id || '').trim();
+          let matches = [];
+          if (id) matches = latest.data.items.map((item, index) => ({ item, index }))
+            .filter(entry => String(entry.item && (entry.item.id || entry.item.itemId) || '').trim() === id);
+          // Older inventory records may not have a stable id. In that case, use a
+          // conservative natural-key match and only update when exactly one row matches.
+          if (matches.length !== 1 && patch && patch.match) {
+            const signature = makeSignature(patch.match);
+            if (signature.replace(/\|/g, '')) matches = latest.data.items.map((item, index) => ({ item, index }))
+              .filter(entry => makeSignature(entry.item) === signature);
+          }
+          if (matches.length !== 1) {
+            throw new Error(matches.length > 1
+              ? 'More than one inventory row matches this item. No changes were made; refresh the page and retry.'
+              : 'The selected item could not be matched to the latest Neon record. Refresh the page and retry.');
+          }
+          const item = latest.data.items[matches[0].index];
+          if (!item || typeof item !== 'object') throw new Error('The matched inventory row is invalid. No changes were made.');
           if (Object.prototype.hasOwnProperty.call(patch, 'brand')) item.brand = String(patch.brand || '');
           if (Object.prototype.hasOwnProperty.call(patch, 'model')) item.model = String(patch.model || '');
           if (Object.prototype.hasOwnProperty.call(patch, 'productType')) item.productType = String(patch.productType || '');
           if (Object.prototype.hasOwnProperty.call(patch, 'recognitionStatus')) item.recognitionStatus = String(patch.recognitionStatus || 'needs_review');
           applied++;
         }
-        if (!applied) throw new Error('The selected inventory item could not be matched. No changes were made.');
+        if (!applied) throw new Error('No recognition changes could be matched. No changes were made.');
         const serialized = JSON.stringify(latest);
         await request('PUT', API_ROOT + '/' + encodeURIComponent(key), JSON.stringify({ value: serialized }));
         values[key] = serialized;
