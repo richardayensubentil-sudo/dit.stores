@@ -1,0 +1,21 @@
+DIT STORES UPDATE - 12 DECEMBER 2026
+
+1. Clothing Personnel Submissions review
+- Refined the floating Personnel submissions trigger with a professional gradient, rounded shape, subtle motion, and hover feedback.
+- Restyled the review overlay with a blurred backdrop, rounded panel, shadow, and entrance animation.
+- Replaced the plain Close text control with an accessible animated close icon.
+- Added close-on-backdrop-click and Escape-key support.
+- Honors reduced-motion preference for the trigger animation.
+
+2. Inventory Brand & Model Recognition Review
+- Review queue now scopes pending items to the currently selected department.
+- When a specific office is selected, the queue further filters to that office.
+- When no office is selected, it shows pending items across all offices in the active department only.
+- The review button count and queue list use the same scope.
+- The review dialog displays the active department and office scope.
+- Queue refreshes when the administrator changes department or office.
+
+Validation:
+- All inline JavaScript blocks in inventories.html and clothing.html passed Node syntax checks.
+- Existing 18-entry personnel directory and project files preserved.
+- Live Neon/Vercel integration and browser end-to-end tests have not been run.

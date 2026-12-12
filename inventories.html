@@ -112,7 +112,10 @@
         #globalTooltip {
             display: none;
             position: fixed;
-            z-index: 9999;
+            z-index: 99999;
+            opacity: 0;
+            transform: translateY(4px) scale(.96);
+            transition: opacity .12s ease, transform .12s ease;
             background-color: #1e293b;
             color: #fff;
             padding: 4px 8px;
@@ -2835,8 +2838,9 @@
             align-items: center;
             justify-content: center;
             flex: 0 0 auto;
-            width: 28px;
-            padding: 0;
+            width: auto;
+            min-width: 58px;
+            padding: 3px 7px;
             background: #f8fafc;
             border: 1px solid var(--border-color);
             border-left: none;
@@ -6542,6 +6546,7 @@ body::after {
   <script src="access-control.js"></script>
 </head>
 <body>
+    <div id="globalTooltip" role="tooltip" aria-hidden="true"></div>
   <div id="printArea" style="display:none"></div>
   <script>try { if (!JSON.parse(sessionStorage.getItem('loggedInUser') || 'null')) window.location.replace('index.html'); } catch (e) { sessionStorage.clear(); window.location.replace('index.html'); }</script>
   <div class="lightbox" id="lightbox">
@@ -11139,8 +11144,8 @@ body::after {
 
             const gTooltip = document.getElementById('globalTooltip');
             let gTooltipHideTimer = null;
-            function showGlobalTooltip(el, text) { clearTimeout(gTooltipHideTimer); gTooltip.textContent = text; gTooltip.style.display = 'block'; const rect = el.getBoundingClientRect(); let left = rect.left + rect.width / 2; let top = rect.top - 6; gTooltip.style.left = '0px'; gTooltip.style.top = '0px'; const ttW = gTooltip.offsetWidth; const ttH = gTooltip.offsetHeight; left -= ttW / 2; top -= ttH; if (left < 4) left = 4; if (left + ttW > window.innerWidth - 4) left = window.innerWidth - ttW - 4; if (top < 4) top = rect.bottom + 6; gTooltip.style.left = left + 'px'; gTooltip.style.top = top + 'px'; }
-            function hideGlobalTooltip() { gTooltipHideTimer = setTimeout(() => { gTooltip.style.display = 'none'; }, 60); }
+            function showGlobalTooltip(el, text) { if (!gTooltip || !el) return; clearTimeout(gTooltipHideTimer); gTooltip.textContent = text; gTooltip.style.display = 'block'; gTooltip.style.opacity = '1'; gTooltip.style.transform = 'translateY(0) scale(1)'; gTooltip.setAttribute('aria-hidden','false'); const rect = el.getBoundingClientRect(); let left = rect.left + rect.width / 2; let top = rect.top - 6; gTooltip.style.left = '0px'; gTooltip.style.top = '0px'; const ttW = gTooltip.offsetWidth; const ttH = gTooltip.offsetHeight; left -= ttW / 2; top -= ttH; if (left < 4) left = 4; if (left + ttW > window.innerWidth - 4) left = window.innerWidth - ttW - 4; if (top < 4) top = rect.bottom + 6; gTooltip.style.left = left + 'px'; gTooltip.style.top = top + 'px'; }
+            function hideGlobalTooltip() { if (!gTooltip) return; gTooltipHideTimer = setTimeout(() => { gTooltip.style.opacity = '0'; gTooltip.style.transform = 'translateY(4px) scale(.96)'; gTooltip.setAttribute('aria-hidden','true'); setTimeout(() => { if (gTooltip.getAttribute('aria-hidden') === 'true') gTooltip.style.display = 'none'; }, 130); }, 60); }
             document.addEventListener('mouseover', function (e) { const btn = e.target.closest('.action-btn[data-tooltip]'); if (btn) showGlobalTooltip(btn, btn.getAttribute('data-tooltip')); });
             document.addEventListener('mouseout', function (e) { const btn = e.target.closest('.action-btn[data-tooltip]'); if (btn) hideGlobalTooltip(); });
 
@@ -11207,7 +11212,7 @@ body::after {
             // ----- Body No. override support -----
             // A Body No. that doesn't follow GHQ/DIT/<TECH|GEN>/<n>/<yy> is "custom" and is stored verbatim.
             function isCustomBodyNo(full) { const t = String(full || '').trim(); return !!t && !parseFullBodyNo(t); }
-            const BN_OVERRIDE_BTN = '<button type="button" class="bn-override-btn" title="Edit the complete Body No., including the department/location prefix" aria-label="Edit full Body Number" style="font-size:.62rem;font-weight:700;white-space:nowrap;padding:3px 6px">Edit full</button>';
+            const BN_OVERRIDE_BTN = '<button type="button" class="bn-override-btn" title="Edit the complete Body No., including GHQ/DIT/GEN or TECH prefix" aria-label="Edit full Body Number" style="font-size:.66rem;font-weight:800;white-space:nowrap;padding:4px 8px;width:auto;min-width:60px">Edit full</button>';
             // Reads a body-no input group: override mode returns the typed text as-is, otherwise prefix/year are applied.
             function resolveBodyNo(numInput, yearInput, itemClass) {
                 if (!numInput) return '';
@@ -11534,14 +11539,15 @@ body::after {
 
             function initInventoryRecognitionReview(){
                 if(!isAdminMode)return;
-                const pending=()=>state.data.items.filter(i=>i&&i.recognitionStatus==='needs_review');
+                const normScope=v=>String(v||'').trim().toLocaleLowerCase();
+                const pending=()=>state.data.items.filter(i=>i&&i.recognitionStatus==='needs_review'&&normScope(i.department)===normScope(state.activeDept)&&(!state.activeOffice||normScope(i.office)===normScope(state.activeOffice)));
                 const btn=document.createElement('button');btn.type='button';btn.id='inventoryRecognitionReviewBtn';
                 btn.style.cssText='position:fixed;right:18px;bottom:132px;z-index:10980;padding:11px 16px;border:0;border-radius:14px;background:#4930a8;color:#fff;font-weight:700;box-shadow:0 8px 24px #17112f30;cursor:pointer;display:none;font-size:13px';
                 btn.setAttribute('aria-label','Open inventory recognition review queue');
                 const overlay=document.createElement('div');overlay.id='inventoryRecognitionReviewModal';
                 overlay.style.cssText='display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.58);backdrop-filter:blur(4px);padding:24px;overflow:auto;align-items:center;justify-content:center';
                 overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="irTitle" style="width:min(920px,100%);max-height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 24px 80px #0004;overflow:hidden;color:#172033">
-                  <header style="padding:22px 24px 16px;border-bottom:1px solid #e8edf3;display:flex;align-items:flex-start;justify-content:space-between;gap:16px"><div><div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#7565b4;text-transform:uppercase">Inventory data quality</div><h2 id="irTitle" style="margin:5px 0;font-size:21px">Brand & model review</h2><p id="irSummary" style="margin:0;color:#64748b;font-size:13px">Confirm suggested details or mark an item as unknown.</p></div><button type="button" data-ir-close aria-label="Close review" style="border:0;background:#f1f5f9;border-radius:10px;width:38px;height:38px;font-size:22px;cursor:pointer;color:#334155">×</button></header>
+                  <header style="padding:22px 24px 16px;border-bottom:1px solid #e8edf3;display:flex;align-items:flex-start;justify-content:space-between;gap:16px"><div><div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#7565b4;text-transform:uppercase">Inventory data quality</div><h2 id="irTitle" style="margin:5px 0;font-size:21px">Brand & model review</h2><p id="irSummary" style="margin:0;color:#64748b;font-size:13px">Confirm suggested details or mark an item as unknown.</p><div id="irScope" style="margin-top:8px;display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border-radius:999px;background:#f1edff;color:#5743a5;font-size:11px;font-weight:800"></div></div><button type="button" data-ir-close aria-label="Close review" style="border:0;background:#f1f5f9;border-radius:10px;width:38px;height:38px;font-size:22px;cursor:pointer;color:#334155">×</button></header>
                   <div style="padding:14px 24px;background:#f8fafc;border-bottom:1px solid #e8edf3;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input id="irSearch" type="search" placeholder="Search item description…" style="flex:1;min-width:220px;padding:11px 13px;border:1px solid #dbe2ea;border-radius:10px;font:inherit"><span id="irCount" style="font-size:12px;color:#64748b;font-weight:700"></span></div>
                   <div id="irRows" style="padding:8px 24px 18px;overflow:auto;min-height:120px"></div>
                   <footer style="padding:14px 24px;border-top:1px solid #e8edf3;display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:12px;color:#64748b">Changes are saved to the inventory when you confirm each row.</span><button type="button" data-ir-close style="border:1px solid #dbe2ea;background:#fff;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer">Done</button></footer>
@@ -11549,7 +11555,8 @@ body::after {
                 document.body.appendChild(overlay);
                 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                 let page=0;const pageSize=15;
-                function update(){const n=pending().length;btn.textContent='Review recognition · '+n;btn.style.display=n?'block':'none';if(overlay.style.display==='flex')render();}
+                let lastScopeKey='';
+                function update(){const scopeKey=normScope(state.activeDept)+'::'+normScope(state.activeOffice||'__ALL_OFFICES__');if(scopeKey!==lastScopeKey){lastScopeKey=scopeKey;page=0;const search=overlay.querySelector('#irSearch');if(search)search.value='';}const n=pending().length;const scope=state.activeDept+(state.activeOffice?' · '+state.activeOffice:' · All offices');btn.textContent='Review recognition · '+n;btn.style.display=n?'block':'none';btn.dataset.department=state.activeDept||'';btn.dataset.office=state.activeOffice||'';overlay.querySelector('#irScope').textContent=scope+' · '+n+' pending';if(overlay.style.display==='flex')render();}
                 function render(){
                     const q=(overlay.querySelector('#irSearch').value||'').trim().toLowerCase();
                     const all=pending().filter(i=>!q||String(i.name||'').toLowerCase().includes(q)||String(i.brand||'').toLowerCase().includes(q));
@@ -11563,7 +11570,7 @@ body::after {
                     const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:flex-end;gap:8px;padding-top:14px';nav.innerHTML=`<button type="button" data-ir-prev ${page===0?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Previous</button><button type="button" data-ir-next ${page>=pages-1?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Next</button>`;host.appendChild(nav);
                     nav.querySelector('[data-ir-prev]').addEventListener('click',()=>{page--;render();});nav.querySelector('[data-ir-next]').addEventListener('click',()=>{page++;render();});
                 }
-                function saveRow(row,unknown){if(!row)return;const item=state.data.items[Number(row.dataset.irIndex)];if(!item)return;const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();item.brand=brand;item.model=model;item.productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');item.recognitionStatus=unknown?'reviewed_unknown':(brand&&(model||item.productType)?'confirmed':'needs_review');if(!unknown&&item.recognitionStatus==='needs_review'){showToast('Add a brand and model/product type, or mark it Unknown.','error');return;}saveState();refreshAll();showToast(unknown?'Item marked as unknown.':'Recognition details saved.');update();}
+                function saveRow(row,unknown){if(!row)return;const item=state.data.items[Number(row.dataset.irIndex)];if(!item||normScope(item.department)!==normScope(state.activeDept)||(state.activeOffice&&normScope(item.office)!==normScope(state.activeOffice))){showToast('The selected department or office changed. Please reopen the current review list.','error');update();return;}const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();item.brand=brand;item.model=model;item.productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');item.recognitionStatus=unknown?'reviewed_unknown':(brand&&(model||item.productType)?'confirmed':'needs_review');if(!unknown&&item.recognitionStatus==='needs_review'){showToast('Add a brand and model/product type, or mark it Unknown.','error');return;}saveState();refreshAll();showToast(unknown?'Item marked as unknown.':'Recognition details saved.');update();}
                 function close(){overlay.style.display='none';btn.focus();}
                 btn.addEventListener('click',()=>{overlay.style.display='flex';page=0;render();overlay.querySelector('#irSearch').focus();});
                 overlay.querySelectorAll('[data-ir-close]').forEach(b=>b.addEventListener('click',close));overlay.addEventListener('click',e=>{if(e.target===overlay)close();});overlay.querySelector('#irSearch').addEventListener('input',()=>{page=0;render();});
@@ -12414,7 +12421,7 @@ body::after {
             function scrollOfficeStrip(d){const c=document.getElementById('officeList');if(c)c.scrollBy({left:d*Math.max(220,c.clientWidth*.75),behavior:'smooth'});}
             function renderSidebarOffices() { const c = document.getElementById('officeList'); c.innerHTML = ''; state.data.offices.filter(o => o.dept === state.activeDept).sort((a, b) => { if (a.isDefault && !b.isDefault) return -1; if (!a.isDefault && b.isDefault) return 1; return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }); }).forEach(off => { const btn = document.createElement('button'); btn.className = 'office-btn' + (state.activeOffice === off.name ? ' active' : '') + (off.isDefault && state.activeOffice !== off.name ? ' default-store' : ''); const deptPw = getDeptAccessPassword(off.dept); const pwBadge = (off.isDefault || !deptPw) ? '' : '<span class="office-lock-badge" title="Password protected"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>'; btn.innerHTML = '<span>' + escHtml(off.name) + '</span>' + pwBadge + '<button class="office-menu-btn" onclick="event.stopPropagation();showOfficeMenu(event,\'' + escAttr(off.name) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>'; btn.onclick = (e) => { if (e.target.closest('.office-menu-btn')) return; selectOffice(off.name); }; c.appendChild(btn); }); }
 
-            function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; currentInventoryPage = 1; setTimeout(function(){ renderSidebarOffices(); renderMainTable(); updateDashboard(); }, 0); }
+            function selectOffice(officeName) { state.activeOffice = (state.activeOffice === officeName) ? null : officeName; currentInventoryPage = 1; setTimeout(function(){ renderSidebarOffices(); renderMainTable(); updateDashboard(); if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview(); }, 0); }
 
             function renderDeptTabs() {
                 const wrap = document.getElementById('deptTabsWrap');
@@ -12456,6 +12463,7 @@ body::after {
                 _selectedItemIds.clear();
                 updateSelectAllCheckbox();
                 refreshAll();
+                if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview();
             }
 
             function populateDeptSelects() {
