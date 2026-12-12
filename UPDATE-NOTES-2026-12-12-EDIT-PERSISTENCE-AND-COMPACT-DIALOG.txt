@@ -1,0 +1,10 @@
+DIT Stores — 2026-12-12 edit persistence and compact dialog update
+
+- Brand / Manufacturer and Model / Capacity now render side-by-side in the Edit Item dialog.
+- Explicitly typed brand and model values take precedence over automatic recognition suggestions.
+- Edit Item now waits for the Neon storage PUT to complete before closing the dialog or reporting success.
+- If the write fails, the edited record is restored from the pre-edit snapshot in the browser state/cache and the user sees the storage error. The UI no longer silently treats an unconfirmed write as saved.
+- Neon cache wrapper includes a local-only rollback method for failed writes.
+- Vercel storage function maxDuration increased to 30 seconds.
+
+Important validation boundary: this source bundle cannot verify DATABASE_URL, Neon connectivity, deployed Vercel routing, or live database persistence. Test on a backed-up staging copy first. Other legacy inventory actions still call saveState() without awaiting it; a complete transaction-safe migration of every inventory workflow requires a broader pass over all mutation handlers and server-side authorization/concurrency controls. Do not treat this patch as proof that every operation is transactionally safe.

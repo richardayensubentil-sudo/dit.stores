@@ -22,3 +22,11 @@ Validation:
 
 
 Inventory office strip adjustment (2026-12-12): Previous/next arrows now scroll by exactly one office button width plus the strip gap, rather than 75% of the whole visible strip. This keeps navigation sequential and avoids skipping several offices per click.
+
+
+BODY NUMBER PREFIX EDITING HOTFIX (2026-12-12)
+- The GHQ/DIT/GEN or GHQ/DIT/TECH prefix is now an actual editable text input in bulk Body No., existing serialized Body No. rows, and newly added serial rows.
+- Saving combines the editable prefix, number, and year. The existing Edit full mode remains available for entering a complete custom Body Number.
+- Changing item Class still resets the prefix to the matching default; the administrator can then edit the prefix directly.
+- This change affects the Body Number identifier only; it does not change the physical Location field.
+- Validation: inventory inline JavaScript syntax parsed; live Neon save and browser interaction still require deployment testing.

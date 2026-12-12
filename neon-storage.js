@@ -97,6 +97,14 @@
       return queueWrite(key, () => request('PUT', API_ROOT + '/' + encodeURIComponent(key), body))
         .catch(error => { console.error('[neon-storage] Save failed for "' + key + '":', error); throw error; });
     },
+    // Restore the browser cache after a rejected write without issuing another
+    // database write. This prevents an unsaved edit being shown as if it persisted.
+    restoreLocalItem(key, value) {
+      if (value === null || value === undefined) delete values[key];
+      else values[key] = String(value);
+      saveCache();
+      return true;
+    },
     removeItem(key) {
       delete values[key];
       saveCache();
