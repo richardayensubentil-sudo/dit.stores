@@ -111,6 +111,39 @@
       saveCache();
       return value;
     },
+    // Safely update recognition metadata without replacing the inventory snapshot
+    // held by this browser tab. Always merge against the latest server-side record.
+    patchInventoryRecognition(key, patches) {
+      if (!Array.isArray(patches) || !patches.length) return Promise.reject(new Error('No recognition changes were supplied.'));
+      return queueWrite(key, async () => {
+        const response = await request('GET', API_ROOT + '/' + encodeURIComponent(key));
+        const payload = await response.json();
+        const raw = payload && payload.value;
+        if (typeof raw !== 'string' || !raw.trim()) throw new Error('The saved inventory record is unavailable. No changes were made.');
+        let latest;
+        try { latest = JSON.parse(raw); } catch (_) { throw new Error('The saved inventory record is invalid. No changes were made.'); }
+        if (!latest || !latest.data || !Array.isArray(latest.data.items)) throw new Error('The saved inventory structure is not valid. No changes were made.');
+        const byId = new Map(latest.data.items.map((item, index) => [String(item && (item.id || item.itemId) || ''), index]).filter(entry => entry[0]));
+        let applied = 0;
+        for (const patch of patches) {
+          const id = String(patch && patch.id || '');
+          if (!id || !byId.has(id)) continue;
+          const item = latest.data.items[byId.get(id)];
+          if (!item || typeof item !== 'object') continue;
+          if (Object.prototype.hasOwnProperty.call(patch, 'brand')) item.brand = String(patch.brand || '');
+          if (Object.prototype.hasOwnProperty.call(patch, 'model')) item.model = String(patch.model || '');
+          if (Object.prototype.hasOwnProperty.call(patch, 'productType')) item.productType = String(patch.productType || '');
+          if (Object.prototype.hasOwnProperty.call(patch, 'recognitionStatus')) item.recognitionStatus = String(patch.recognitionStatus || 'needs_review');
+          applied++;
+        }
+        if (!applied) throw new Error('The selected inventory item could not be matched. No changes were made.');
+        const serialized = JSON.stringify(latest);
+        await request('PUT', API_ROOT + '/' + encodeURIComponent(key), JSON.stringify({ value: serialized }));
+        values[key] = serialized;
+        saveCache();
+        return latest;
+      });
+    },
     async refresh() { const data = await fetchAll(); loadError = null; return data; },
     async flush() { await Promise.all(Array.from(writeQueues.values())); return true; },
     clearCache() { try { localStorage.removeItem(LS_KEY); } catch (_) {} Object.keys(values).forEach(k => delete values[k]); },

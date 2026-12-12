@@ -1,0 +1,20 @@
+DIT STORES - INVENTORY RECOGNITION DATA-SAFETY HOTFIX
+Date: 12 December 2026
+
+Critical fix:
+- Removed automatic whole-inventory Neon writes from the background brand-recognition migration.
+- Recognition scanning now only classifies the in-memory view; it does not persist the entire inventory on page startup.
+- Saving a brand/model from the review queue now fetches the latest inventory record from Neon and applies only the selected item's recognition fields by stable item ID.
+- The safe update rejects missing, empty, malformed, or structurally invalid inventory records and refuses to save if the selected item cannot be matched.
+- User-entered brand/manufacturer text is accepted as entered; it is not restricted to the built-in recognition catalogue.
+- On a failed recognition save, the UI reports that the recognition was not saved and does not replace the local inventory snapshot.
+
+Validation performed:
+- Node syntax check passed for neon-storage.js and api/storage.js.
+- All 14 inline scripts in inventories.html passed Node syntax parsing.
+- ZIP integrity check performed after packaging.
+
+Important limitations:
+- No live Neon database was accessed or modified during this repair.
+- This is not a substitute for a verified backup. Take a Neon backup/export before deploying any production update.
+- The storage API still uses whole-value JSON records for ordinary inventory saves. This hotfix narrows the recognition path only; full transactional/concurrency-safe inventory storage requires a separate API/schema migration.

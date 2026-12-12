@@ -11570,7 +11570,31 @@ body::after {
                     const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:flex-end;gap:8px;padding-top:14px';nav.innerHTML=`<button type="button" data-ir-prev ${page===0?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Previous</button><button type="button" data-ir-next ${page>=pages-1?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Next</button>`;host.appendChild(nav);
                     nav.querySelector('[data-ir-prev]').addEventListener('click',()=>{page--;render();});nav.querySelector('[data-ir-next]').addEventListener('click',()=>{page++;render();});
                 }
-                function saveRow(row,unknown){if(!row)return;const item=state.data.items[Number(row.dataset.irIndex)];if(!item||normScope(item.department)!==normScope(state.activeDept)||(state.activeOffice&&normScope(item.office)!==normScope(state.activeOffice))){showToast('The selected department or office changed. Please reopen the current review list.','error');update();return;}const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();item.brand=brand;item.model=model;item.productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');item.recognitionStatus=unknown?'reviewed_unknown':(brand&&(model||item.productType)?'confirmed':'needs_review');if(!unknown&&!brand){showToast('Enter a brand/manufacturer, or mark the item Unknown.','error');return;}saveState().then(()=>{refreshAll();showToast(unknown?'Item marked as unknown.':(item.recognitionStatus==='confirmed'?'Recognition details saved.':'Brand saved; model/product type can be completed later.'));}).catch(err=>showToast('Could not save recognition details to the server. Please retry.','error'));update();}
+                async function saveRow(row,unknown){
+                    if(!row)return;
+                    const item=state.data.items[Number(row.dataset.irIndex)];
+                    if(!item||normScope(item.department)!==normScope(state.activeDept)||(state.activeOffice&&normScope(item.office)!==normScope(state.activeOffice))){showToast('The selected department or office changed. Please reopen the current review list.','error');update();return;}
+                    const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();
+                    const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();
+                    const productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');
+                    const recognitionStatus=unknown?'reviewed_unknown':(brand&&(model||productType)?'confirmed':'needs_review');
+                    if(!unknown&&!brand){showToast('Enter any brand/manufacturer name, or mark the item Unknown.','error');return;}
+                    const saveButton=row.querySelector('[data-ir-save]');
+                    const unknownButton=row.querySelector('[data-ir-unknown]');
+                    if(saveButton)saveButton.disabled=true;if(unknownButton)unknownButton.disabled=true;
+                    try{
+                        if(!memoryStore||typeof memoryStore.patchInventoryRecognition!=='function')throw new Error('Safe recognition storage is unavailable.');
+                        const latest=await memoryStore.patchInventoryRecognition(STORAGE_KEY,[{id:item.id||item.itemId,brand,model,productType,recognitionStatus}]);
+                        state=latest;
+                        activitySnapshot=JSON.parse(JSON.stringify(state.data.items||[]));
+                        refreshAll();
+                        showToast(unknown?'Item marked as unknown.':(recognitionStatus==='confirmed'?'Recognition details saved.':'Brand saved; model/product type can be completed later.'));
+                        update();
+                    }catch(err){
+                        console.error('[inventory] Safe recognition update failed:',err);
+                        showToast('Recognition was NOT saved. Your inventory was not replaced. Please retry.','error');
+                    }finally{if(saveButton)saveButton.disabled=false;if(unknownButton)unknownButton.disabled=false;}
+                }
                 function close(){overlay.style.display='none';btn.focus();}
                 btn.addEventListener('click',()=>{overlay.style.display='flex';page=0;render();overlay.querySelector('#irSearch').focus();});
                 overlay.querySelectorAll('[data-ir-close]').forEach(b=>b.addEventListener('click',close));overlay.addEventListener('click',e=>{if(e.target===overlay)close();});overlay.querySelector('#irSearch').addEventListener('input',()=>{page=0;render();});
@@ -12349,11 +12373,8 @@ body::after {
                         return;
                     }
                     if(changed){
-                        // A system migration is not a user edit: update the audit baseline
-                        // before persisting once, preventing one activity-log write per item.
-                        activitySnapshot=JSON.parse(JSON.stringify(items));
-                        try { memoryStore.setItem(STORAGE_KEY,JSON.stringify(state)); }
-                        catch(e){ console.warn('[inventory] Recognition migration save failed:',e); }
+                        // Recognition scanning is read-only. Never persist a whole inventory
+                        // snapshot during startup; that could overwrite newer server records.
                         if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview();
                     }
                 };
