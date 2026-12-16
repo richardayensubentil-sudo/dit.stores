@@ -420,18 +420,19 @@
       .user-info {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 8px;
         background: var(--bg-surface);
         padding: 12px 20px;
         border-radius: 12px;
         border: 1px solid var(--border-color);
-        font-size: 0.85rem;
+        font-size: 14px;
         color: var(--text-muted);
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
       }
       .user-info strong {
         color: var(--accent);
         font-weight: 700;
+        font-size: 14px;
       }
       .logout-btn {
         display: flex;
@@ -454,17 +455,11 @@
         border-color: var(--danger);
         transform: translateY(-1px);
       }
-      .user-avatar {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, var(--accent), var(--accent-light));
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
-        font-weight: 700;
-        font-size: 0.8rem;
+      .login-user-icon {
+        width: 16px;
+        height: 16px;
+        color: #16a34a;
+        flex-shrink: 0;
       }
 
       /* ===================== Navigate dropdown ===================== */
@@ -477,22 +472,21 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 10px 18px;
-        background: var(--text-main);
+        padding: 8px 14px;
+        background: #1e293b;
         color: #fff;
-        border: none;
-        border-radius: 24px;
+        border: 1px solid #1e293b;
+        border-radius: 8px;
         font-family: inherit;
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 0.875rem;
         cursor: pointer;
         white-space: nowrap;
         transition: all 0.2s;
-        box-shadow: 0 2px 6px rgba(26, 32, 44, 0.2);
       }
       .nav-toggle-btn:hover {
-        background: var(--primary-dark);
-        box-shadow: 0 4px 12px rgba(26, 32, 44, 0.28);
+        background: #334155;
+        border-color: #334155;
       }
       .nav-toggle-btn svg {
         flex-shrink: 0;
@@ -500,14 +494,15 @@
       .nav-dropdown-menu {
         position: absolute;
         top: calc(100% + 10px);
-        left: 0;
+        right: 0;
+        left: auto;
         width: 240px;
         background: var(--bg-card);
         border-radius: 14px;
-        box-shadow: 0 12px 32px rgba(26, 32, 44, 0.18), 0 2px 8px rgba(26, 32, 44, 0.06);
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
         border: 1px solid var(--border-color);
         padding: 10px;
-        z-index: 200;
+        z-index: 10000;
         opacity: 0;
         visibility: hidden;
         transform: translateY(-6px);
@@ -523,6 +518,8 @@
         align-items: center;
         gap: 12px;
         padding: 8px 10px 14px 10px;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 4px;
       }
       .nav-dropdown-avatar {
         width: 38px;
@@ -554,7 +551,7 @@
         gap: 8px;
         padding: 10px 12px;
         border-radius: 8px;
-        font-size: 0.85rem;
+        font-size: 0.875rem;
         font-weight: 600;
         color: var(--text-main);
         text-decoration: none;
@@ -580,6 +577,21 @@
         border-radius: 50%;
         background: var(--accent);
         flex-shrink: 0;
+      }
+      .nav-notification-badge {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #dc2626;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 800;
+        line-height: 1;
+        box-shadow: 0 2px 8px rgba(127, 29, 29, 0.3);
       }
       .nav-dropdown-divider {
         height: 1px;
@@ -3327,7 +3339,7 @@
         </div>
         <div class="header-right no-print">
           <div class="user-info">
-            <div class="user-avatar" id="userAvatar"></div>
+            <svg class="login-user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             <span>Hi:</span>
             <strong id="displayUsername">Guest</strong>
           </div>
@@ -3360,7 +3372,7 @@
                 <a href="inventories.html" class="nav-dropdown-item">Inventories</a>
                 <a href="pay-stores.html" class="nav-dropdown-item">Pay Stores</a>
                 <a href="jobscard.html" class="nav-dropdown-item">Jobs Card</a>
-                <a href="personnel.html" class="nav-dropdown-item">Personnel</a>
+                <a href="personnel.html" class="nav-dropdown-item" id="clothingPersonnelNavLink">Personnel<span id="clothingPersonnelNavBadge" class="nav-notification-badge" aria-hidden="true"></span></a>
                 <a href="reports.html" class="nav-dropdown-item">Reports</a>
                 <a href="index.html?admin=1" onclick="sessionStorage.setItem('adminReturnUrl', window.location.href)" class="nav-dropdown-item" id="adminPanelNavItem" style="display: none">Admin Panel</a>
                 <div class="nav-dropdown-divider"></div>
@@ -4905,6 +4917,21 @@
           .replace(/'/g, "&#39;");
       }
 
+      function getDisplayLoginName(value) {
+        var displayValue = String(value || "");
+        try {
+          var users = JSON.parse(memoryStore.getItem("dit_stores_users") || "[]");
+          var matchedUser = Array.isArray(users) && users.find(function (user) {
+            return [user.username, user.userId, user.email, user.fullName].some(function (identifier) {
+              return String(identifier || "").trim().toLowerCase() === displayValue.trim().toLowerCase();
+            });
+          });
+          return matchedUser ? (matchedUser.username || displayValue) : displayValue;
+        } catch (e) {
+          return displayValue;
+        }
+      }
+
       function clearPersonnelSelection() {
         selectedPersonnelForPrint.clear();
         personnelSelectionExplicit = false;
@@ -5238,7 +5265,7 @@
             }
             cs +=
               '<td class="mono user-id-col" style="color:var(--primary);font-size:.75rem;font-weight:600">' +
-              esc(p.userId) +
+              esc(getDisplayLoginName(p.userId)) +
               "</td>";
             cs +=
               '<td class="no-print"><div class="actions"><button class="action-btn" data-action="edit" data-svcno="' +
@@ -10460,18 +10487,6 @@
           .slice(0, 2);
         var ndaEl = document.getElementById("navDropdownAvatar");
         if (ndaEl) ndaEl.textContent = initials;
-        var uaEl = document.getElementById("userAvatar");
-        if (uaEl)
-          uaEl.textContent =
-            currentLoggedInUser
-              .split(" ")
-              .map(function (n) {
-                return n[0];
-              })
-              .join("")
-              .toUpperCase()
-              .slice(0, 2) || "AD";
-
         clothingConfig = loadClothingConfig();
         loadData();
         captureActivitySnapshot();
@@ -10509,6 +10524,7 @@
         var storage = window.neonStorage; if (!storage) return;
         var btn = document.createElement('button'); btn.type='button'; btn.textContent='Personnel submissions';
         btn.style.cssText='position:fixed;right:18px;bottom:78px;z-index:10990;padding:12px 18px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:linear-gradient(135deg,#0f766e,#155e75 58%,#164e63);color:#fff;font-weight:750;letter-spacing:.01em;box-shadow:0 10px 28px rgba(15,118,110,.28);cursor:pointer;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;animation:personnelSubmitFloat 3.6s ease-in-out infinite';
+        var badge=document.createElement('span');badge.setAttribute('aria-hidden','true');badge.style.cssText='position:absolute;top:-8px;right:-7px;min-width:22px;height:22px;padding:0 5px;display:none;align-items:center;justify-content:center;border:2px solid #fff;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(127,29,29,.35)';btn.appendChild(badge);
         btn.onmouseenter=function(){btn.style.transform='translateY(-3px) scale(1.02)';btn.style.boxShadow='0 15px 34px rgba(15,118,110,.36)';btn.style.filter='brightness(1.06)';};btn.onmouseleave=function(){btn.style.transform='';btn.style.boxShadow='';btn.style.filter='';};
         document.body.appendChild(btn);
         var anim=document.createElement('style');anim.textContent='@keyframes personnelSubmitFloat{0%,100%{translate:0 0}50%{translate:0 -3px}}@keyframes personnelReviewIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){#personnelSubmissionsTrigger{animation:none!important;transition:none!important}}';document.head.appendChild(anim);btn.id='personnelSubmissionsTrigger';
@@ -10518,14 +10534,22 @@
         var title=document.createElement('h2'); title.textContent='Personnel submissions for Clothing';title.style.cssText='margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#142235';
         var close=document.createElement('button'); close.type='button'; close.textContent='×';close.setAttribute('aria-label','Close personnel submissions');close.style.cssText='width:40px;height:40px;display:grid;place-items:center;border:1px solid #dbe4ec;border-radius:13px;background:linear-gradient(145deg,#fff,#f1f5f9);color:#475569;font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.08);transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s ease,color .22s ease,box-shadow .22s ease,border-color .22s ease';close.onmouseenter=function(){close.style.transform='rotate(90deg) scale(1.08)';close.style.background='linear-gradient(145deg,#fff1f2,#fecdd3)';close.style.borderColor='#fda4af';close.style.color='#b91c1c';close.style.boxShadow='0 7px 18px rgba(185,28,28,.2)';};close.onmouseleave=function(){close.style.transform='';close.style.background='linear-gradient(145deg,#fff,#f1f5f9)';close.style.borderColor='#dbe4ec';close.style.color='#475569';close.style.boxShadow='0 3px 10px rgba(15,23,42,.08)';}; close.onclick=function(){overlay.style.opacity='0';setTimeout(function(){overlay.style.display='none';},190);}; head.append(title,close);
         var list=document.createElement('div'); list.style.cssText='display:grid;gap:10px;margin-top:14px'; panel.append(head,list); overlay.append(panel); document.body.append(overlay);
+        var personnelNavLink=document.getElementById('clothingPersonnelNavLink');
+        var personnelNavBadge=document.getElementById('clothingPersonnelNavBadge');
         function getQueue(){try{var q=JSON.parse(storage.getItem('dit_admin_personnel_notifications')||'[]');return Array.isArray(q)?q:[];}catch(_){return[];}}
+        function isPending(item){return item&&item.type==='personnel_added'&&item.status!=='approved'&&item.status!=='dismissed';}
+        function updateNotificationBadge(){var count=getQueue().filter(function(item){return isPending(item)&&item.read!==true;}).length;var countLabel=count>99?'99+':String(count);badge.style.display=count?'flex':'none';badge.textContent=countLabel;personnelNavBadge.style.display=count?'inline-flex':'none';personnelNavBadge.textContent=countLabel;var label=count===1?'1 new personnel submission':count+' new personnel submissions';btn.setAttribute('aria-label',count?'Personnel submissions, '+label:'Personnel submissions');if(personnelNavLink)personnelNavLink.setAttribute('aria-label',count?'Personnel, '+label:'Personnel');badge.title=label;personnelNavBadge.title=label;}
+        function markPendingRead(){var queue=getQueue(),changed=false;queue.forEach(function(item){if(isPending(item)&&item.read!==true){item.read=true;changed=true;}});if(changed)storage.setItem('dit_admin_personnel_notifications',JSON.stringify(queue));updateNotificationBadge();}
+        function refreshSubmissions(){var refresh=storage.refreshKey?storage.refreshKey('dit_admin_personnel_notifications'):Promise.resolve();refresh.then(function(){updateNotificationBadge();if(overlay.style.display==='flex')render();}).catch(function(){updateNotificationBadge();});}
         function getClothing(){try{var d=JSON.parse(storage.getItem('military_clothing_db_v6')||'{}');if(!d||typeof d!=='object')d={};if(!Array.isArray(d.records))d.records=[];return d;}catch(_){return {records:[]};}}
         function render(){list.replaceChildren();var q=getQueue().filter(x=>x&&x.type==='personnel_added'&&x.status!=='approved'&&x.status!=='dismissed');if(!q.length){var empty=document.createElement('p');empty.textContent='No pending personnel submissions.';list.append(empty);return;}
           q.forEach(function(item){var r=item.record||{};var card=document.createElement('article');card.style.cssText='border:1px solid #dbe3eb;border-radius:9px;padding:13px';var info=document.createElement('div');info.textContent=[r.rank,r.name,r.serviceNo,r.unit,r.location,r.cell].filter(Boolean).join(' · ');var meta=document.createElement('small');meta.textContent='Submitted by '+(item.actorName||r.addedBy||'User')+' · '+new Date(item.createdAt||Date.now()).toLocaleString();var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
             var approve=document.createElement('button');approve.type='button';approve.textContent='Approve and add to Clothing';approve.style.cssText='padding:8px 12px;border:0;border-radius:6px;background:#087f5b;color:white';approve.onclick=function(){var db=getClothing();var norm=function(v){return String(v||'').replace(/^GH\//i,'').replace(/\s+/g,'').toUpperCase();};var key=norm(r.serviceNo);if(!key){window.alert('This submission has no service number and cannot be safely matched.');return;}var existing=db.records.find(x=>norm(x.svcNo)===key);if(!existing){db.records.push({svcNo:r.serviceNo,rank:r.rank||'',name:r.name||'',unit:r.unit||'',cloc:r.location||'',sex:r.sex||'',dept:r.unit||'',userId:item.actorName||'Personnel Management'});}else{window.alert('A Clothing record with this service number already exists. The existing record was kept.');}
               storage.setItem('military_clothing_db_v6',JSON.stringify(db));var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='approved';found.approvedAt=new Date().toISOString();found.approvedBy=user.username||user.fullName||user.email||'Admin';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();window.alert(existing?'Duplicate detected; submission marked reviewed.':'Personnel added to Clothing. It will sync to Personnel Management on next load.');};
             var dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Dismiss';dismiss.style.cssText='padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc';dismiss.onclick=function(){var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='dismissed';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();};actions.append(approve,dismiss);card.append(info,meta,actions);list.append(card);});}
-        btn.onclick=function(){render();overlay.style.display='flex';panel.style.animation='none';void panel.offsetWidth;panel.style.animation='personnelReviewIn .32s cubic-bezier(.2,.8,.2,1) both';requestAnimationFrame(function(){overlay.style.opacity='1';});};
+        btn.onclick=function(){markPendingRead();render();overlay.style.display='flex';panel.style.animation='none';void panel.offsetWidth;panel.style.animation='personnelReviewIn .32s cubic-bezier(.2,.8,.2,1) both';requestAnimationFrame(function(){overlay.style.opacity='1';});};
+        if(personnelNavLink)personnelNavLink.addEventListener('click',markPendingRead);
+        updateNotificationBadge();refreshSubmissions();window.addEventListener('focus',refreshSubmissions);document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshSubmissions();});window.setInterval(refreshSubmissions,15000);
         overlay.addEventListener('click',function(e){if(e.target===overlay)close.click();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.style.display==='flex')close.click();});
       }
       if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPersonnelReviewQueue);else initPersonnelReviewQueue();

@@ -334,19 +334,19 @@
 
     /* ===== Nav Dropdown ===== */
     .nav-dropdown-wrap { position: relative; display: inline-block; }
-    .nav-toggle-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--accent); border: 1px solid var(--accent); border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: #fff; cursor: pointer; transition: all 0.2s; }
-    .nav-toggle-btn:hover { background: #0e7490; border-color: #0e7490; color: #fff; }
-    .nav-dropdown-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 210px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px -4px rgba(15,23,42,0.12); padding: 6px; z-index: 999; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all 0.18s ease; }
+    .nav-toggle-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: #1e293b; border: 1px solid #1e293b; border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: #fff; cursor: pointer; transition: all 0.2s; }
+    .nav-toggle-btn:hover { background: #334155; border-color: #334155; color: #fff; }
+    .nav-dropdown-menu { position: absolute; top: calc(100% + 10px); right: 0; left: auto; width: 240px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(15,23,42,0.16), 0 2px 8px rgba(15,23,42,0.06); padding: 10px; z-index: 10000; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all 0.18s ease; }
     .nav-dropdown-wrap.open .nav-dropdown-menu { opacity: 1; visibility: visible; transform: translateY(0); }
-    .nav-dropdown-profile { display: flex; align-items: center; gap: 10px; padding: 8px 10px 12px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
-    .nav-dropdown-avatar { width: 36px; height: 36px; border-radius: 8px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
-    .nav-dropdown-profile-name { font-weight: 700; font-size: 0.9rem; color: var(--fg); line-height: 1.2; }
-    .nav-dropdown-profile-role { font-size: 0.72rem; color: var(--muted); }
-    .nav-dropdown-item { display: flex; align-items: center; width: 100%; padding: 8px 12px; border-radius: 7px; font-family: inherit; font-size: 0.875rem; font-weight: 500; color: var(--fg); text-decoration: none; background: transparent; border: none; cursor: pointer; transition: background 0.15s; text-align: left; }
+    .nav-dropdown-profile { display: flex; align-items: center; gap: 12px; padding: 8px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .nav-dropdown-avatar { width: 38px; height: 38px; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.75rem; flex-shrink: 0; }
+    .nav-dropdown-profile-name { font-weight: 700; font-size: 0.95rem; color: var(--fg); line-height: 1.2; }
+    .nav-dropdown-profile-role { font-size: 0.75rem; color: var(--muted); }
+    .nav-dropdown-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: var(--fg); text-decoration: none; background: transparent; border: none; cursor: pointer; transition: background 0.15s; text-align: left; }
     .nav-dropdown-item:hover { background: var(--bg-secondary); }
     .nav-dropdown-item.active { background: var(--accent-light); color: var(--accent); font-weight: 700; }
     .nav-dropdown-item.active::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: auto; flex-shrink: 0; }
-    .nav-dropdown-divider { height: 1px; background: var(--border); margin: 4px 4px; }
+    .nav-dropdown-divider { height: 1px; background: var(--border); margin: 8px 4px; }
     .nav-dropdown-item.logout { color: var(--danger); }
     .nav-dropdown-item.logout:hover { background: #fee2e2; }
     .theme-toggle { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--muted); cursor: pointer; transition: all .2s ease; }
@@ -393,9 +393,10 @@
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:0.75rem;">
-        <div style="display:flex; align-items:center; gap:0.5rem; background: var(--bg-secondary); border:1px solid var(--border); padding:0.5rem 0.75rem; border-radius:999px; font-size:0.85rem; color:var(--muted);">
+        <div style="display:flex; align-items:center; gap:0.5rem; background: var(--bg-secondary); border:1px solid var(--border); padding:0.5rem 0.75rem; border-radius:999px; font-size:14px; color:var(--muted);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           <span>Hi:</span>
-          <strong id="displayUsername" style="color: var(--fg);">Guest</strong>
+          <strong id="displayUsername" style="color: var(--fg); font-size:14px; font-weight:700;">Guest</strong>
         </div>
         <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch theme" title="Switch theme"><svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.7 6.7 0 0 0 21 12.8z" /></svg><svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg></button>
         <div class="nav-dropdown-wrap" id="navDropdownWrap">
@@ -851,7 +852,7 @@
 
       filteredJobs.forEach((j, index) => {
          const tr = document.createElement('tr');
-         const userId = j.userId || getCurrentUserId();
+         const userId = getDisplayUserId(j.userId || getCurrentUserId());
          
          // Badge Logic
          let badgeClass = 'badge-pending';
@@ -1270,12 +1271,26 @@
         }
     }
 
+        function getDisplayUserId(value) {
+            const userId = String(value || getCurrentUserId());
+            try {
+                const users = JSON.parse(window.neonStorage.getItem('dit_stores_users') || '[]');
+                const matchedUser = Array.isArray(users) && users.find(function (user) {
+                    return [user.username, user.userId, user.email, user.fullName]
+                        .some(function (identifier) { return String(identifier || '').toLowerCase() === userId.toLowerCase(); });
+                });
+                return matchedUser ? (matchedUser.username || userId) : userId;
+            } catch (e) {
+                return userId;
+            }
+        }
+
     function updateLoggedInUserDisplay(user) {
         var loginUser = user;
         if (!loginUser) {
             try { loginUser = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch(e) {}
         }
-        var name = (loginUser && (loginUser.fullName || loginUser.username || loginUser.email)) || 'Guest';
+        var name = (loginUser && (loginUser.username || loginUser.fullName || loginUser.email)) || 'Guest';
         var displayEl = document.getElementById('displayUsername');
         if (displayEl) displayEl.textContent = name;
         var navNameEl = document.getElementById('navDropdownName');

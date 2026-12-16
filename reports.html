@@ -609,6 +609,21 @@
         });
       }
 
+      function getDisplayLoginName(value) {
+        var displayValue = String(value || '');
+        try {
+          var users = JSON.parse(memoryStore.getItem('dit_stores_users') || '[]');
+          var matchedUser = Array.isArray(users) && users.find(function (user) {
+            return [user.username, user.userId, user.email, user.fullName].some(function (identifier) {
+              return String(identifier || '').trim().toLowerCase() === displayValue.trim().toLowerCase();
+            });
+          });
+          return matchedUser ? (matchedUser.username || displayValue) : displayValue;
+        } catch (e) {
+          return displayValue;
+        }
+      }
+
       function hideBooleanValues(value) {
         return String(value == null ? '' : value)
           .replace(/\s*:\s*"?(?:true|false)"?/gi, '')
@@ -706,14 +721,16 @@
         var activities = collectActivities();
         activityList.innerHTML = activities.map(function (activity) {
           var quantity = activity.quantity ? ' | Qty: ' + escapeHtml(activity.quantity) : '';
-          var userBadge = activity.userId && activity.userId !== 'Unknown user' ? ' (' + escapeHtml(activity.userId) + ')' : '';
+          var activityUser = getDisplayLoginName(activity.user);
+          var activityUserId = getDisplayLoginName(activity.userId);
+          var userBadge = activityUserId && activityUserId !== 'Unknown user' ? ' (' + escapeHtml(activityUserId) + ')' : '';
           var activityDetails = activity.module === 'inventory'
             ? '<p><strong>Activity:</strong> ' + escapeHtml(activity.action) + '</p><p class="activity-change"><strong>Office:</strong> ' + escapeHtml(activity.office || 'Office not recorded') + '</p><p class="activity-change"><strong>Item:</strong> ' + escapeHtml(activity.itemName || 'Inventory item') + '</p>'
             : '<p>' + escapeHtml(activity.action) + '</p><p class="activity-change">' + escapeHtml(hideBooleanValues(activity.detail)) + '</p>';
           return '<div class="activity-item" data-module="' + escapeHtml(activity.module) + '">' +
             '<div class="activity-icon ' + escapeHtml(activity.module) + '"><i class="fa-solid ' + escapeHtml(activity.icon) + '"></i></div>' +
             '<div class="activity-details">' + activityDetails +
-            '<div class="activity-meta"><span>' + escapeHtml(formatActivityDate(activity.date)) + '</span><span>By ' + escapeHtml(activity.user) + userBadge + quantity + '</span><span class="activity-module-tag ' + escapeHtml(activity.module) + '">' + escapeHtml({ clothing: 'Clothing', inventory: 'Inventories', printing: 'Pay Printing', jobscard: 'Jobs Card', personnel: 'Personnel' }[activity.module] || activity.module) + '</span></div></div>' +
+            '<div class="activity-meta"><span>' + escapeHtml(formatActivityDate(activity.date)) + '</span><span>By ' + escapeHtml(activityUser) + userBadge + quantity + '</span><span class="activity-module-tag ' + escapeHtml(activity.module) + '">' + escapeHtml({ clothing: 'Clothing', inventory: 'Inventories', printing: 'Pay Printing', jobscard: 'Jobs Card', personnel: 'Personnel' }[activity.module] || activity.module) + '</span></div></div>' +
             '<span class="activity-status">Recorded</span></div>';
         }).join('');
         activityItems = Array.from(activityList.querySelectorAll('.activity-item'));

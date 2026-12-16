@@ -71,23 +71,23 @@
     .horizontal-summary {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: flex-start; align-items: center;
       box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); flex-wrap: wrap; gap: 1.5rem;
     }
-    .summary-total { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--fg); cursor: pointer; transition: color 0.2s; }
+    .summary-total-block { flex:0 0 120px; padding-right:1rem; border-right:1px solid var(--border); }
+    .summary-total { font-size: 2.35rem; font-weight: 700; line-height: 1; color: var(--fg); cursor: pointer; transition: color 0.2s; }
     .summary-total:hover { color: var(--accent); }
-    .summary-breakdown { display: grid; grid-template-columns: repeat(8, minmax(76px, 1fr)); gap: .75rem; flex: 1 1 760px; align-items: stretch; }
+    .summary-breakdown { display: grid; grid-template-columns: repeat(5, minmax(76px, 1fr)); gap: .75rem; flex: 1 1 760px; align-items: stretch; }
     .breakdown-item { text-align: center; cursor: pointer; transition: opacity 0.2s; padding: .65rem .45rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary, transparent); min-width: 0; }
     .breakdown-item:hover { opacity: 0.7; }
     .breakdown-title { font-size: 0.68rem; color:var(--muted); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.035em; line-height: 1.25; }
     .breakdown-emoji { display:block; font-size:1.25rem; line-height:1.2; margin-bottom:.2rem; }
-    .sex-year-panel { max-width:540px; width:100%; margin: 0 0 1.25rem; }
-    .sex-year-panel .table-header { padding:.75rem 1rem; }
-    .sex-year-panel .table-scroll-wrapper { max-height:190px; overflow:auto; }
-    .sex-year-panel .data-table { min-width:0; width:100%; table-layout:fixed; }
-    .sex-year-panel .data-table th, .sex-year-panel .data-table td { padding:.55rem .8rem; font-size:.82rem; }
+    .breakdown-sex-count { display:flex; justify-content:center; gap:.35rem; font-size:.66rem; white-space:nowrap; }
+    .sex-count { display:inline-flex; align-items:center; gap:.15rem; }
+    .sex-count-male { color:#087e8b; }
+    .sex-count-female { color:#c2415d; }
     @media(max-width:900px){ .summary-breakdown{grid-template-columns:repeat(4,minmax(70px,1fr));} }
-    @media(max-width:560px){ .summary-breakdown{grid-template-columns:repeat(2,minmax(0,1fr));} .horizontal-summary{padding:1rem;} }
+    @media(max-width:560px){ .summary-breakdown{grid-template-columns:repeat(2,minmax(0,1fr));} .horizontal-summary{padding:1rem;} .summary-total-block{flex-basis:100%;padding:0 0 .75rem;border-right:0;border-bottom:1px solid var(--border);} }
     .breakdown-value { font-size: 1.5rem; font-weight: 700; color: var(--fg); transition: color 0.2s; }
 
     .status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
@@ -121,6 +121,12 @@
     .roster-toolbar { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; width:100%; }
     .roster-toolbar .roster-filters { display:flex; align-items:center; gap:.5rem; flex:1 1 390px; min-width:0; flex-wrap:nowrap; overflow-x:auto; padding:2px 1px 6px; scrollbar-width:thin; }
     .roster-toolbar .roster-filter { width:auto !important; flex:0 0 auto; min-width:122px; max-width:160px; height:40px; padding:.5rem 1.9rem .5rem .7rem; font-size:.84rem; white-space:nowrap; }
+    .roster-filter-wrap { position:relative; flex:0 0 auto; min-width:122px; max-width:160px; }
+    .roster-filter-wrap .roster-filter { width:100% !important; min-width:0; max-width:160px; padding-right:3rem; }
+    .roster-filter-clear { position:absolute; top:50%; right:1.7rem; display:none; width:22px; height:22px; padding:0; align-items:center; justify-content:center; transform:translateY(-50%); border:0; border-radius:5px; background:transparent; color:#b91c1c; cursor:pointer; }
+    .roster-filter-wrap.has-value .roster-filter-clear { display:inline-flex; }
+    .roster-filter-clear:hover { background:#fee2e2; color:#7f1d1d; }
+    .roster-filter-clear:focus-visible { outline:2px solid #dc2626; outline-offset:1px; }
     .roster-toolbar .search-wrapper { flex:1 1 230px; min-width:190px; max-width:280px; }
     .roster-actions { display:flex; align-items:center; gap:.35rem; flex-wrap:nowrap; flex:0 0 auto; }
     .roster-actions .btn { white-space:nowrap; padding:.6rem .85rem; }
@@ -143,12 +149,15 @@
     #personnel .table-scroll-wrapper { overflow-x: auto !important; overflow-y: visible; position: relative; }
     #personnel .data-table th:last-child,
     #personnel .data-table td:last-child {
-      position: sticky; right: 0; z-index: 3; min-width: 150px; width: 150px;
+      position: sticky; right: 0; z-index: 3; min-width: 88px; width: 88px; max-width: 88px;
       background: var(--card); box-shadow: -5px 0 8px rgba(15,23,42,.08);
     }
     #personnel .data-table th:last-child { z-index: 5; background: var(--bg); }
     #personnel .data-table th:nth-child(11),
-    #personnel .data-table td:nth-child(11) { min-width: 190px; width: 190px; }
+    #personnel .data-table td:nth-child(11) { min-width: 120px; width: 120px; }
+    #personnel .data-table th:nth-child(12),
+    #personnel .data-table td:nth-child(12) { min-width: 220px; width: 220px; max-width: 220px; }
+    #personnel .data-table td:nth-child(12) { overflow: hidden; text-overflow: ellipsis; }
     #personnel .data-table td:last-child .action-btn { min-width: 36px; min-height: 36px; }
     .data-table th { background: var(--bg); padding: 0.75rem 1rem; text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
     .data-table td { padding: 0.75rem 1rem; font-size: 0.9rem; border-bottom: 1px solid var(--border); color: var(--fg); vertical-align: middle; white-space: nowrap; }
@@ -268,118 +277,119 @@
 
     /* --- Print Header & Summary (Hidden on screen) --- */
     .print-header, .print-summary { display: none; }
+    .parade-print-table-wrap { display: none; }
 
-    /* --- PRINT STYLES --- */
     @media print {
-        @page { size: landscape; margin: 0.5cm; }
-        body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      body::after { content: "Restricted"; position: fixed; left: 0; right: 0; bottom: 3mm; text-align: center; font-size: 9pt; font-weight: 700; letter-spacing: 1px; color: #000; z-index: 10; }
-        
-        /* Hide Screen Elements */
-        .main-header, .horizontal-summary, .status-grid, .filter-bar, 
-        .toast-container, .floating-dropdown, .modal-overlay, 
-        .overlay, .view-section:not(#parade),
-        .table-header { 
-            display: none !important; 
-        }
-
-        /* Show Print Specific Elements */
-        .print-header, .print-summary { display: block; }
-
-        /* Parade View Container */
-        #parade { 
-            display: block !important; 
-            position: absolute; 
-            top: 0; left: 0; width: 100%; 
-            padding: 0; 
-        }
-        
-        /* Table Container */
-        #parade .table-container { 
-            box-shadow: none; 
-            border: none; 
-            border-radius: 0; 
-            overflow: visible; 
-        }
-        #parade .table-scroll-wrapper { overflow: visible; }
-        
-        /* Print Header Styling */
-        .print-header {
-            text-align: center;
-            margin-bottom: 10px;
-            border-bottom: 2px solid #000;
-            padding-bottom: 5px;
-        }
-        .print-header h1 { font-size: 16pt; margin: 0; }
-        .print-header .print-date { display: none !important; }
-
-        /* Table styling for print */
-        .data-table { 
-            border: 1px solid #000; 
-            width: 100%; 
-            min-width: 0 !important; /* Force shrink */
-            font-size: 9pt;
-        }
-        .data-table th { 
-            border: 1px solid #000; 
-            background: #f0f0f0 !important; 
-            color: #000; 
-            padding: 2px 4px;
-        }
-        .data-table td { 
-            border: 1px solid #000; 
-            color: #000; 
-            padding: 2px 4px; 
-            font-size: 9pt;
-        }
-        
-        /* Adjust Column widths for print */
-        .data-table th:nth-child(1) { width: 20px; } /* SRL */
-        .data-table th:nth-child(2) { width: 60px; } /* SVC No */
-        .data-table th:nth-child(3) { width: 40px; } /* Rank */
-        .data-table th:nth-child(4) { width: auto; } /* Name */
-        /* Status columns handled by auto */
-
-        /* Status Cells (Ticks) */
-        .status-cell { 
-            display: table-cell !important; 
-            width: 20px; 
-            height: auto;
-            text-align: center;
-            padding: 0;
-        }
-        .status-cell.active::after { content: '✓'; font-weight: 900; font-size: 10pt; }
-        
-        /* Hide table footer screen version */
-        .data-table tfoot { display: none; }
-
-        /* Print Summary Styling */
-        .print-summary {
-            margin-top: 15px;
-            border-top: 1px solid #000;
-            padding-top: 10px;
-            font-size: 10pt;
-        }
-        .summary-row { display: flex; flex-wrap: wrap; gap: 15px; }
-        .summary-item { font-weight: 600; }
-        .summary-item span { font-weight: 400; margin-left: 4px; }
+      @page { size: A4 landscape; margin: 6mm; }
+      html, body { width: 100%; margin: 0; padding: 0; background: #fff !important; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .main-header, .horizontal-summary, .status-grid, .filter-bar,
+      .toast-container, .floating-dropdown, .modal-overlay, .overlay,
+      .view-section:not(#parade), .table-header, .module-background {
+        display: none !important;
+      }
+      .main-content, .content-area, #parade {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        position: static !important;
+        box-sizing: border-box;
+      }
+      .print-header, .print-summary { display: block !important; }
+      .print-header {
+        margin: 0 0 4mm;
+        padding: 0 0 2mm;
+        border-bottom: 1px solid #000;
+        color: #000;
+        text-align: center;
+      }
+      .print-header h1 { margin: 0; font-size: 13pt; }
+      .print-header .print-date { display: block; margin-top: 1mm; font-size: 8pt; }
+      #parade .table-container {
+        width: 100% !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        background: #fff !important;
+      }
+      #parade .table-scroll-wrapper { display: none !important; }
+      #parade .parade-print-table-wrap {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        overflow: visible !important;
+      }
+      #parade .data-table {
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        table-layout: fixed;
+        border-collapse: collapse;
+        border: 1px solid #000;
+        color: #000;
+        font-size: 10pt;
+      }
+      #parade .parade-print-table th:nth-child(1),
+      #parade .parade-print-table td:nth-child(1) { width: 6%; }
+      #parade .parade-print-table th:nth-child(2),
+      #parade .parade-print-table td:nth-child(2) { width: 18%; }
+      #parade .parade-print-table th:nth-child(3),
+      #parade .parade-print-table td:nth-child(3) { width: 15%; }
+      #parade .parade-print-table th:nth-child(4),
+      #parade .parade-print-table td:nth-child(4) { width: 41%; }
+      #parade .parade-print-table th:nth-child(5),
+      #parade .parade-print-table td:nth-child(5) { width: 20%; }
+      #parade .parade-print-table th,
+      #parade .parade-print-table td {
+        padding: 1.5mm 1mm;
+        border: 1px solid #000 !important;
+        background: #fff !important;
+        color: #000 !important;
+        text-align: center;
+        vertical-align: middle;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.1;
+      }
+      #parade .parade-print-table th { font-size: 9pt; font-weight: 700; }
+      #parade .parade-print-table td { font-size: 10pt; }
+      #parade .parade-print-table th:nth-child(4) { text-align: center; }
+      #parade .parade-print-table td:nth-child(4) { text-align: left; }
+      #parade .parade-print-table thead { display: table-header-group; }
+      #parade .parade-print-table tr { page-break-inside: avoid; }
+      #parade .print-summary {
+        margin-top: 3mm;
+        padding-top: 2mm;
+        border-top: 1px solid #000;
+        color: #000;
+        font-size: 8pt;
+      }
+      #parade .summary-row { display: flex; flex-wrap: wrap; gap: 2mm 5mm; }
+      #parade .summary-item { font-weight: 700; }
+      #parade .summary-item span { font-weight: 400; }
     }
 
     /* ===== Nav Dropdown ===== */
     .nav-dropdown-wrap { position: relative; display: inline-block; }
-    .nav-toggle-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--accent); border: 1px solid var(--accent); border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: #fff; cursor: pointer; transition: all 0.2s; }
-    .nav-toggle-btn:hover { background: #0e7490; border-color: #0e7490; color: #fff; }
-    .nav-dropdown-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 210px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px -4px rgba(15,23,42,0.12); padding: 6px; z-index: 999; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all 0.18s ease; }
+    .nav-toggle-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: #1e293b; border: 1px solid #1e293b; border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: #fff; cursor: pointer; transition: all 0.2s; }
+    .nav-toggle-btn:hover { background: #334155; border-color: #334155; color: #fff; }
+    .nav-dropdown-menu { position: absolute; top: calc(100% + 10px); right: 0; left: auto; width: 240px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(15,23,42,0.16), 0 2px 8px rgba(15,23,42,0.06); padding: 10px; z-index: 10000; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all 0.18s ease; }
     .nav-dropdown-wrap.open .nav-dropdown-menu { opacity: 1; visibility: visible; transform: translateY(0); }
-    .nav-dropdown-profile { display: flex; align-items: center; gap: 10px; padding: 8px 10px 12px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
-    .nav-dropdown-avatar { width: 36px; height: 36px; border-radius: 8px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
-    .nav-dropdown-profile-name { font-weight: 700; font-size: 0.9rem; color: var(--fg); line-height: 1.2; }
-    .nav-dropdown-profile-role { font-size: 0.72rem; color: var(--muted); }
-    .nav-dropdown-item { display: flex; align-items: center; width: 100%; padding: 8px 12px; border-radius: 7px; font-family: inherit; font-size: 0.875rem; font-weight: 500; color: var(--fg); text-decoration: none; background: transparent; border: none; cursor: pointer; transition: background 0.15s; text-align: left; }
+    .nav-dropdown-profile { display: flex; align-items: center; gap: 12px; padding: 8px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .nav-dropdown-avatar { width: 38px; height: 38px; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.75rem; flex-shrink: 0; }
+    .nav-dropdown-profile-name { font-weight: 700; font-size: 0.95rem; color: var(--fg); line-height: 1.2; }
+    .nav-dropdown-profile-role { font-size: 0.75rem; color: var(--muted); }
+    .nav-dropdown-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: var(--fg); text-decoration: none; background: transparent; border: none; cursor: pointer; transition: background 0.15s; text-align: left; }
     .nav-dropdown-item:hover { background: var(--bg-secondary); }
     .nav-dropdown-item.active { background: var(--accent-light); color: var(--accent); font-weight: 700; }
     .nav-dropdown-item.active::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: auto; flex-shrink: 0; }
-    .nav-dropdown-divider { height: 1px; background: var(--border); margin: 4px 4px; }
+    .nav-dropdown-divider { height: 1px; background: var(--border); margin: 8px 4px; }
     .nav-dropdown-item.logout { color: var(--danger); }
     .nav-dropdown-item.logout:hover { background: #fee2e2; }
     .theme-toggle { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--muted); cursor: pointer; transition: all .2s ease; }
@@ -472,9 +482,10 @@
       </div>
       <div style="display:flex; align-items:center; gap:0.75rem;">
           <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch theme" title="Switch theme"><svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.7 6.7 0 0 0 21 12.8z" /></svg><svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41-1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg></button>
-          <div style="display:flex; align-items:center; gap:0.5rem; background:var(--bg-secondary); border:1px solid var(--border); padding:0.5rem 0.75rem; border-radius:999px; font-size:0.85rem; color:var(--muted); white-space:nowrap;">
+          <div style="display:flex; align-items:center; gap:0.5rem; background:var(--bg-secondary); border:1px solid var(--border); padding:0.5rem 0.75rem; border-radius:999px; font-size:14px; color:var(--muted); white-space:nowrap;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             <span>Hi:</span>
-            <strong id="displayUsername" style="color:var(--fg);">Guest</strong>
+            <strong id="displayUsername" style="color:var(--fg);font-size:14px;font-weight:700;">Guest</strong>
           </div>
         <div class="nav-dropdown-wrap" id="navDropdownWrap">
           <button type="button" class="nav-toggle-btn" id="navToggleBtn" onclick="toggleNavDropdown(event)">
@@ -515,23 +526,20 @@
         <div id="personnel" class="view-section active">
           <!-- Summary -->
           <div class="horizontal-summary">
-            <div>
+            <div class="summary-total-block">
               <div style="font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.25rem;">Total Personnel</div>
               <div class="summary-total" onclick="clearFilter()" id="totalCount">0</div>
             </div>
             <div class="summary-breakdown">
-              <div class="breakdown-item" onclick="filterCategory('officer')"><div class="breakdown-title">Officers</div><div class="breakdown-value" id="countOfficers">0</div></div>
-              <div class="breakdown-item" onclick="filterCategory('soldier')"><div class="breakdown-title">Soldiers</div><div class="breakdown-value" id="countSoldiers">0</div></div>
-              <div class="breakdown-item" onclick="filterCategory('dcs')"><div class="breakdown-title">DCS Staff</div><div class="breakdown-value" id="countDCS">0</div></div>
-              <div class="breakdown-item" title="Active male personnel"><span class="breakdown-emoji" aria-hidden="true">👨</span><div class="breakdown-title">Male</div><div class="breakdown-value" id="countMale">0</div></div>
-              <div class="breakdown-item" title="Active female personnel"><span class="breakdown-emoji" aria-hidden="true">👩</span><div class="breakdown-title">Female</div><div class="breakdown-value" id="countFemale">0</div></div>
-              <div class="breakdown-item" title="Intern personnel" onclick="filterCategory('intern')"><div class="breakdown-title">Interns</div><div class="breakdown-value" id="countInterns">0</div></div>
-              <div class="breakdown-item" title="National Service personnel" onclick="filterCategory('nationalservice')"><div class="breakdown-title">National Service</div><div class="breakdown-value" id="countNationalService">0</div></div>
+              <div class="breakdown-item" onclick="filterCategory('officer')"><div class="breakdown-title">Officers</div><div class="breakdown-value" id="countOfficers">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span id="countOfficersMale">0</span></span><span class="sex-count sex-count-female">Female <span id="countOfficersFemale">0</span></span></div></div>
+              <div class="breakdown-item" onclick="filterCategory('soldier')"><div class="breakdown-title">Soldiers</div><div class="breakdown-value" id="countSoldiers">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span id="countSoldiersMale">0</span></span><span class="sex-count sex-count-female">Female <span id="countSoldiersFemale">0</span></span></div></div>
+              <div class="breakdown-item" onclick="filterCategory('dcs')"><div class="breakdown-title">DCS Staff</div><div class="breakdown-value" id="countDCS">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span id="countDCSMale">0</span></span><span class="sex-count sex-count-female">Female <span id="countDCSFemale">0</span></span></div></div>
+              <div class="breakdown-item" title="Intern personnel" onclick="filterCategory('intern')"><div class="breakdown-title">Interns</div><div class="breakdown-value" id="countInterns">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span id="countInternsMale">0</span></span><span class="sex-count sex-count-female">Female <span id="countInternsFemale">0</span></span></div></div>
+              <div class="breakdown-item" title="National Service personnel" onclick="filterCategory('nationalservice')"><div class="breakdown-title">National Service</div><div class="breakdown-value" id="countNationalService">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span id="countNationalServiceMale">0</span></span><span class="sex-count sex-count-female">Female <span id="countNationalServiceFemale">0</span></span></div></div>
               
             </div>
           </div>
 
-          <div class="table-container sex-year-panel"><div class="table-header"><strong>Personnel by Sex and Year</strong></div><div class="table-scroll-wrapper"><table class="data-table"><thead><tr><th>Year</th><th>Male</th><th>Female</th><th>Total</th></tr></thead><tbody id="personnelSexYearBody"></tbody></table></div></div>
           <!-- Status Grid -->
           <div class="status-grid" id="statusGrid">
             <!-- Cards generated via JS -->
@@ -559,10 +567,9 @@
                 </div>
                 
                 <div class="roster-filters" aria-label="Roster filters">
-                  <select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by unit" onchange="renderTable()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="Intern">Interns</option><option value="National Service">National Service</option></select>
-                  <select id="personnelSexFilter" class="form-select roster-filter" aria-label="Filter by sex" onchange="renderTable()"><option value="">All Sexes</option><option value="M">Male</option><option value="F">Female</option></select>
-                  <select id="personnelCellFilter" class="form-select roster-filter" aria-label="Filter by cell" onchange="renderTable()"><option value="">All Cells</option></select>
-                  <button type="button" id="manageCellsButton" class="btn btn-ghost" onclick="openCellManager()" style="display:none;white-space:nowrap" title="Manage department cells">Manage Cells</button>
+                  <div class="roster-filter-wrap"><select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by unit" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All Units</option><option>Army</option><option>Navy</option><option>Air Force</option><option>DCS</option><option value="Intern">Interns</option><option value="National Service">National Service</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelUnitFilter')" title="Clear unit filter" aria-label="Clear unit filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+                  <div class="roster-filter-wrap"><select id="personnelSexFilter" class="form-select roster-filter" aria-label="Filter by sex" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All Sex</option><option value="M">Male</option><option value="F">Female</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelSexFilter')" title="Clear sex filter" aria-label="Clear sex filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+                  <div class="roster-filter-wrap"><select id="personnelCellFilter" class="form-select roster-filter" aria-label="Filter by cell" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All Cells</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelCellFilter')" title="Clear cell filter" aria-label="Clear cell filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
                 </div>
                 <div class="roster-actions">
                 <!-- Parade State Button -->
@@ -571,8 +578,8 @@
                   Parade State
                 </button>
                 <!-- Import / Export -->
-                <input type="file" id="importFileInput" accept=".csv,text/csv" style="display:none" onchange="importPersonnelCSV(event)">
-                <button class="btn btn-ghost" onclick="document.getElementById('importFileInput').click()" title="Import personnel from CSV">
+                <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none" onchange="importPersonnelCSV(event)">
+                <button class="btn btn-ghost" onclick="document.getElementById('importFileInput').click()" title="Import personnel from CSV or Excel">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                   Import
                 </button>
@@ -595,6 +602,7 @@
                   <th>Svc No.</th>
                   <th>Rank</th>
                   <th>Name</th>
+                  <th>Grade</th>
                   <th>Sex</th>
                   <th>Unit</th>
                   <th>Location</th>
@@ -617,7 +625,7 @@
         <div id="parade" class="view-section">
            <!-- Print Header (Visible only on print) -->
            <div class="print-header">
-              <h1>DIT Technical Cell - Daily Parade State</h1>
+              <h1 id="paradePrintTitle">All Cells - Daily Parade State</h1>
               <div class="print-date" id="printDateDisplay"></div>
            </div>
 
@@ -646,7 +654,8 @@
               </div>
               
               <div class="table-scroll-wrapper">
-                 <table class="data-table" style="min-width: 1600px;"> 
+                 <table class="data-table" id="paradeTable" style="min-width: 1600px;"> 
+                    <colgroup id="paradeColGroup"></colgroup>
                     <thead id="paradeTableHead">
                        <!-- JS Injected Headers -->
                     </thead>
@@ -658,6 +667,12 @@
                     </tfoot>
                  </table>
               </div>
+                <div class="parade-print-table-wrap">
+                  <table class="data-table parade-print-table" id="paradePrintTable">
+                    <thead id="paradePrintTableHead"></thead>
+                    <tbody id="paradePrintTableBody"></tbody>
+                  </table>
+                </div>
            </div>
 
            <!-- Print Summary (Visible only on print) -->
@@ -681,7 +696,7 @@
       </div>
       <form id="addPersonnelForm" onsubmit="submitForm(event)" style="padding:1.5rem;">
         <input type="hidden" id="editId" value="">
-        <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+        <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:1rem;">
           <div>
             <label class="form-label">Category</label>
             <select id="inputCategory" class="form-select" onchange="checkPrefixLogic()">
@@ -698,8 +713,6 @@
               <input type="text" id="inputNo" class="form-input" placeholder="Service Number" required>
             </div>
           </div>
-        </div>
-        <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
           <div>
             <label class="form-label">Rank</label>
             <select id="inputRank" class="form-select" onchange="checkPrefixLogic()" required>
@@ -707,6 +720,8 @@
             </select>
             <input type="text" id="inputCustomRank" class="form-input" placeholder="Enter rank" style="display:none; margin-top:0.5rem;" maxlength="50">
           </div>
+        </div>
+        <div class="form-group" style="display:grid; grid-template-columns: 1fr 2fr; gap:1rem;">
           <div>
             <label class="form-label">Unit</label>
             <select id="inputArm" class="form-select" onchange="checkPrefixLogic()" required>
@@ -717,21 +732,26 @@
               <option value="Intern">Intern</option><option value="National Service">National Service</option>
             </select>
           </div>
-        </div>
-        <div class="form-group" style="display:grid; grid-template-columns: 2fr 1fr; gap:1rem;">
           <div>
             <label class="form-label">Full Name</label>
             <input type="text" id="inputName" class="form-input" placeholder="Full Name" required>
           </div>
+        </div>
+        <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:1rem;">
+          <div>
+            <label class="form-label" for="inputGrade">Grade</label>
+            <select id="inputGrade" class="form-select" onchange="handlePersonnelGradeChange()">
+              <option value="">Select Grade</option>
+            </select>
+            <input type="text" id="inputGradeCustom" class="form-input" placeholder="Enter grade" maxlength="50" style="display:none; margin-top:0.5rem;">
+          </div>
           <div>
             <label class="form-label">Sex</label>
             <select id="inputSex" class="form-select" required>
-              <option value="M">M</option>
-              <option value="F">F</option>
+              <option value="M">Male</option>
+              <option value="F">Female</option>
             </select>
           </div>
-        </div>
-        <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
           <div>
             <label class="form-label">Current Location</label>
             <select id="inputLocSelect" class="form-select" onchange="handlePersonnelLocationChange()" required>
@@ -740,11 +760,14 @@
             <input type="text" id="inputLocCustom" class="form-input" placeholder="Enter a new location" style="display:none; margin-top:0.5rem;">
             <input type="hidden" id="inputLoc">
           </div>
+        </div>
+        <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
           <div>
             <label class="form-label">Cell</label>
-            <select id="inputCell" class="form-select">
+            <select id="inputCell" class="form-select" onchange="handlePersonnelCellChange()">
               <option value="">Select Cell</option>
             </select>
+            <input type="text" id="inputCellCustom" class="form-input" placeholder="Enter cell" maxlength="60" style="display:none; margin-top:0.5rem;">
           </div>
           <div>
             <label class="form-label">Contact No.</label>
@@ -792,7 +815,7 @@
     function updateLoggedInUserDisplay() {
       var loginUser = null;
       try { loginUser = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch (e) {}
-      var name = (loginUser && (loginUser.fullName || loginUser.username || loginUser.email)) || sessionStorage.getItem('username') || 'User';
+      var name = (loginUser && (loginUser.username || loginUser.fullName || loginUser.email)) || sessionStorage.getItem('username') || 'User';
       var displayEl = document.getElementById('displayUsername');
       if (displayEl) displayEl.textContent = name;
       var navNameEl = document.getElementById('navDropdownName');
@@ -805,6 +828,20 @@
         return u ? (u.username || u.email || u.fullName || 'Unknown user') : 'Unknown user';
       } catch (e) {
         return 'Unknown user';
+      }
+    }
+
+    function getDisplayUserId(value) {
+      const userId = String(value || getCurrentUserId());
+      try {
+        const users = JSON.parse(window.neonStorage.getItem('dit_stores_users') || '[]');
+        const matchedUser = Array.isArray(users) && users.find(function (user) {
+          return [user.username, user.userId, user.email, user.fullName]
+            .some(function (identifier) { return String(identifier || '').toLowerCase() === userId.toLowerCase(); });
+        });
+        return matchedUser ? (matchedUser.username || userId) : userId;
+      } catch (e) {
+        return userId;
       }
     }
     // --- Configuration & Constants ---
@@ -888,8 +925,6 @@
         document.querySelectorAll('[onclick*="deletePersonnel"], [onclick*="confirmDelete"]').forEach(function(el){ el.style.display = 'none'; });
       }
       loadData();
-      const manageCellsButton=document.getElementById('manageCellsButton');
-      if(manageCellsButton && _isAdmin) manageCellsButton.style.display='inline-flex';
       populatePersonnelCellSelect();
       populatePersonnelRosterFilters();
       initRankSelect();
@@ -974,6 +1009,7 @@
             rank: source.rank || target.rank,
             name: source.name || target.name,
             arm: source.unit || source.arm || target.arm,
+            sex: source.sex || target.sex,
             loc: source.cloc || source.location || target.loc,
             contactNo: source.contactNo || source.phone || target.contactNo
           };
@@ -1013,7 +1049,9 @@
     }
     function getPersonnelCellDirectory() {
       const used=(personnel||[]).map(p=>String(p.cell||'').trim()).filter(Boolean);
-      return [...new Set([...DEFAULT_PERSONNEL_CELLS,...getSavedPersonnelCells(),...used])].sort((a,b)=>a.localeCompare(b));
+      const defaults=new Set(DEFAULT_PERSONNEL_CELLS.map(cell=>cell.toLocaleLowerCase()));
+      const saved=getSavedPersonnelCells().filter(cell=>!defaults.has(cell.toLocaleLowerCase()));
+      return [...new Set([...saved,...used])].sort((a,b)=>a.localeCompare(b));
     }
     function savePersonnelCellDirectory(cells) {
       if (!isPersonnelAdmin()) { showToast('error','Only administrators can manage department cells.'); return false; }
@@ -1042,15 +1080,55 @@
     function populatePersonnelCellSelect(selectedValue) {
       const select=document.getElementById('inputCell'); if(!select)return;
       const prior=selectedValue!==undefined?String(selectedValue||''):select.value;
-      const cells=getPersonnelCellDirectory();
-      select.innerHTML='<option value="">Select Cell</option>'+cells.map(v=>`<option value="${v.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('');
-      if(prior&&!cells.includes(prior)){const opt=document.createElement('option');opt.value=prior;opt.textContent=prior;select.appendChild(opt);}
-      if(prior)select.value=prior;
+      const custom=document.getElementById('inputCellCustom');
+      const cells=[...new Set((personnel||[]).map(person=>String(person.cell||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      select.innerHTML='<option value="">Select Cell</option>'+cells.map(cell=>`<option value="${cell.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${cell.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('')+'<option value="__other__">Other (enter cell)</option>';
+      if(prior==='__other__'){select.value='__other__';if(custom)custom.value='';}
+      else if(prior&&cells.includes(prior))select.value=prior;
+      else if(prior){select.value='__other__';if(custom)custom.value=prior;}
+      handlePersonnelCellChange();
+    }
+    function handlePersonnelCellChange() {
+      const select=document.getElementById('inputCell'),custom=document.getElementById('inputCellCustom');
+      if(!select||!custom)return;
+      const other=select.value==='__other__';
+      custom.style.display=other?'block':'none';
+      custom.required=other;
+      if(!other)custom.value='';
+    }
+    function populatePersonnelGradeSelect(selectedValue) {
+      const select=document.getElementById('inputGrade');if(!select)return;
+      const prior=selectedValue!==undefined?String(selectedValue||''):select.value;
+      const custom=document.getElementById('inputGradeCustom');
+      const grades=[...new Set((personnel||[]).map(person=>String(person.grade||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+      select.innerHTML='<option value="">Select Grade</option>'+grades.map(grade=>`<option value="${grade.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${grade.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`).join('')+'<option value="__other__">Other (enter grade)</option>';
+      if(prior==='__other__'){select.value='__other__';if(custom)custom.value='';}
+      else if(prior&&grades.includes(prior))select.value=prior;
+      else if(prior){select.value='__other__';if(custom)custom.value=prior;}
+      handlePersonnelGradeChange();
+    }
+    function handlePersonnelGradeChange() {
+      const select=document.getElementById('inputGrade'),custom=document.getElementById('inputGradeCustom');
+      if(!select||!custom)return;
+      const other=select.value==='__other__';
+      custom.style.display=other?'block':'none';
+      custom.required=other;
+      if(!other)custom.value='';
     }
     function ensurePersonnelCellOption(value) { populatePersonnelCellSelect(value); }
     function populatePersonnelRosterFilters() {
       const el=document.getElementById('personnelCellFilter');if(!el)return;const old=el.value;const cells=getPersonnelCellDirectory();
-      el.innerHTML='<option value="">All Cells</option>'+cells.map(c=>'<option value="'+c.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');if(cells.includes(old))el.value=old;
+      el.innerHTML='<option value="">All Cells</option>'+cells.map(c=>'<option value="'+c.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+c.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');if(cells.includes(old))el.value=old;updateRosterFilterClearButtons();
+    }
+    function updateRosterFilterClearButtons() {
+      ['personnelUnitFilter','personnelSexFilter','personnelCellFilter'].forEach(id => {
+        const select=document.getElementById(id),wrap=select?.closest('.roster-filter-wrap');
+        if(wrap)wrap.classList.toggle('has-value',!!select.value);
+      });
+    }
+    function clearRosterFilter(id) {
+      const select=document.getElementById(id);if(!select)return;
+      select.value='';updateRosterFilterClearButtons();renderTable();
     }
     function refreshParadeCellOptions() { populatePersonnelRosterFilters(); }
     function openCellManager() {
@@ -1072,7 +1150,7 @@
         if (!window.neonStorage) return;
         const existing = JSON.parse(window.neonStorage.getItem('dit_admin_personnel_notifications') || '[]');
         const actor = (() => { try { return JSON.parse(sessionStorage.getItem('loggedInUser') || '{}'); } catch(e) { return {}; } })();
-        existing.unshift({id:'personnel-'+Date.now(), type:'personnel_added', module:'Personnel Management', record, actorName:actor.fullName || actor.username || actor.email || record.addedBy, createdAt:new Date().toISOString(), read:false});
+        existing.unshift({id:'personnel-'+Date.now(), type:'personnel_added', module:'Personnel Management', record, actorName:actor.username || actor.fullName || actor.email || record.addedBy, createdAt:new Date().toISOString(), read:false});
         window.neonStorage.setItem('dit_admin_personnel_notifications', JSON.stringify(existing.slice(0,300)));
       } catch(e) { console.warn('Admin notification could not be saved', e); }
     }
@@ -1177,7 +1255,7 @@
         let matchesSearch = true;
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
-          matchesSearch = [p.name, p.no, p.rank, p.contactNo, p.arm, p.loc, p.cell, p.userId]
+          matchesSearch = [p.name, p.no, p.rank, p.grade, p.contactNo, p.arm, p.loc, p.cell, p.userId]
             .some(value => String(value || '').toLowerCase().includes(q));
         }
         return matchesFilter && matchesSearch;
@@ -1186,18 +1264,19 @@
       displayData.sort(comparePersonnelTableOrder);
 
       if (displayData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:3rem; color:var(--muted); background: var(--bg-secondary);">No personnel found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:3rem; color:var(--muted); background: var(--bg-secondary);">No personnel found.</td></tr>`;
       } else {
         displayData.forEach((p, index) => {
           const tr = document.createElement('tr');
-          const userId = p.userId || getCurrentUserId();
+          const userId = getDisplayUserId(p.userId || getCurrentUserId());
           tr.innerHTML = `
             <td style="color:var(--muted); font-size:0.8rem;">${index + 1}</td>
             <td style="font-weight:600;">${p.no}</td>
             <td>${p.rank}</td>
             <td>${p.name}</td>
-            <td>${p.sex || '-'}</td>
-            <td>${p.arm}</td>
+            <td>${p.grade || '-'}</td>
+            <td>${getPersonnelDisplaySex(p)}</td>
+            <td>${getPersonnelDisplayUnit(p)}</td>
             <td style="color:var(--muted);">${p.loc || '-'}</td>
             <td>${p.cell || '-'}</td>
             <td>${p.contactNo || '-'}</td>
@@ -1246,17 +1325,25 @@
       });
 
       // Update Category Breakdown
-      document.getElementById('countOfficers').innerText = activePersonnel.filter(p => OFFICER_RANKS.includes(p.rank) && !['DCS','Intern','National Service'].includes(p.arm)).length;
-      document.getElementById('countSoldiers').innerText = activePersonnel.filter(p => !OFFICER_RANKS.includes(p.rank) && !['DCS','Intern','National Service'].includes(p.arm)).length;
-      document.getElementById('countDCS').innerText = activePersonnel.filter(p => p.arm === 'DCS').length;
-      const internsEl=document.getElementById('countInterns'), nsEl=document.getElementById('countNationalService');
-      if(internsEl) internsEl.textContent=activePersonnel.filter(p => getPersonnelEngagementType(p)==='Intern').length;
-      if(nsEl) nsEl.textContent=activePersonnel.filter(p => getPersonnelEngagementType(p)==='National Service').length;
-      const maleEl=document.getElementById('countMale'), femaleEl=document.getElementById('countFemale');
-      if(maleEl)maleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='M').length;
-      if(femaleEl)femaleEl.textContent=activePersonnel.filter(p=>normalizePersonnelSex(p.sex)==='F').length;
-      const sexBody=document.getElementById('personnelSexYearBody');if(sexBody){const years={};activePersonnel.forEach(p=>{const raw=p.year||p.joinYear||p.yearOfService||p.dateAdded||p.createdAt||'';const m=String(raw).match(/(?:19|20)\d{2}/);const y=m?m[0]:'Year not recorded';years[y]=years[y]||{m:0,f:0};const sx=normalizePersonnelSex(p.sex);if(sx==='M')years[y].m++;else if(sx==='F')years[y].f++;});const keys=Object.keys(years).sort((a,b)=>a==='Year not recorded'?1:b==='Year not recorded'?-1:Number(b)-Number(a));sexBody.innerHTML=keys.length?keys.map(y=>'<tr><td>'+y+'</td><td>'+years[y].m+'</td><td>'+years[y].f+'</td><td>'+(years[y].m+years[y].f)+'</td></tr>').join(''):'<tr><td colspan="4">No personnel records</td></tr>';}
-
+      const regularPersonnel = activePersonnel.filter(p => !['DCS','Intern','National Service'].includes(normalizePersonnelUnit(p.arm)));
+      const categoryPersonnel = {
+        Officers: regularPersonnel.filter(p => OFFICER_RANKS.includes(p.rank)),
+        Soldiers: regularPersonnel.filter(p => !OFFICER_RANKS.includes(p.rank)),
+        DCS: activePersonnel.filter(p => normalizePersonnelUnit(p.arm) === 'DCS'),
+        Interns: activePersonnel.filter(p => getPersonnelEngagementType(p) === 'Intern'),
+        NationalService: activePersonnel.filter(p => getPersonnelEngagementType(p) === 'National Service')
+      };
+      const countCategory = (category, countId) => {
+        const people = categoryPersonnel[category];
+        document.getElementById(countId).textContent = people.length;
+        document.getElementById(countId + 'Male').textContent = people.filter(p => normalizePersonnelSex(p.sex) === 'M').length;
+        document.getElementById(countId + 'Female').textContent = people.filter(p => normalizePersonnelSex(p.sex) === 'F').length;
+      };
+      countCategory('Officers', 'countOfficers');
+      countCategory('Soldiers', 'countSoldiers');
+      countCategory('DCS', 'countDCS');
+      countCategory('Interns', 'countInterns');
+      countCategory('NationalService', 'countNationalService');
     }
 
     function updateFilterBar(count) {
@@ -1304,6 +1391,16 @@
       if (v === 'dcs') return 'DCS';
       return String(value || '').trim();
     }
+    function getPersonnelDisplaySex(person) {
+      const sex = normalizePersonnelSex(person.sex);
+      if (sex === 'M') return 'Male';
+      if (sex === 'F') return 'Female';
+      return person.sex || '-';
+    }
+    function getPersonnelDisplayUnit(person) {
+      const unit = normalizePersonnelUnit(person.arm);
+      return unit || '-';
+    }
     function normalizePersonnelCell(value) {
       return String(value || '').trim().toLocaleLowerCase();
     }
@@ -1312,23 +1409,37 @@
       const thead = document.getElementById('paradeTableHead');
       const tbody = document.getElementById('paradeTableBody');
       const tfoot = document.getElementById('paradeTableFoot');
+      const printTableHead = document.getElementById('paradePrintTableHead');
+      const printTableBody = document.getElementById('paradePrintTableBody');
       
       // Set Date for Print Header
       const now = new Date();
       const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
-      document.getElementById('printDateDisplay').innerText = "Date: " + dateStr;
 
-      let headerHTML = `<tr><th>SRL</th><th>SVC NO.</th><th>RANK</th><th>NAME</th>`;
+      const printCellName = document.getElementById('personnelCellFilter')?.value || 'All Cells';
+      document.getElementById('paradePrintTitle').textContent = printCellName + ' - Daily Parade State';
+      const colGroup = document.getElementById('paradeColGroup');
+      const detailHeaders = ['SRL','SVC NO.','RANK','NAME'];
+      if (colGroup) {
+        colGroup.innerHTML = '<col class="c-srl"><col class="c-svc"><col class="c-rank"><col class="c-name">' +
+          PARADE_COLUMNS.map(() => '<col class="c-st">').join('');
+        document.getElementById('paradeTable')?.style.setProperty('--st-w', (70 / PARADE_COLUMNS.length).toFixed(2) + '%');
+      }
+      let headerHTML = `<tr>${detailHeaders.map(label => `<th>${label}</th>`).join('')}`;
       PARADE_COLUMNS.forEach(s => headerHTML += `<th>${s.label}</th>`);
       headerHTML += `</tr>`;
       thead.innerHTML = headerHTML;
+      printTableHead.innerHTML = '<tr><th>SRL</th><th>SVC NO.</th><th>RANK</th><th>NAME</th><th>STATUS</th></tr>' +
+        '<tr class="print-column-codes"><th>(a)</th><th>(b)</th><th>(c)</th><th>(d)</th><th>(e)</th></tr>';
+      printTableBody.innerHTML = '';
       
       tbody.innerHTML = '';
       const sortedData = [...personnel].sort(comparePersonnelTableOrder);
       const unitFilter = document.getElementById('personnelUnitFilter')?.value || '';
       const sexFilter = document.getElementById('personnelSexFilter')?.value || '';
       const cellFilter = document.getElementById('personnelCellFilter')?.value || '';
-      const summary=document.getElementById('paradeSelectionSummary'); if(summary)summary.textContent='Filters: '+(unitFilter||'All units')+' · '+(sexFilter==='M'?'Male':sexFilter==='F'?'Female':'All sexes')+' · '+(cellFilter||'All cells');
+      document.getElementById('printDateDisplay').innerText = 'Date: ' + dateStr;
+      const summary=document.getElementById('paradeSelectionSummary'); if(summary)summary.textContent='Filters: '+(unitFilter||'All units')+' · '+(sexFilter==='M'?'Male':sexFilter==='F'?'Female':'All sex')+' · '+(cellFilter||'All cells');
       const activeData = sortedData.filter(p =>
         p.status !== 'Posted' &&
         (!unitFilter || normalizePersonnelUnit(p.arm) === unitFilter) &&
@@ -1338,16 +1449,21 @@
       const counts = {};
       PARADE_COLUMNS.forEach(s => counts[s.value] = 0);
       const totalCount = activeData.length;
+      const escapePrintValue = value => String(value == null ? '' : value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
       if (totalCount === 0) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td colspan="${4 + PARADE_COLUMNS.length}" style="text-align:center;padding:2rem;color:var(--muted);">No personnel match the selected filters. Check the Unit, Sex and Cell selections, or clear the filters.</td>`;
+        tr.innerHTML = `<td colspan="${detailHeaders.length + PARADE_COLUMNS.length}" style="text-align:center;padding:2rem;color:var(--muted);">No personnel match the selected filters. Check the Unit, Sex and Cell selections, or clear the filters.</td>`;
         tbody.appendChild(tr);
+        const printEmptyRow = document.createElement('tr');
+        printEmptyRow.innerHTML = '<td colspan="5" style="text-align:center;padding:2mm;">No personnel match the selected Cell.</td>';
+        printTableBody.appendChild(printEmptyRow);
       }
 
       activeData.forEach((p, index) => {
         if(counts[p.status] !== undefined) counts[p.status]++;
         const tr = document.createElement('tr');
-        let html = `<td>${index + 1}</td><td style="font-weight:600;">${p.no}</td><td>${p.rank}</td><td>${p.name}</td>`;
+        const detailValues = [index + 1, p.no || '-', p.rank || '-', p.name || '-'];
+        let html = detailValues.map((value, columnIndex) => `<td${columnIndex === 1 ? ' style="font-weight:600;"' : ''}>${escapePrintValue(value)}</td>`).join('');
         PARADE_COLUMNS.forEach(s => {
           const isActive = (p.status === s.value);
           const activeClass = isActive ? 'active' : '';
@@ -1355,30 +1471,31 @@
         });
         tr.innerHTML = html;
         tbody.appendChild(tr);
+
+        const printRow = document.createElement('tr');
+        const statusLabel = STATUS_CONFIG.find(status => status.value === p.status)?.label || p.status || '-';
+        const printValues = [index + 1, p.no || '-', p.rank || '-', p.name || '-', statusLabel];
+        printRow.innerHTML = printValues.map((value, columnIndex) => `<td${columnIndex === 1 ? ' style="font-weight:600;"' : ''}>${escapePrintValue(value)}</td>`).join('');
+        printTableBody.appendChild(printRow);
       });
 
       // Screen Footer
-      let footHtml = `<tr><td colspan="4">NO. ON ROLL = ${totalCount}</td>`;
+      let footHtml = `<tr><td colspan="${detailHeaders.length}">NO. ON ROLL = ${totalCount}</td>`;
       PARADE_COLUMNS.forEach(s => footHtml += `<td style="text-align:center;">${counts[s.value]}</td>`);
       footHtml += `</tr>`;
       tfoot.innerHTML = footHtml;
 
       // Print Summary
       const summaryEl = document.getElementById('printSummaryContainer');
+      const additionalStatusSummary = PARADE_COLUMNS
+        .filter(status => status.value !== 'Present' && status.value !== 'Absent')
+        .map(status => `<div class="summary-item">${escapePrintValue(status.label)}: <span>${counts[status.value] || 0}</span></div>`)
+        .join('');
       let summaryHTML = `<div class="summary-row">
-          <div class="summary-item">No. on Roll = <span>${totalCount}</span></div>
-          <div class="summary-item">Present = <span>${counts['Present']}</span></div>
-          <div class="summary-item">Absent = <span>${counts['Absent']}</span></div>
-          <div class="summary-item">Sick = <span>${counts['Sick']}</span></div>
-          <div class="summary-item">Leave = <span>${counts['Leave']}</span></div>
-          <div class="summary-item">Duty = <span>${counts['Duty']}</span></div>
-          <div class="summary-item">Duty off = <span>${counts['Duty-off']}</span></div>
-          <div class="summary-item">Excuse duty = <span>${counts['Excuse Duty']}</span></div>
-          <div class="summary-item">Awol = <span>${counts['AWOL']}</span></div>
-          <div class="summary-item">Attachment = <span>${counts['Attachment']}</span></div>
-          <div class="summary-item">Course = <span>${counts['Course']}</span></div>
-          <div class="summary-item">Ops = <span>${counts['Ops']}</span></div>
-          <div class="summary-item">Pre-ops = <span>${counts['Pre-ops']}</span></div>
+          <div class="summary-item">No. on Roll: <span>${totalCount}</span></div>
+          <div class="summary-item">Present: <span>${counts['Present'] || 0}</span></div>
+          <div class="summary-item">Absent: <span>${counts['Absent'] || 0}</span></div>
+          ${additionalStatusSummary}
       </div>`;
       summaryEl.innerHTML = summaryHTML;
     }
@@ -1404,17 +1521,18 @@
       PARADE_COLUMNS.forEach(s => counts[s.value] = 0);
       activeData.forEach(p => { if(counts[p.status] !== undefined) counts[p.status]++; });
 
-      let headerRow = ["SRL","SVC NO.","RANK","NAME", ...PARADE_COLUMNS.map(s => s.label)];
-      let csvContent = headerRow.join(",") + "\n";
+      const detailHeaders = ["SRL","SVC NO.","RANK","NAME"];
+      let headerRow = [...detailHeaders, ...PARADE_COLUMNS.map(s => s.label)];
+      let csvContent = headerRow.map(csvEscape).join(",") + "\n";
 
       activeData.forEach((p, index) => {
-        let row = [index + 1, p.no, p.rank, `"${p.name}"`];
+        let row = [index + 1, p.no, p.rank, p.name];
         PARADE_COLUMNS.forEach(s => row.push(p.status === s.value ? "X" : ""));
-        csvContent += row.join(",") + "\n";
+        csvContent += row.map(csvEscape).join(",") + "\n";
       });
 
-      let totalRow = [`NO. ON ROLL = ${activeData.length}`, "", "", "", ...PARADE_COLUMNS.map(s => counts[s.value])];
-      csvContent += totalRow.join(",") + "\n";
+      let totalRow = [`NO. ON ROLL = ${activeData.length}`, ...Array(detailHeaders.length - 1).fill(''), ...PARADE_COLUMNS.map(s => counts[s.value])];
+      csvContent += totalRow.map(csvEscape).join(",") + "\n";
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement("a");
@@ -1425,7 +1543,7 @@
     }
 
     // --- Personnel Import / Export (CSV) ---
-    const PERSONNEL_CSV_HEADERS = ["SRL", "SVC NO.", "RANK", "NAME", "SEX", "UNIT", "LOCATION", "CELL", "CONTACT NO.", "STATUS"];
+    const PERSONNEL_CSV_HEADERS = ["SRL", "SVC NO.", "RANK", "GRADE", "NAME", "SEX", "UNIT", "LOCATION", "CELL", "CONTACT NO.", "STATUS"];
 
     function csvEscape(v) {
       const str = String(v ?? '');
@@ -1442,9 +1560,10 @@
         SRL: i + 1,
         'SVC NO.': p.no,
         RANK: p.rank,
+        GRADE: p.grade || '',
         NAME: p.name,
-        SEX: p.sex || '',
-        UNIT: p.arm,
+        SEX: getPersonnelDisplaySex(p),
+        UNIT: getPersonnelDisplayUnit(p),
         LOCATION: p.loc,
         CELL: p.cell || '',
         'CONTACT NO.': p.contactNo || '',
@@ -1489,16 +1608,26 @@
       const file = event.target.files[0];
       event.target.value = '';
       if (!file) return;
+      const isExcelFile = /\.(xlsx|xls)$/i.test(file.name);
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const rows = parseCSV(reader.result);
+          let rows;
+          if (isExcelFile) {
+            if (typeof XLSX === 'undefined') throw new Error('Excel import library is unavailable');
+            const workbook = XLSX.read(reader.result, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false, defval: '' });
+          } else {
+            rows = parseCSV(reader.result);
+          }
           if (rows.length < 2) throw new Error('empty');
           const header = rows[0].map(h => h.trim().toUpperCase());
           const col = (...names) => header.findIndex(h => names.includes(h));
           const idx = {
             no: col('SVC NO.', 'SVC NO', 'SERVICE NO.', 'SERVICE NO', 'NO'),
             rank: col('RANK'),
+            grade: col('GRADE'),
             name: col('NAME'),
             sex: col('SEX'),
             arm: col('UNIT', 'ARM'),
@@ -1512,14 +1641,14 @@
           const validStatuses = STATUS_CONFIG.map(s => s.value);
           let added = 0, updated = 0;
           rows.slice(1).forEach((r, i) => {
-            const get = k => idx[k] >= 0 ? (r[idx[k]] || '').trim() : '';
+            const get = k => idx[k] >= 0 ? String(r[idx[k]] ?? '').trim() : '';
             const no = get('no'), name = get('name');
             if (!no || !name) return;
             let sex = get('sex').toUpperCase().charAt(0);
             if (sex !== 'M' && sex !== 'F') sex = '';
             const status = validStatuses.find(v => v.toLowerCase() === get('status').toLowerCase()) || 'Present';
             const importedArm = get('arm') || 'Army';
-            const rec = { no, rank: get('rank'), name, sex, arm: importedArm === 'DCE' ? 'DCS' : importedArm, loc: get('loc'), cell: get('cell'), contactNo: get('contactNo'), status };
+            const rec = { no, rank: get('rank'), grade: get('grade'), name, sex, arm: importedArm === 'DCE' ? 'DCS' : importedArm, loc: get('loc'), cell: get('cell'), contactNo: get('contactNo'), status, sourceModule: 'personnel' };
             const existing = personnel.find(p => p.no === no);
             if (existing) { Object.assign(existing, rec); updated++; }
             else { personnel.push({ id: Date.now() + i, ...rec }); added++; }
@@ -1531,10 +1660,11 @@
           renderStatusGrid();
           showToast('success', `Import complete: ${added} added, ${updated} updated`);
         } catch (err) {
-          showToast('error', 'Import failed: check the CSV format');
+          showToast('error', 'Import failed: check the CSV or Excel format');
         }
       };
-      reader.readAsText(file);
+      if (isExcelFile) reader.readAsArrayBuffer(file);
+      else reader.readAsText(file);
     }
 
     // --- Personnel Filter Logic ---
@@ -1610,13 +1740,16 @@
 
       menu.innerHTML = itemsHTML;
       menu.style.display = 'block'; 
+      const gap = 6;
+      const margin = 8;
+      const clickX = Number.isFinite(event.clientX) ? event.clientX : rect.left;
+      const clickY = Number.isFinite(event.clientY) ? event.clientY : rect.bottom;
+      const availableHeight = Math.max(100, window.innerHeight - clickY - gap - margin);
+      menu.style.maxHeight = `${availableHeight}px`;
       const menuHeight = menu.offsetHeight;
-      let top = rect.bottom + 5;
-      let left = rect.right;
-      if (top + menuHeight > window.innerHeight) top = rect.top - menuHeight - 5;
-      if (left + 220 > window.innerWidth) left = rect.left - 220;
-      if (top < 10) top = 10;
-      if (left < 10) left = 10;
+      const menuWidth = menu.offsetWidth;
+      const left = Math.max(margin, Math.min(clickX, window.innerWidth - menuWidth - margin));
+      const top = Math.max(margin, Math.min(clickY + gap, window.innerHeight - menuHeight - margin));
 
       menu.style.top = `${top}px`;
       menu.style.left = `${left}px`;
@@ -1663,21 +1796,29 @@
     // --- Personnel Modal ---
     function openModal(isEdit = false, data = null) {
       document.getElementById('addPersonnelForm').reset();
+      const serviceNumberInput = document.getElementById('inputNo');
+      serviceNumberInput.readOnly = false;
+      delete serviceNumberInput.dataset.previousValue;
       populatePersonnelCellSelect();
+      handlePersonnelCellChange();
+      populatePersonnelGradeSelect();
       refreshPersonnelDatalists();
       document.getElementById('modalTitle').innerText = isEdit ? "Edit Personnel" : "Add New Personnel";
       document.getElementById('editId').value = isEdit ? data.id : "";
       if (isEdit && data) {
-        let category = ['Intern','National Service'].includes(data.arm) ? data.arm : (data.arm === 'DCS' ? 'DCS' : (OFFICER_RANKS.includes(data.rank) ? 'Officer' : 'Soldier'));
+        const normalizedArm = normalizePersonnelUnit(data.arm);
+        const normalizedRank = String(data.rank || '').trim().toUpperCase();
+        const normalizedSex = normalizePersonnelSex(data.sex);
+        let category = ['Intern','National Service'].includes(normalizedArm) ? normalizedArm : (normalizedArm === 'DCS' ? 'DCS' : (OFFICER_RANKS.includes(normalizedRank) ? 'Officer' : 'Soldier'));
         document.getElementById('inputCategory').value = category;
-        document.getElementById('inputNo').value = data.no.replace('GH/', ''); 
-        document.getElementById('inputArm').value = data.arm;
+        document.getElementById('inputNo').value = String(data.no || '').replace(/^GH\//i, '');
+        document.getElementById('inputArm').value = normalizedArm;
         document.getElementById('inputName').value = data.name;
-        document.getElementById('inputSex').value = data.sex || 'M';
+        populatePersonnelGradeSelect(data.grade || '');
+        document.getElementById('inputSex').value = ['M','F'].includes(normalizedSex) ? normalizedSex : 'M';
         refreshPersonnelDatalists(data.loc || '');
         document.getElementById('inputLoc').value = data.loc || '';
         ensurePersonnelCellOption(data.cell || '');
-        document.getElementById('inputCell').value = data.cell || '';
         document.getElementById('inputContactNo').value = data.contactNo || '';
         refreshPersonnelDatalists();
       } else {
@@ -1690,12 +1831,14 @@
       checkPrefixLogic();
       if (isEdit && data) {
         const rankSelect = document.getElementById('inputRank');
-        const availableRanks = ['DCS','Intern','National Service'].includes(data.arm) ? ['N/A'] : (data.arm && OFFICER_RANKS.includes(data.rank) ? OFFICER_RANKS : SOLDIER_RANKS);
-        if (availableRanks.includes(data.rank)) {
-          rankSelect.value = data.rank;
-        } else if (!['DCS','Intern','National Service'].includes(data.arm)) {
+        const normalizedArm = normalizePersonnelUnit(data.arm);
+        const normalizedRank = String(data.rank || '').trim().toUpperCase();
+        const availableRanks = ['DCS','Intern','National Service'].includes(normalizedArm) ? ['N/A'] : (OFFICER_RANKS.includes(normalizedRank) ? OFFICER_RANKS : SOLDIER_RANKS);
+        if (availableRanks.includes(normalizedRank)) {
+          rankSelect.value = normalizedRank;
+        } else if (!['DCS','Intern','National Service'].includes(normalizedArm)) {
           rankSelect.value = CUSTOM_RANK_VALUE;
-          document.getElementById('inputCustomRank').value = data.rank;
+          document.getElementById('inputCustomRank').value = String(data.rank || '');
           checkPrefixLogic();
         }
       }
@@ -1719,6 +1862,15 @@
       const rankEl = document.getElementById('inputRank');
       const customRankEl = document.getElementById('inputCustomRank');
       const currentRank = rankEl ? rankEl.value : '';
+      if (['Intern','National Service'].includes(category)) {
+        if (!inputEl.readOnly && inputEl.value.trim() !== 'N/A') inputEl.dataset.previousValue = inputEl.value;
+        inputEl.value = 'N/A';
+        inputEl.readOnly = true;
+      } else if (inputEl.readOnly) {
+        inputEl.value = inputEl.dataset.previousValue || '';
+        delete inputEl.dataset.previousValue;
+        inputEl.readOnly = false;
+      }
 
       if (category === 'Officer') {
         prefixEl.classList.add('visible');
@@ -1788,11 +1940,14 @@
       const rank = rankValue === CUSTOM_RANK_VALUE ? customRank : rankValue;
       let arm = document.getElementById('inputArm').value;
       const name = document.getElementById('inputName').value;
+      const gradeSelect = document.getElementById('inputGrade');
+      const grade = gradeSelect.value === '__other__' ? document.getElementById('inputGradeCustom').value.trim() : gradeSelect.value.trim();
       const sex = document.getElementById('inputSex').value;
       handlePersonnelLocationChange();
       const loc = document.getElementById('inputLoc').value.trim();
       const contactNo = document.getElementById('inputContactNo').value.trim();
-      const cell = document.getElementById('inputCell').value.trim();
+      const cellSelect = document.getElementById('inputCell');
+      const cell = cellSelect.value === '__other__' ? document.getElementById('inputCellCustom').value.trim() : cellSelect.value.trim();
       const category = document.getElementById('inputCategory').value;
       if (['Intern','National Service'].includes(category)) arm = category;
       const engagementType = ['Intern','National Service'].includes(arm) ? arm : '';
@@ -1809,11 +1964,11 @@
       if (editId) {
         const index = personnel.findIndex(p => p.id == editId);
         if (index !== -1) {
-          personnel[index] = { ...personnel[index], no: finalNo, rank, arm, name, sex, loc, cell, contactNo, personnelType: engagementType || personnel[index].personnelType || '', userId: currentUserId };
+          personnel[index] = { ...personnel[index], no: finalNo, rank, grade, arm, name, sex, loc, cell, contactNo, personnelType: engagementType || personnel[index].personnelType || '', userId: currentUserId };
           logActivity('Personnel updated', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
         }
       } else {
-        personnel.push({ id: Date.now(), no: finalNo, rank, arm, name, sex, loc, cell, contactNo, personnelType: engagementType, status: 'Present', userId: currentUserId, sourceModule: 'personnel' });
+        personnel.push({ id: Date.now(), no: finalNo, rank, grade, arm, name, sex, loc, cell, contactNo, personnelType: engagementType, status: 'Present', userId: currentUserId, sourceModule: 'personnel' });
         logActivity('Personnel added', rank + ' ' + name + ' (' + finalNo + ') — ' + arm + ', ' + loc);
       }
       if (!saveData()) return;
@@ -1858,6 +2013,7 @@
     // Removed closeInvModal() from the overlay listener
     document.getElementById('globalOverlay').addEventListener('click', () => { closeModal(); closeActionMenu(); });
     document.addEventListener('click', (e) => { if (!e.target.closest('.action-btn') && !e.target.closest('.floating-dropdown')) closeActionMenu(); });
+    document.getElementById('actionDropdown').addEventListener('mouseleave', closeActionMenu);
     document.addEventListener('keydown', (e) => { if(e.key === 'Escape') { closeModal(); closeActionMenu(); } });
 
     /* --- ACTIVITY LOGGING --- */

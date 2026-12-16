@@ -116,7 +116,7 @@
         box-shadow: 0 4px 12px var(--primary-glow);
       }
       .user-display {
-        font-size: 0.8rem;
+        font-size: 14px;
         color: var(--text-muted);
         background: rgba(8, 145, 178, 0.05);
         padding: 6px 12px;
@@ -128,7 +128,14 @@
       }
       .user-display strong {
         color: var(--primary-dark);
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .login-user-icon {
+        width: 16px;
+        height: 16px;
+        color: #16a34a;
+        flex-shrink: 0;
       }
       .theme-toggle { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: 9px; background: var(--card-bg); color: var(--text-muted); cursor: pointer; transition: all .2s ease; }
       .theme-toggle:hover { color: var(--primary); border-color: var(--primary); transform: translateY(-1px); }
@@ -143,22 +150,21 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 10px 18px;
-        background: var(--text-main);
+        padding: 8px 14px;
+        background: #1e293b;
         color: #fff;
-        border: none;
-        border-radius: 24px;
+        border: 1px solid #1e293b;
+        border-radius: 8px;
         font-family: inherit;
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 14px;
         cursor: pointer;
         white-space: nowrap;
         transition: all 0.2s;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
       }
       .nav-toggle-btn:hover {
-        background: #1e293b;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+        background: #334155;
+        border-color: #334155;
       }
       .nav-toggle-btn svg {
         flex-shrink: 0;
@@ -166,14 +172,15 @@
       .nav-dropdown-menu {
         position: absolute;
         top: calc(100% + 10px);
-        left: 0;
+        right: 0;
+        left: auto;
         width: 240px;
         background: var(--card-bg);
         border-radius: 14px;
         box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
         border: 1px solid var(--border-color);
         padding: 10px;
-        z-index: 200;
+        z-index: 10000;
         opacity: 0;
         visibility: hidden;
         transform: translateY(-6px);
@@ -189,12 +196,14 @@
         align-items: center;
         gap: 12px;
         padding: 8px 10px 14px 10px;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 4px;
       }
       .nav-dropdown-avatar {
         width: 38px;
         height: 38px;
         border-radius: 10px;
-        background: var(--primary);
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
         color: #fff;
         display: flex;
         align-items: center;
@@ -220,15 +229,20 @@
         gap: 8px;
         padding: 10px 12px;
         border-radius: 8px;
-        font-size: 0.85rem;
+        font-size: 14px;
         font-weight: 600;
         color: var(--text-main);
         text-decoration: none;
         cursor: pointer;
         transition: background 0.15s;
+        font-family: inherit;
+        background: transparent;
+        border: none;
+        width: 100%;
+        text-align: left;
       }
       .nav-dropdown-item:hover {
-        background: rgba(0, 0, 0, 0.04);
+        background: #f1f5f9;
       }
       .nav-dropdown-item.active {
         background: var(--primary-glow);
@@ -262,10 +276,47 @@
         padding: 6px;
         border-radius: 10px;
         border: 1px solid var(--border-color);
-        width: fit-content;
-        flex-wrap: wrap;
+        width: 100%;
+        min-width: 0;
+        flex-wrap: nowrap;
         align-items: center;
-        overflow: visible;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .tab-strip-viewport {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .tab-strip {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: max-content;
+        min-width: 100%;
+      }
+      .tab-scroll-arrow {
+        display: none;
+        flex: 0 0 34px;
+        width: 34px;
+        height: 36px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--card-bg);
+        color: var(--text-muted);
+        cursor: pointer;
+      }
+      .tab-nav.has-overflow .tab-scroll-arrow { display: inline-flex; }
+      .tab-scroll-arrow:disabled { opacity: .35; cursor: default; }
+      .tab-scroll-arrow svg { width: 15px; height: 15px; }
+      .tab-actions {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 6px;
       }
       .tab-item {
         display: inline-flex;
@@ -280,7 +331,7 @@
         border: none;
         cursor: pointer;
         font-weight: 600;
-        font-size: 0.82rem;
+        font-size: 0.95rem;
         transition: all 0.2s;
         font-family: inherit;
         display: flex;
@@ -361,7 +412,7 @@
         color: var(--text-muted);
         border-radius: 6px;
         cursor: pointer;
-        font-size: 0.78rem;
+        font-size: 0.95rem;
         font-weight: 600;
         font-family: inherit;
         transition: all 0.2s;
@@ -472,7 +523,7 @@
       .print-no-stores {
         padding: 16px 14px;
         color: var(--text-dim);
-        font-size: 0.8rem;
+        font-size: 14px;
         text-align: center;
         font-style: italic;
       }
@@ -598,6 +649,7 @@
       .btn-receive {
         background: var(--success);
         color: #fff;
+        font-size: 0.95rem;
       }
       .btn-receive:hover {
         background: #15803d;
@@ -606,6 +658,7 @@
       .btn-issue {
         background: #f59e0b;
         color: #fff;
+        font-size: 0.95rem;
       }
       .btn-issue:hover {
         background: #d97706;
@@ -695,38 +748,44 @@
         min-width: 130px;
         max-width: 155px;
       }
+      td input {
+        font-size: 1.125rem;
+      }
+      td input[type="text"]:not(.balance) {
+        width: max-content;
+        min-width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+      }
       td:nth-child(2) input {
-        font-size: 0.76rem;
+        font-size: 1.125rem;
         padding: 4px 2px;
-        letter-spacing: -0.2px;
+        letter-spacing: 0;
       }
       th:nth-child(3),
       td:nth-child(3) {
-        width: 88px;
-        min-width: 78px;
-        max-width: 100px;
+        width: auto;
+        min-width: 90px;
       }
       td:nth-child(3) input {
-        font-size: 0.8rem;
+        font-size: 1.125rem;
         padding: 6px 2px;
       }
       th:nth-child(4),
       td:nth-child(4) {
-        width: 70px;
-        min-width: 55px;
-        max-width: 80px;
+        width: auto;
+        min-width: 85px;
       }
       th:nth-child(5),
       td:nth-child(5) {
-        min-width: 120px;
-        max-width: 180px;
+        min-width: 150px;
         text-align: left;
       }
       /* Keep editable Rank and Name values visually consistent with the other table cells. */
       td:nth-child(4) input,
       td:nth-child(5) input {
         font-family: "Space Grotesk", system-ui, sans-serif !important;
-        font-size: 0.76rem !important;
+        font-size: 1.125rem !important;
         font-weight: 400 !important;
         line-height: 1.2 !important;
         padding-top: 4px;
@@ -739,9 +798,8 @@
       }
       th:nth-child(6),
       td:nth-child(6) {
-        width: 130px;
+        width: auto;
         min-width: 120px;
-        max-width: 150px;
         padding-right: 4px;
       }
       td:nth-child(6) .dept-text {
@@ -755,7 +813,7 @@
         padding-left: 4px;
       }
       td:nth-child(7) input {
-        font-size: 0.76rem;
+        font-size: 1.125rem;
         padding: 4px 2px;
       }
       th:nth-child(8),
@@ -778,17 +836,17 @@
       }
       th:nth-child(11),
       td:nth-child(11) {
-        min-width: 140px;
-        max-width: 220px;
+        min-width: 180px;
         text-align: left;
       }
       td:nth-child(11) .rcvd-text {
         text-align: left;
         display: block;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
+        white-space: normal;
+        overflow: visible;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+        max-width: none;
       }
       th:nth-child(12),
       td:nth-child(12) {
@@ -947,7 +1005,14 @@
         font-family: "JetBrains Mono", monospace;
         font-size: 0.75rem;
         color: var(--primary-dark);
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .header-user-icon {
+        width: 16px;
+        height: 16px;
+        color: #16a34a;
+        flex-shrink: 0;
         background: rgba(8, 145, 178, 0.05);
         padding: 3px 6px;
         border-radius: 4px;
@@ -1233,8 +1298,9 @@
         }
         .tab-nav {
           width: 100%;
-          overflow-x: auto;
+          overflow: hidden;
         }
+        .tab-nav .tab-actions { gap: 4px; }
         .table-actions {
           flex-wrap: wrap;
         }
@@ -1532,7 +1598,7 @@
         <div class="header-actions">
           <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch theme" title="Switch theme"><svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.7 6.7 0 0 0 21 12.8z" /></svg><svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg></button>
           <div class="user-display">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="login-user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
@@ -1549,9 +1615,9 @@
             </button>
             <div class="nav-dropdown-menu" id="navDropdownMenu">
               <div class="nav-dropdown-profile">
-                <div class="nav-dropdown-avatar">DIT</div>
+                <div class="nav-dropdown-avatar" id="navDropdownAvatar">DIT</div>
                 <div>
-                  <div class="nav-dropdown-profile-name">Stores System</div>
+                  <div class="nav-dropdown-profile-name" id="navDropdownName">Stores System</div>
                   <div class="nav-dropdown-profile-role">Admin</div>
                 </div>
               </div>
@@ -1570,7 +1636,18 @@
         </div>
       </div>
 
-      <div class="tab-nav" id="tabNav"></div>
+      <div class="tab-nav" id="tabNav">
+        <button type="button" class="tab-scroll-arrow" id="tabScrollLeft" aria-label="Scroll stores left" title="Previous store" onclick="scrollStoreTabs(-1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="tab-strip-viewport" id="tabStripViewport">
+          <div class="tab-strip" id="tabStrip"></div>
+        </div>
+        <button type="button" class="tab-scroll-arrow" id="tabScrollRight" aria-label="Scroll stores right" title="Next store" onclick="scrollStoreTabs(1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <div class="tab-actions" id="tabActions"></div>
+      </div>
 
       <div id="tableContainer"></div>
     </div>
@@ -1752,6 +1829,21 @@
         return memoryStore.currentUser;
       }
 
+      function getDisplayLoginName(value) {
+        var displayValue = String(value || "");
+        try {
+          var users = JSON.parse(memoryStore.getItem("dit_stores_users") || "[]");
+          var matchedUser = Array.isArray(users) && users.find(function (user) {
+            return [user.username, user.userId, user.email, user.fullName].some(function (identifier) {
+              return String(identifier || "").trim().toLowerCase() === displayValue.trim().toLowerCase();
+            });
+          });
+          return matchedUser ? (matchedUser.username || displayValue) : displayValue;
+        } catch (e) {
+          return displayValue;
+        }
+      }
+
       /* ============================================================
    UTILITY FUNCTIONS
    ============================================================ */
@@ -1759,6 +1851,17 @@
         if (!str) return "";
         return str.replace(/\b\w/g, function (l) {
           return l.toUpperCase();
+        });
+      }
+
+      function fitTableTextInputs(row) {
+        row.querySelectorAll('input[type="text"]:not(.balance)').forEach(function (input) {
+          var resize = function () { input.size = Math.max(1, String(input.value || '').length + 1); };
+          resize();
+          if (input.dataset.fitWidthBound !== 'true') {
+            input.dataset.fitWidthBound = 'true';
+            input.addEventListener('input', resize);
+          }
         });
       }
 
@@ -1964,8 +2067,11 @@
    RENDERING
    ============================================================ */
       function renderTabs() {
-        var nav = document.getElementById("tabNav");
-        nav.innerHTML = "";
+        var viewport = document.getElementById("tabStripViewport");
+        var strip = document.getElementById("tabStrip");
+        var actions = document.getElementById("tabActions");
+        strip.innerHTML = "";
+        actions.innerHTML = "";
 
         registries.forEach(function (reg) {
           var item = document.createElement("div");
@@ -1990,7 +2096,7 @@
 
           item.appendChild(btn);
           item.appendChild(menuBtn);
-          nav.appendChild(item);
+          strip.appendChild(item);
         });
 
         var addBtn = document.createElement("button");
@@ -1998,7 +2104,7 @@
         addBtn.innerHTML = "+";
         addBtn.title = "Create new store";
         addBtn.onclick = openCreateRegistryModal;
-        nav.appendChild(addBtn);
+        strip.appendChild(addBtn);
 
         var printBtn = document.createElement("button");
         printBtn.className = "print-btn" + (printDropdownOpen ? " dropdown-open" : "");
@@ -2014,7 +2120,7 @@
         printBtn.onclick = function (e) {
           togglePrintDropdown(e);
         };
-        nav.appendChild(printBtn);
+        actions.appendChild(printBtn);
 
         var exportBtn = document.createElement("button");
         exportBtn.className = "print-btn export-btn" + (exportDropdownOpen ? " dropdown-open" : "");
@@ -2029,7 +2135,7 @@
         exportBtn.onclick = function (e) {
           toggleExportDropdown(e);
         };
-        nav.appendChild(exportBtn);
+        actions.appendChild(exportBtn);
 
         var importBtn = document.createElement("button");
         importBtn.className = "print-btn import-btn";
@@ -2046,7 +2152,53 @@
           input.value = "";
           input.click();
         };
-        nav.appendChild(importBtn);
+        actions.appendChild(importBtn);
+
+        if (!viewport.dataset.scrollControlsReady) {
+          viewport.addEventListener("scroll", updateStoreTabScrollControls, { passive: true });
+          window.addEventListener("resize", updateStoreTabScrollControls);
+          viewport.dataset.scrollControlsReady = "true";
+        }
+        requestAnimationFrame(function () {
+          var activeTab = strip.querySelector(".tab-btn.active")?.closest(".tab-item");
+          if (activeTab) {
+            var tabLeft = activeTab.offsetLeft;
+            var tabRight = tabLeft + activeTab.offsetWidth;
+            if (tabLeft < viewport.scrollLeft) viewport.scrollLeft = tabLeft;
+            else if (tabRight > viewport.scrollLeft + viewport.clientWidth) viewport.scrollLeft = tabRight - viewport.clientWidth;
+          }
+          updateStoreTabScrollControls();
+        });
+      }
+
+      function updateStoreTabScrollControls() {
+        var nav = document.getElementById("tabNav");
+        var viewport = document.getElementById("tabStripViewport");
+        var leftArrow = document.getElementById("tabScrollLeft");
+        var rightArrow = document.getElementById("tabScrollRight");
+        if (!nav || !viewport || !leftArrow || !rightArrow) return;
+        var hasOverflow = viewport.scrollWidth > viewport.clientWidth + 1;
+        nav.classList.toggle("has-overflow", hasOverflow);
+        leftArrow.disabled = !hasOverflow || viewport.scrollLeft <= 1;
+        rightArrow.disabled = !hasOverflow || viewport.scrollLeft + viewport.clientWidth >= viewport.scrollWidth - 1;
+      }
+
+      function scrollStoreTabs(direction) {
+        var viewport = document.getElementById("tabStripViewport");
+        var strip = document.getElementById("tabStrip");
+        if (!viewport || !strip) return;
+        var items = Array.from(strip.querySelectorAll(".tab-item"));
+        var scrollLeft = viewport.scrollLeft;
+        var target;
+        if (direction > 0) {
+          var nextItem = items.find(function (item) { return item.offsetLeft > scrollLeft + 1; });
+          target = nextItem ? nextItem.offsetLeft : viewport.scrollWidth - viewport.clientWidth;
+        } else {
+          var previousItem = items.slice().reverse().find(function (item) { return item.offsetLeft < scrollLeft - 1; });
+          target = previousItem ? previousItem.offsetLeft : 0;
+        }
+        viewport.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+        window.setTimeout(updateStoreTabScrollControls, 180);
       }
 
       function renderTableCards() {
@@ -3046,6 +3198,7 @@
           '<td class="action-column">' +
           getActionButtons(tableId, id) +
           "</td>";
+        fitTableTextInputs(row);
 
         /* Re-arrange all rows in date order (new row included) so the
            table always reads chronologically, regardless of when the
@@ -3078,6 +3231,7 @@
           targetRow.cells[10].querySelector(".rcvd-text").innerText = data.remarks;
 
           targetRow.cells[11].querySelector(".updated-by-auto").innerText = currentUser;
+          fitTableTextInputs(targetRow);
           resortTableByDate(tableId);
           calculateRunningBalance(tableId);
           saveTableData(tableId);
@@ -3361,11 +3515,12 @@
               escHtml(cRcvd) +
               "</span></td>" +
               '<td class="user-id-column"><span class="updated-by-auto">' +
-              escHtml(rowData[11] || currentUser) +
+              escHtml(getDisplayLoginName(rowData[11] || currentUser)) +
               "</span></td>" +
               '<td class="action-column">' +
               getActionButtons(tableId, id) +
               "</td>";
+            fitTableTextInputs(row);
           });
 
           /* Arrange rows in date order (renumberSrl runs inside) */
@@ -3566,6 +3721,14 @@
         }
         currentUser = storedUser || sessionStorage.getItem("username") || "Guest";
         document.getElementById("displayUserName").textContent = currentUser;
+        var navDropdownName = document.getElementById("navDropdownName");
+        var navDropdownAvatar = document.getElementById("navDropdownAvatar");
+        if (navDropdownName) navDropdownName.textContent = currentUser;
+        if (navDropdownAvatar) {
+          navDropdownAvatar.textContent = String(currentUser).trim().split(/\s+/).map(function (part) {
+            return part[0] || "";
+          }).join("").toUpperCase().slice(0, 2) || "AD";
+        }
         var loginUser = null;
         try {
           loginUser = JSON.parse(sessionStorage.getItem("loggedInUser") || "null");
