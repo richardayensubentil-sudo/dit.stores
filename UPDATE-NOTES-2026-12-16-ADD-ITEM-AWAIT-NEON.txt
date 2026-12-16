@@ -53,3 +53,25 @@ DEPLOYMENT NOTE
   an updated browser client calling compare-and-set against the older
   deployed API will fail closed with an error rather than silently losing data,
   which is the intended safe behaviour.
+
+4. Legacy-API compatibility for revision confirmations (follow-up fix)
+- Symptom: after a real Neon save, the inventory page showed "The storage server
+  did not confirm the new inventory revision." and reported the change as not
+  saved.
+- Cause: production currently serves the pre-revision /api/storage build, which
+  acknowledges inventory writes with HTTP 204 and an empty body, while the
+  updated client only accepted an explicit {revision} confirmation. The write
+  had actually persisted; only the confirmation handshake mismatched.
+- Fix in neon-storage.js:
+  * compareAndSetItem now treats a 204 response with no body as a confirmed
+    write (the legacy API's success signal) and still throws on any other
+    non-confirming response, so genuine failures continue to fail closed.
+  * When the client has no known server revision (legacy mode), it first GETs
+    the key to learn the current revision. Once the revision-aware API is
+    deployed, that GET returns the revision and strict compare-and-set resumes
+    automatically on the next save — including HTTP 409 conflict handling.
+  * patchInventoryRecognition applies the same 204 acceptance rule so
+    recognition updates stop failing on the currently deployed API.
+- Live verification: a throwaway-key probe (create with expectedRevision 0,
+  delete) confirmed production still answers revision-checked PUTs with 204,
+  so this compatibility path is exercised by real traffic today.

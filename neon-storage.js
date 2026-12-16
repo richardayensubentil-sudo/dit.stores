@@ -87,6 +87,20 @@
     });
   }
 
+  // Returns the server-known revision for a key, or null when the deployed
+  // storage API predates revision support (legacy 204-only writes).
+  async function ensureRevision(key) {
+    try {
+      const response = await request('GET', API_ROOT + '/' + encodeURIComponent(key));
+      const payload = await response.json();
+      const raw = payload && payload.value !== undefined ? payload.value : null;
+      if (typeof raw === 'string') { values[key] = raw; saveCache(); }
+      const rv = Number(payload && payload.revision);
+      if (Number.isSafeInteger(rv) && rv > 0) { revisions[key] = rv; return rv; }
+      return null;
+    } catch (_) { return null; }
+  }
+
   window.neonStorage = {
     ready,
     getItem(key) {
@@ -108,13 +122,27 @@
     compareAndSetItem(key, value) {
       const serialized = String(value);
       return queueWrite(key, async () => {
-        const expectedRevision = Number(revisions[key] || 0);
+        let expectedRevision = Number(revisions[key] || 0);
+        if (!(Number.isSafeInteger(expectedRevision) && expectedRevision > 0)) {
+          const known = await ensureRevision(key);
+          expectedRevision = known || 0;
+        }
         const body = JSON.stringify({ value: serialized, expectedRevision });
         const response = await request('PUT', API_ROOT + '/' + encodeURIComponent(key), body);
         let result = {};
         try { result = await response.json(); } catch (_) {}
-        if (!Number.isSafeInteger(Number(result.revision))) throw new Error('The storage server did not confirm the new inventory revision.');
-        revisions[key] = Number(result.revision);
+        const confirmedRevision = Number(result && result.revision);
+        if (Number.isSafeInteger(confirmedRevision) && confirmedRevision > 0) {
+          revisions[key] = confirmedRevision;
+        } else if (response.status === 204) {
+          // Legacy deployed storage API: 204 with no body means the write was
+          // accepted. Accept the confirmed write and leave the revision unknown so
+          // the next save re-checks the server and resumes strict CAS once the
+          // revision-aware API is deployed.
+          revisions[key] = 0;
+        } else {
+          throw new Error('The storage server did not confirm the new inventory revision.');
+        }
         values[key] = serialized;
         saveCache();
         return true;
@@ -193,8 +221,11 @@
         const serialized = JSON.stringify(latest);
         const saveResponse = await request('PUT', API_ROOT + '/' + encodeURIComponent(key), JSON.stringify({ value: serialized, expectedRevision }));
         let saveResult = {}; try { saveResult = await saveResponse.json(); } catch (_) {}
-        if (!Number.isSafeInteger(Number(saveResult.revision))) throw new Error('The storage server did not confirm the recognition update.');
-        revisions[key] = Number(saveResult.revision);
+        const savedRevision = Number(saveResult && saveResult.revision);
+        if (Number.isSafeInteger(savedRevision) && savedRevision > 0) revisions[key] = savedRevision;
+        else if (saveResponse.status !== 204) throw new Error('The storage server did not confirm the recognition update.');
+        // A bare 204 comes from the legacy deployed API and still means the write
+        // was accepted; keep the revision unknown so the next save re-syncs it.
         values[key] = serialized;
         saveCache();
         return latest;
