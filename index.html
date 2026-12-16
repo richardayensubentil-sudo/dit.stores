@@ -1753,7 +1753,7 @@
             if (inventoryState.data.categories) inventoryState.data.categories = inventoryState.data.categories.filter((c) => c.dept !== department);
             if (inventoryState.data.offices) inventoryState.data.offices = inventoryState.data.offices.filter((o) => o.dept !== department);
           }
-          memoryStore.setItem('dit_stores_data_v33', JSON.stringify(inventoryState));
+          try { await memoryStore.compareAndSetItem('dit_stores_data_v33', JSON.stringify(inventoryState)); } catch (storageError) { error.textContent = 'Department change was not fully saved to inventory: ' + String(storageError && storageError.message || storageError); error.style.display = 'block'; return; }
         }
 
         const input = document.getElementById('newDepartmentName');
@@ -1802,7 +1802,7 @@
               (inventoryState.data?.items || []).forEach((item) => { if (item.department === oldName) item.department = name; });
               (inventoryState.data?.categories || []).forEach((category) => { if (category.dept === oldName) category.dept = name; });
               (inventoryState.data?.offices || []).forEach((office) => { if (office.dept === oldName) office.dept = name; });
-              memoryStore.setItem('dit_stores_data_v33', JSON.stringify(inventoryState));
+              try { await memoryStore.compareAndSetItem('dit_stores_data_v33', JSON.stringify(inventoryState)); } catch (storageError) { error.textContent = 'Department rename was not saved to inventory: ' + String(storageError && storageError.message || storageError); error.style.display = 'block'; return; }
             } catch (err) {}
           }
         } else {

@@ -1,0 +1,13 @@
+DIT STORES — INVENTORY ADMIN QUICK-EDIT UPDATE
+Date: 16 December 2026
+
+Added an administrator-only “Edit full item” action to each row in the Review recognition queue. It opens the existing full Edit Item dialog for the selected inventory record, allowing the administrator to edit the normal item fields (description, D of Q, class/type, category, office, serial/body details and other fields already supported by that dialog) without navigating to the inventory table first.
+
+The existing Neon persistence implementation was retained: inventory saves use asynchronous requests, per-key write queuing, revision compare-and-set, and explicit failure handling. Recognition updates fetch the latest Neon record and merge only recognition fields before a revision-checked write. The API responds with HTTP 409 when another writer has changed the record.
+
+IMPORTANT LIMITATIONS:
+- This package has been syntax-checked and ZIP-integrity-checked only. No live Neon/Vercel deployment, database latency, multi-user race, or browser end-to-end test was performed.
+- A complete guarantee that every inventory action in all legacy handlers is committed to Neon requires a full audit of every save call and server-side authorization/transaction design. This package does not claim that every application/database issue is eliminated.
+- Cross-department transfer operations still need a dedicated atomic database transaction if source deduction and destination addition must be guaranteed as one indivisible operation.
+- API storage is a generic key-value API and must be protected by authentication/authorization before production use. Do not expose it publicly without access controls.
+- The prior uploaded archive included credentials. This package excludes .env; rotate exposed Neon and object-storage credentials and set fresh values in Vercel.

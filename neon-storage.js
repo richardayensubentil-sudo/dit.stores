@@ -3,6 +3,7 @@
   const API_ROOT = '/api/storage';
   const LS_KEY = '__neon_cache_v1__';
   const values = Object.create(null);
+  const revisions = Object.create(null);
   const writeQueues = new Map();
   let loadError = null;
   let hasCache = false;
@@ -16,10 +17,12 @@
     try { localStorage.setItem(LS_KEY, JSON.stringify(values)); }
     catch (e) { console.warn('[neon-storage] Local cache is full or unavailable:', e); }
   }
-  function parseResponse(text) {
+  function parseResponse(text, response) {
     const parsed = JSON.parse(text || '{}');
     Object.keys(values).forEach(k => delete values[k]);
     Object.assign(values, parsed && typeof parsed === 'object' ? parsed : {});
+    Object.keys(revisions).forEach(k => delete revisions[k]);
+    try { Object.assign(revisions, JSON.parse(response && response.headers ? response.headers.get('X-Storage-Revisions') || '{}' : '{}')); } catch (_) {}
     saveCache();
     return values;
   }
@@ -29,7 +32,7 @@
     try {
       const response = await fetch(API_ROOT, { method: 'GET', cache: 'no-store', signal: controller ? controller.signal : undefined });
       if (!response.ok) throw new Error('Storage refresh failed (HTTP ' + response.status + ')');
-      return parseResponse(await response.text());
+      return parseResponse(await response.text(), response);
     } finally { if (timeout) clearTimeout(timeout); }
   }
 
@@ -52,7 +55,7 @@
       const req = new XMLHttpRequest();
       req.open('GET', API_ROOT, false);
       req.send();
-      if (req.status >= 200 && req.status < 300) { parseResponse(req.responseText); ready = Promise.resolve(values); }
+      if (req.status >= 200 && req.status < 300) { parseResponse(req.responseText, null); ready = Promise.resolve(values); }
       else { loadError = new Error('Initial storage load HTTP ' + req.status); ready = Promise.resolve(values); }
     } catch (error) { loadError = error; ready = Promise.resolve(values); }
   }
@@ -69,7 +72,8 @@
       method,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       body: body !== undefined ? body : undefined,
-      keepalive: true,
+      // Do not use keepalive for inventory writes: browsers cap keepalive request
+      // bodies (commonly around 64 KB), while the inventory JSON can be much larger.
       cache: 'no-store'
     }).then(async response => {
       if (!response.ok) {
@@ -97,6 +101,23 @@
       return queueWrite(key, () => request('PUT', API_ROOT + '/' + encodeURIComponent(key), body))
         .catch(error => { console.error('[neon-storage] Save failed for "' + key + '":', error); throw error; });
     },
+    // Inventory writes use revision-based compare-and-set. This prevents a tab
+    // with stale inventory from silently overwriting newer changes made by another user.
+    compareAndSetItem(key, value) {
+      const serialized = String(value);
+      return queueWrite(key, async () => {
+        const expectedRevision = Number(revisions[key] || 0);
+        const body = JSON.stringify({ value: serialized, expectedRevision });
+        const response = await request('PUT', API_ROOT + '/' + encodeURIComponent(key), body);
+        let result = {};
+        try { result = await response.json(); } catch (_) {}
+        if (!Number.isSafeInteger(Number(result.revision))) throw new Error('The storage server did not confirm the new inventory revision.');
+        revisions[key] = Number(result.revision);
+        values[key] = serialized;
+        saveCache();
+        return true;
+      }).catch(error => { console.error('[neon-storage] Compare-and-set failed for "' + key + '":', error); throw error; });
+    },
     // Restore the browser cache after a rejected write without issuing another
     // database write. This prevents an unsaved edit being shown as if it persisted.
     restoreLocalItem(key, value) {
@@ -115,6 +136,7 @@
       const response = await request('GET', API_ROOT + '/' + encodeURIComponent(key));
       const parsed = await response.json();
       const value = parsed && parsed.value !== undefined ? parsed.value : null;
+      revisions[key] = Number(parsed && parsed.revision || 0);
       if (value === null) delete values[key]; else values[key] = value;
       saveCache();
       return value;
@@ -128,6 +150,7 @@
         let payload;
         try { payload = await response.json(); } catch (_) { throw new Error('The storage API returned an unreadable response.'); }
         const raw = payload && payload.value;
+        const expectedRevision = Number(payload && payload.revision || 0);
         if (typeof raw !== 'string' || !raw.trim()) throw new Error('The latest inventory record is missing from Neon. Refresh the inventory from the server before retrying.');
         let latest;
         try { latest = JSON.parse(raw); } catch (_) { throw new Error('The latest Neon inventory record is not valid JSON. No changes were made.'); }
@@ -166,7 +189,10 @@
         }
         if (!applied) throw new Error('No recognition changes could be matched. No changes were made.');
         const serialized = JSON.stringify(latest);
-        await request('PUT', API_ROOT + '/' + encodeURIComponent(key), JSON.stringify({ value: serialized }));
+        const saveResponse = await request('PUT', API_ROOT + '/' + encodeURIComponent(key), JSON.stringify({ value: serialized, expectedRevision }));
+        let saveResult = {}; try { saveResult = await saveResponse.json(); } catch (_) {}
+        if (!Number.isSafeInteger(Number(saveResult.revision))) throw new Error('The storage server did not confirm the recognition update.');
+        revisions[key] = Number(saveResult.revision);
         values[key] = serialized;
         saveCache();
         return latest;

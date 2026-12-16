@@ -12053,8 +12053,17 @@
                     const rows=all.slice(page*pageSize,(page+1)*pageSize);
                     overlay.querySelector('#irCount').textContent=all.length+' awaiting review · page '+(page+1)+' of '+pages;
                     const host=overlay.querySelector('#irRows');
-                    host.innerHTML=rows.length?rows.map((item)=>{const idx=state.data.items.indexOf(item);return `<article data-ir-index="${idx}" style="display:grid;grid-template-columns:minmax(180px,1.3fr) repeat(2,minmax(130px,1fr)) auto;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #edf1f5"><div style="min-width:0"><div style="font-size:13px;font-weight:750;color:#1e293b;overflow-wrap:anywhere">${esc(item.name||'Unnamed item')}</div><div style="font-size:11px;color:#94a3b8;margin-top:4px">Suggested: ${esc(item.brand||'Brand unknown')} · ${esc(item.model||item.productType||'Model unknown')}</div></div><label style="font-size:10px;color:#64748b;font-weight:700">BRAND<input data-ir-brand value="${esc(item.brand||'')}" placeholder="Brand / manufacturer" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><label style="font-size:10px;color:#64748b;font-weight:700">MODEL / CAPACITY<input data-ir-model value="${esc(item.model||'')}" placeholder="e.g. 2.5 HP" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-ir-save style="border:0;background:#2563eb;color:#fff;padding:9px 12px;border-radius:8px;font-weight:700;cursor:pointer">Save</button><button type="button" data-ir-unknown style="border:1px solid #dbe2ea;background:#fff;color:#64748b;padding:7px 9px;border-radius:8px;font-size:11px;cursor:pointer">Unknown</button></div></article>`;}).join(''):'<div style="padding:34px 10px;text-align:center;color:#64748b">No matching items are waiting for review.</div>';
+                    host.innerHTML=rows.length?rows.map((item)=>{const idx=state.data.items.indexOf(item);return `<article data-ir-index="${idx}" style="display:grid;grid-template-columns:minmax(180px,1.3fr) repeat(2,minmax(130px,1fr)) auto;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #edf1f5"><div style="min-width:0"><div style="font-size:13px;font-weight:750;color:#1e293b;overflow-wrap:anywhere">${esc(item.name||'Unnamed item')}</div><div style="font-size:11px;color:#94a3b8;margin-top:4px">Suggested: ${esc(item.brand||'Brand unknown')} · ${esc(item.model||item.productType||'Model unknown')}</div></div><label style="font-size:10px;color:#64748b;font-weight:700">BRAND<input data-ir-brand value="${esc(item.brand||'')}" placeholder="Brand / manufacturer" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><label style="font-size:10px;color:#64748b;font-weight:700">MODEL / CAPACITY<input data-ir-model value="${esc(item.model||'')}" placeholder="e.g. 2.5 HP" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-ir-save style="border:0;background:#2563eb;color:#fff;padding:9px 12px;border-radius:8px;font-weight:700;cursor:pointer">Save</button><button type="button" data-ir-edit style="border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;padding:7px 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">Edit full item</button><button type="button" data-ir-unknown style="border:1px solid #dbe2ea;background:#fff;color:#64748b;padding:7px 9px;border-radius:8px;font-size:11px;cursor:pointer">Unknown</button></div></article>`;}).join(''):'<div style="padding:34px 10px;text-align:center;color:#64748b">No matching items are waiting for review.</div>';
                     host.querySelectorAll('[data-ir-save]').forEach(b=>b.addEventListener('click',()=>saveRow(b.closest('[data-ir-index]'),false)));
+                    host.querySelectorAll('[data-ir-edit]').forEach(b=>b.addEventListener('click',()=>{
+                        const row=b.closest('[data-ir-index]');
+                        const item=state.data.items[Number(row&&row.dataset.irIndex)];
+                        if(!item){showToast('This item is no longer in the current inventory. Refresh the review list.','error');return;}
+                        if(!isAdminMode){showToast('Only an administrator can edit inventory items.','error');return;}
+                        overlay.style.display='none';
+                        if(typeof openEditItemModal==='function') openEditItemModal(item.id||item.itemId);
+                        else showToast('The full item editor is unavailable on this page.','error');
+                    }));
                     host.querySelectorAll('[data-ir-unknown]').forEach(b=>b.addEventListener('click',()=>saveRow(b.closest('[data-ir-index]'),true)));
                     const nav=document.createElement('div');nav.style.cssText='display:flex;justify-content:flex-end;gap:8px;padding-top:14px';nav.innerHTML=`<button type="button" data-ir-prev ${page===0?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Previous</button><button type="button" data-ir-next ${page>=pages-1?'disabled':''} style="padding:8px 13px;border:1px solid #dbe2ea;border-radius:8px;background:#fff;cursor:pointer">Next</button>`;host.appendChild(nav);
                     nav.querySelector('[data-ir-prev]').addEventListener('click',()=>{page--;render();});nav.querySelector('[data-ir-next]').addEventListener('click',()=>{page++;render();});
@@ -12075,6 +12084,7 @@
                         if(!memoryStore||typeof memoryStore.patchInventoryRecognition!=='function')throw new Error('Safe recognition storage is unavailable.');
                         const latest=await memoryStore.patchInventoryRecognition(STORAGE_KEY,[{id:item.id||item.itemId,match:item,brand,model,productType,recognitionStatus}]);
                         state=latest;
+                        lastPersistedInventoryState=JSON.stringify(latest);
                         activitySnapshot=JSON.parse(JSON.stringify(state.data.items||[]));
                         refreshAll();
                         showToast(unknown?'Item marked as unknown.':(model||productType?'Brand and product details saved.':'Brand saved. Model/capacity is optional and can be added later.'));
@@ -12112,6 +12122,8 @@
             });
 
             var activitySnapshot = null;
+            var lastPersistedInventoryState = null;
+            var inventorySaveQueue = Promise.resolve();
             function recordInventoryActivity(action, detail, office, itemName) {
               try {
                 var activities = JSON.parse(memoryStore.getItem('dit_activity_log_v1') || '[]');
@@ -12151,7 +12163,47 @@
               activitySnapshot = JSON.parse(JSON.stringify(state.data.items || []));
             }
             function sortOffices() { if (Array.isArray(state.data.offices)) state.data.offices.sort((a, b) => (a.dept || '').localeCompare(b.dept || '') || (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' })); }
-            async function saveState() { sortOffices(); auditInventoryChanges(); await memoryStore.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
+            function saveState() {
+                sortOffices();
+                auditInventoryChanges();
+                const proposedState = JSON.stringify(state);
+                const operation = inventorySaveQueue.catch(() => {}).then(async () => {
+                    try {
+                        if (memoryStore && typeof memoryStore.compareAndSetItem === 'function') {
+                            await memoryStore.compareAndSetItem(STORAGE_KEY, proposedState);
+                        } else {
+                            await memoryStore.setItem(STORAGE_KEY, proposedState);
+                        }
+                        lastPersistedInventoryState = proposedState;
+                        return true;
+                    } catch (error) {
+                        // Never leave an unconfirmed inventory mutation looking saved.
+                        const detail = String(error && error.message || error || 'Unknown storage error');
+                        if (detail.includes('HTTP 409') && memoryStore && typeof memoryStore.refreshKey === 'function') {
+                            try {
+                                await memoryStore.refreshKey(STORAGE_KEY);
+                                loadState();
+                                lastPersistedInventoryState = JSON.stringify(state);
+                            } catch (refreshError) { console.warn('[inventory] Could not reload the newer server inventory:', refreshError); }
+                        } else if (lastPersistedInventoryState) {
+                            try { state = JSON.parse(lastPersistedInventoryState); } catch (_) {}
+                            if (memoryStore && typeof memoryStore.restoreLocalItem === 'function') {
+                                memoryStore.restoreLocalItem(STORAGE_KEY, lastPersistedInventoryState);
+                            }
+                            activitySnapshot = JSON.parse(JSON.stringify(state.data.items || []));
+                        }
+                        try { refreshAll(); } catch (_) {}
+                        console.error('[inventory] Inventory persistence failed:', error);
+                        showToast('Inventory changes were NOT saved to Neon. ' + (detail.includes('HTTP 409') ? 'Another user has updated the inventory. The latest server copy has been reloaded; review your change and try again. ' : '') + detail, 'error');
+                        return false;
+                    }
+                });
+                inventorySaveQueue = operation.then(() => undefined, () => undefined);
+                // A number of legacy click handlers intentionally do not await saveState;
+                // the function handles and displays persistence failures itself.
+                operation.catch(() => {});
+                return operation;
+            }
 
             function loadState() {
                 let raw = memoryStore.getItem(STORAGE_KEY) || memoryStore.getItem('dit_stores_data_v32');
@@ -12190,7 +12242,8 @@
                         // generated one synchronous storage write per inventory item and
                         // blocked the browser while the Inventory page opened.
                         activitySnapshot = JSON.parse(JSON.stringify(state.data.items || []));
-                    } catch (e) { console.error('LoadState error:', e); state = JSON.parse(JSON.stringify(defaultState)); }
+                        lastPersistedInventoryState = JSON.stringify(state);
+                    } catch (e) { console.error('LoadState error:', e); state = JSON.parse(JSON.stringify(defaultState)); lastPersistedInventoryState = JSON.stringify(state); }
                 }
             }
 
@@ -13132,7 +13185,7 @@
             function addUpdateSerialCalc() { const n = document.querySelectorAll('#addSerialTagContainer .s-tag').length; const u = document.querySelectorAll('#addUsSerialList .s-tag').length; const wos = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; document.getElementById('addInitialAvailCalc').innerText = n + wos; document.getElementById('addUsCountBadge').innerText = u; document.getElementById('addInitialUsCalc').innerText = u; document.getElementById('addUsSection').style.display = u > 0 ? 'block' : 'none'; }
 
             document.getElementById('addItemCategory').addEventListener('change', function () { autoSetItemTypeForCategory(this.value); });
-            document.getElementById('addItemSaveBtn').addEventListener('click', () => { let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()) || existing.brand || ''; existing.model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()) || existing.model || ''; existing.productType = detectInventoryProductType(name) || existing.productType || ''; existing.recognitionStatus = (existing.brand && (existing.model || existing.productType)) ? 'confirmed' : 'needs_review'; existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); saveState(); closeModal('addItemModal'); refreshAll(); showToast('Item updated.'); return; } const brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()); const model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()); if(!confirmInventoryRecognition(name,brand,model)) return; const recognition = getInventoryRecognition({name,brand,model}); const newItem = { id: 'itm_' + Date.now(), name, brand, model, productType: recognition.productType, recognitionStatus: recognition.confident ? 'confirmed' : 'needs_review', category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); showToast(_mc ? 'Item added and merged with existing ' + _mc + ' duplicate(s).' : 'Item added.'); saveState(); closeModal('addItemModal'); refreshAll(); if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview(); });
+            document.getElementById('addItemSaveBtn').addEventListener('click', () => { let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()) || existing.brand || ''; existing.model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()) || existing.model || ''; existing.productType = detectInventoryProductType(name) || existing.productType || ''; existing.recognitionStatus = existing.brand ? 'confirmed' : 'needs_review'; existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); saveState(); closeModal('addItemModal'); refreshAll(); showToast('Item updated.'); return; } const brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()); const model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()); if(!confirmInventoryRecognition(name,brand,model)) return; const recognition = getInventoryRecognition({name,brand,model}); const newItem = { id: 'itm_' + Date.now(), name, brand, model, productType: recognition.productType, recognitionStatus: brand ? 'confirmed' : 'needs_review', category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); showToast(_mc ? 'Item added and merged with existing ' + _mc + ' duplicate(s).' : 'Item added.'); saveState(); closeModal('addItemModal'); refreshAll(); if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview(); });
 
             function toggleEditOtherInput(select) {
                 const input = document.getElementById(select.dataset.otherInput);
@@ -13516,7 +13569,8 @@
                 if (saveButton) { saveButton.disabled = true; saveButton.dataset.previousText = saveButton.textContent; saveButton.textContent = 'Saving to Neon…'; }
                 (async function persistEditedItem(){
                     try {
-                        await saveState();
+                        const persisted = await saveState();
+                        if (!persisted) throw new Error('The inventory update was rejected or could not be confirmed by Neon. Refresh the inventory before trying again.');
                         window._editingItemOriginal = null;
                         if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview();
                         showToast('Item updated and saved to Neon.');
@@ -13564,7 +13618,7 @@
                 item.brand = detectedBrand;
                 item.model = detectedModel;
                 item.productType = detectedProductType;
-                item.recognitionStatus = (item.brand && (item.model || item.productType)) ? 'confirmed' : 'needs_review';
+                item.recognitionStatus = item.brand ? 'confirmed' : 'needs_review';
                 item.dofq = dofq;
                 item.itemClass = itemClass;
                 item.receivedFrom = capitalizeWords(document.getElementById('editItemReceivedFrom').value);
@@ -13987,7 +14041,7 @@
                 if (typeof skRender === 'function') skRender();
             }
 
-            function handleSafeKeepingTransfer() {
+            async function handleSafeKeepingTransfer() {
                 const today = new Date().toISOString().split('T')[0];
                 let totalTransferred = 0; let itemsToRemove = [];
                 function moveBulkToSK(src, transferQty) {
@@ -14045,18 +14099,19 @@
                 }
                 itemsToRemove.forEach(id => { state.data.items = state.data.items.filter(i => i.id !== id); _selectedItemIds.delete(id); });
                 window.currentTransferItemId = null; window._bulkTransferItemIds = null; window._transferSourceDept = null; window._transferSourceOffice = null;
-                saveState(); closeModal('transferModal'); refreshAll();
+                const persisted = await saveState();
+                if (!persisted) { showToast('Transfer to Safe Keeping was NOT confirmed in Neon. Refresh and reconcile Safe Keeping before retrying.', 'error'); return; }
+                closeModal('transferModal'); refreshAll();
                 if (totalTransferred > 0) { showToast(totalTransferred + ' item(s) moved to Safe Keeping Store.'); } else { showToast('No items were available to transfer.', 'error'); }
             }
 
             document.getElementById('transferConfirmBtn').addEventListener('click', async () => {
                 const transferBtn = document.getElementById('transferConfirmBtn');
                 if (transferBtn.dataset.saving === '1') return;
-                const preTransferSnapshot = JSON.parse(JSON.stringify(state));
                 const transferId = 'TRF-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
 
                 const tD = document.getElementById('transferDepartment').value; const tO = document.getElementById('transferOffice').value;
-                if (tD === '__SAFEKEEPING__') { handleSafeKeepingTransfer(); return; }
+                if (tD === '__SAFEKEEPING__') { await handleSafeKeepingTransfer(); return; }
                 if (!tO) return showToast('Select a target office.', 'error'); if (tD === window._transferSourceDept && tO === window._transferSourceOffice) return showToast('Cannot transfer to the same office.', 'error');
                 const today = new Date().toISOString().split('T')[0]; const tgtLabel = tD + ' - ' + tO; const srcLabel = (window._transferSourceDept || '') + ' - ' + (window._transferSourceOffice || '');
                 if (!state.data.offices.find(o => o.dept === tD && o.name === tO)) { state.data.offices.push({ name: tO, dept: tD, isDefault: false }); }
@@ -14067,7 +14122,7 @@
                 if (window.currentTransferItemId) { const src = state.data.items.find(i => i.id === window.currentTransferItemId); if (!src) return showToast('Item not found.', 'error'); if (src.department === tD && src.office === tO) return; if (src.type === 'bulk') { const q = getItemQtyInfo(src); const qtyInput = document.getElementById('transferBulkQty'); const transferQty = qtyInput ? Math.min(parseInt(qtyInput.value) || 0, q.available) : q.available; if (transferQty <= 0) return showToast('Enter a valid quantity.', 'error'); transferBulkItem(src, transferQty); } else { const ck = Array.from(document.querySelectorAll('.transfer-checkbox:checked')).map(c => c.value); if (ck.length === 0) return showToast('Select at least one serial to transfer.', 'error'); transferSerials(src, ck); } } else if (window._transferSourceDept && window._transferSourceOffice) { const checkedItems = document.querySelectorAll('.office-transfer-item-checkbox:checked'); if (checkedItems.length === 0) return showToast('Select at least one item to transfer.', 'error'); checkedItems.forEach(cb => { const itemId = cb.value; const src = state.data.items.find(i => i.id === itemId); if (!src) return; if (src.department === tD && src.office === tO) return; if (src.type === 'bulk') { const q = getItemQtyInfo(src); const qtyInput = document.querySelector('.office-transfer-bulk-qty[data-item-id="' + itemId + '"]'); const transferQty = qtyInput ? Math.min(parseInt(qtyInput.value) || 0, q.available) : q.available; if (transferQty <= 0) return; transferBulkItem(src, transferQty); } else { const serialCBs = document.querySelectorAll('.office-transfer-serial-checkbox[data-item-id="' + itemId + '"]:checked'); const ck = Array.from(serialCBs).map(c => c.dataset.serialKey); if (ck.length === 0) return; transferSerials(src, ck); } }); } else { return showToast('No items selected for transfer.', 'error'); }
                 itemsToRemove.forEach(id => { state.data.items = state.data.items.filter(i => i.id !== id); _selectedItemIds.delete(id); });
                 window.currentTransferItemId = null; window._bulkTransferItemIds = null; window._transferSourceDept = null; window._transferSourceOffice = null;
-                transferBtn.dataset.saving = '1'; transferBtn.disabled = true; try { await saveState(); closeModal('transferModal'); if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview(); showToast(totalTransferred + ' item(s) transferred to ' + tgtLabel + '. Transaction ' + transferId + ' saved.'); } catch (saveError) { state = preTransferSnapshot; try { await memoryStore.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} refreshAll(); showToast('Transfer was NOT confirmed because the server could not save it. Your inventory has been restored locally. Please retry when the connection is available.', 'error'); console.error('[inventory] Transfer persistence failed:', saveError); } finally { transferBtn.dataset.saving = '0'; transferBtn.disabled = false; }
+                transferBtn.dataset.saving = '1'; transferBtn.disabled = true; try { const persisted = await saveState(); if (!persisted) throw new Error('Neon did not confirm the transfer. Refresh the inventory and retry.'); closeModal('transferModal'); if(window.refreshInventoryRecognitionReview)window.refreshInventoryRecognitionReview(); showToast(totalTransferred + ' item(s) transferred to ' + tgtLabel + '. Transaction ' + transferId + ' saved.'); } catch (saveError) { refreshAll(); showToast('Transfer was NOT confirmed. The inventory save was rejected or could not be confirmed by Neon. ' + String(saveError && saveError.message || saveError), 'error'); console.error('[inventory] Transfer persistence failed:', saveError); } finally { transferBtn.dataset.saving = '0'; transferBtn.disabled = false; }
             });
 
             function buildIssueSerialDisplay(row) { if (row.itemType === 'bulk') return 'N/A'; return (row.serials || []).map(sk => { const item = state.data.items.find(i => i.id === row.itemId); if (!item) return sk; const s = findSerialByKey(item, sk); if (!s) return sk; return isNaSerial(s) ? NA_SERIAL : s.no; }).join(', '); }

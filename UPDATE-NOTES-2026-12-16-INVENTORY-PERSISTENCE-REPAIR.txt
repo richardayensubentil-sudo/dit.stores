@@ -1,0 +1,46 @@
+DIT STORES — INVENTORY PERSISTENCE AND RECOGNITION REPAIR
+Date: 16 December 2026
+
+SOURCE
+- Based on the user-uploaded dit.stores-main.zip.
+- Existing project structure and application files retained.
+
+CHANGES
+1. Neon storage revisions / conflict protection
+- Added a revision column to app_storage (created for new tables and added safely to existing tables).
+- Storage GET responses now expose the current revision for each key / requested key.
+- Added compare-and-set writes for the inventory state key. An older browser tab can no longer silently overwrite a newer inventory revision.
+- A conflicting save returns HTTP 409; the inventory page reloads the latest Neon copy and tells the user to review and retry.
+- Recognition updates now use the same revision check after reading the latest Neon inventory.
+- Legacy unconditional writes remain supported for other existing storage keys and older pages.
+
+2. Inventory write reliability
+- Removed fetch keepalive from ordinary storage writes. Browsers impose a small request-body limit on keepalive requests, which can reject inventory JSON containing many records or images.
+- Inventory save operations are serialized in the browser, wait for Neon acknowledgement, and restore the last confirmed state on failure.
+- Failed writes show an explicit error instead of leaving the changed inventory displayed as if it had been saved.
+- Edit Item and department/office transfer confirmation now check the save result before reporting success.
+- Removed a stale rollback write in the transfer failure path; a failed transfer must not send an old snapshot back to Neon.
+- Department rename/delete inventory updates in the admin page now use revision-checked writes.
+
+3. Recognition / Edit Item integration
+- Edit Item now treats a non-empty manually entered brand/manufacturer as confirmed even if model/capacity is blank, consistent with the review workflow where model is optional.
+- The review queue continues to use the latest Neon inventory record and updates its local persisted baseline after a successful recognition patch.
+- Recognition conflicts are rejected instead of replacing a newer inventory snapshot.
+
+4. Release hygiene
+- Removed the uploaded .env file from this release package. Keep secrets only in Vercel environment variables / a private local .env file.
+- Kept .env.example with placeholders.
+
+VALIDATION PERFORMED
+- node --check passed for all standalone JavaScript files and API handlers.
+- All inline JavaScript blocks in the HTML pages parsed successfully.
+- ZIP integrity test passed.
+- No live Neon database or deployed Vercel environment was accessed.
+
+IMPORTANT LIMITATIONS / DEPLOYMENT NOTES
+- Back up Neon before deployment. The API performs a safe schema migration by adding app_storage.revision if missing.
+- This release prevents stale whole-inventory writes when using the updated inventory client. It is not a full normalized inventory database migration and does not make every multi-key operation a single PostgreSQL transaction.
+- Safe Keeping uses separate storage keys; cross-key Safe Keeping transfers still need a dedicated atomic transaction endpoint for full all-or-nothing guarantees.
+- The existing /api/storage and /api/s3-storage endpoints still lack server-side user/admin authentication and authorization. Do not treat this release as security-certified or production-secure until those endpoints are protected.
+- The uploaded archive contained a populated .env file. Rotate the DATABASE_URL credentials and any Neon/Object Storage credentials contained in that file, then update Vercel environment variables. Do not commit .env to GitHub.
+- Test against a backed-up Neon staging branch first. Live persistence, browser workflows, and multi-user behaviour remain to be verified in the deployed environment.
