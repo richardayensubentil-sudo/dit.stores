@@ -41,10 +41,12 @@
   const isInventoryPage = /(?:^|\/)inventories\.html(?:$|[?#])/i.test(location.pathname + location.search);
   let ready;
   if (isInventoryPage) {
+    // A failed server refresh must reject: the inventory page renders an explicit
+    // retry state instead of silently treating cached data as current.
     ready = fetchAll().then(data => { loadError = null; return data; }).catch(error => {
       loadError = error;
-      console.warn('[neon-storage] Using local cache because the server refresh failed:', error);
-      return values;
+      console.warn('[neon-storage] Inventory server refresh failed:', error);
+      return Promise.reject(error);
     });
   } else if (hasCache) {
     ready = Promise.resolve(values);

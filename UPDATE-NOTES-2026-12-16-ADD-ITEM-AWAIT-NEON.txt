@@ -1,0 +1,55 @@
+DIT STORES — ADD ITEM NEON CONFIRMATION AND STARTUP SAFETY
+Date: 16 December 2026
+
+CHANGES
+1. Add Item now waits for Neon confirmation
+- The Add Item save handler is async and single-flight: while a save is in
+  flight the button shows "Saving to Neon…", is disabled, and further clicks
+  are ignored, so duplicate submissions cannot occur.
+- Both branches (new item and merge-into-existing) mutate the in-memory
+  inventory, then await saveState().
+- Only when saveState() confirms the Neon write does the page close the Add
+  Item form, refresh the displayed inventory, refresh the recognition review
+  queue, and show "Item saved to Neon successfully." (with merge counts when
+  duplicates were merged).
+- If Neon fails or rejects the write, saveState() already restores the last
+  confirmed inventory snapshot, reloads the newer server copy on HTTP 409
+  conflicts, refreshes the UI and shows the explicit error toast. The handler
+  additionally keeps the Add Item form open with every entered field intact so
+  the user can retry without re-typing the item. No success is ever claimed
+  without a confirmed write.
+- The button label and enabled state are restored in a finally block, so an
+  unexpected error can never leave the form permanently disabled.
+
+2. Inventory startup rejects a failed Neon refresh
+- neon-storage.js no longer resolves the inventory page's ready promise with
+  the local cache when the server refresh fails; it rejects with the error.
+- The inventory page's existing DOMContentLoaded catch renders the explicit
+  "Inventory could not finish loading — Retry" panel in that case, so cached
+  data is never silently presented as current server data. Other pages keep
+  their previous cache-with-background-refresh behaviour.
+
+3. Repository hygiene restored
+- Recreated the local .env (git-ignored) with the live Neon pooled connection
+  string, the current Neon management API key, and the Neon Object Storage
+  (S3-compatible) credentials that api/s3-storage.js requires.
+- Recreated .env.example with placeholders only.
+- Recreated eslint.config.mjs (flat config) so `npm run lint` runs instead of
+  failing on a missing configuration file.
+
+VALIDATION PERFORMED
+- api/storage.js revision/compare-and-set logic re-reviewed: CREATE TABLE
+  includes revision, ALTER TABLE ADD COLUMN IF NOT EXISTS migration is safe
+  for the existing production table, GET responses expose per-key revisions,
+  and expectedRevision writes return the new revision or HTTP 409.
+- neon-storage.js compare-and-set path re-reviewed against the API contract
+  (PUT body expectedRevision, response {revision}).
+- Live checks against production documented separately: /api/storage GET
+  health, per-key revision visibility, and Object Storage route status.
+
+DEPLOYMENT NOTE
+- The Add Item confirmation flow and the revision-aware storage API take effect
+  on production when this code is deployed (push to main). Until that deploy,
+  an updated browser client calling compare-and-set against the older
+  deployed API will fail closed with an error rather than silently losing data,
+  which is the intended safe behaviour.
