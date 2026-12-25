@@ -89,9 +89,10 @@
       }
       .header-actions {
         display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 8px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
       }
       .back-btn {
         display: inline-flex;
@@ -117,19 +118,23 @@
       }
       .user-display {
         font-size: 14px;
-        color: var(--text-muted);
-        background: rgba(8, 145, 178, 0.05);
-        padding: 6px 12px;
-        border-radius: 20px;
-        border: 1px solid rgba(8, 145, 178, 0.1);
+        color: rgba(255, 255, 255, 0.9);
+        background: linear-gradient(135deg, #16a34a, #0f766e);
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
         display: flex;
         align-items: center;
         gap: 6px;
+        box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
       }
       .user-display strong {
-        color: var(--primary-dark);
+        color: #fff;
         font-size: 14px;
         font-weight: 700;
+      }
+      .user-display .login-user-icon {
+        color: #fff;
       }
       .login-user-icon {
         width: 16px;
@@ -426,6 +431,24 @@
         background: var(--primary-glow);
         box-shadow: 0 4px 12px var(--primary-glow);
       }
+      /* Light blue Print / Export / Import buttons */
+      #printBtnTrigger,
+      .print-btn.export-btn,
+      .print-btn.import-btn {
+        background: #bae6fd;
+        border-color: #7dd3fc;
+        color: #0369a1;
+      }
+      #printBtnTrigger:hover,
+      .print-btn.export-btn:hover,
+      .print-btn.import-btn:hover,
+      #printBtnTrigger.dropdown-open,
+      .print-btn.export-btn.dropdown-open {
+        background: #7dd3fc;
+        border-color: #38bdf8;
+        color: #075985;
+        box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+      }
       .print-btn .arrow {
         font-size: 0.55rem;
         opacity: 0.6;
@@ -664,6 +687,18 @@
         background: #d97706;
         box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
       }
+      .btn-reset-layout {
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid var(--border-color);
+      }
+      .btn-reset-layout:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      .btn-reset-layout[hidden] {
+        display: none;
+      }
       .btn-warning {
         background: #f8fafc;
         color: var(--warning);
@@ -686,10 +721,6 @@
       }
       .action-btn:hover {
         background: #f8fafc;
-      }
-      .action-btn.edit-btn:hover {
-        color: var(--primary);
-        background: var(--primary-glow);
       }
       .action-btn.delete-btn:hover {
         color: var(--danger);
@@ -715,18 +746,18 @@
         vertical-align: middle;
       }
       .user-id-column {
-        padding-right: 24px !important;
+        padding-right: 6px !important;
       }
       .action-column {
-        padding-left: 24px !important;
-        min-width: 92px;
+        padding-left: 6px !important;
+        min-width: 42px;
       }
       th {
         background: #f8fafc;
         color: var(--text-muted);
         font-weight: 600;
         text-transform: uppercase;
-        font-size: 0.68rem;
+        font-size: 0.85rem;
         letter-spacing: 0.5px;
         position: sticky;
         top: 0;
@@ -859,6 +890,118 @@
         width: 58px;
         min-width: 50px;
         max-width: 66px;
+      }
+      /* Pagination: rows are shown 10 at a time, opening on the last page */
+      tr.pg-hidden {
+        display: none !important;
+      }
+      .table-pager {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 8px 4px;
+      }
+      .table-pager .pg-info {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+      .table-pager .pg-controls {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .table-pager .pg-btn {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--text-muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .table-pager .pg-btn:hover:not(:disabled):not(.active) {
+        border-color: var(--primary);
+        color: var(--primary-dark);
+      }
+      .table-pager .pg-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+        cursor: default;
+      }
+      .table-pager .pg-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .table-pager .pg-gap {
+        padding: 0 4px;
+        color: var(--text-dim);
+      }
+      /* Draggable column resize handles */
+      th .col-resizer {
+        position: absolute;
+        top: 0;
+        right: -4px;
+        width: 9px;
+        height: 100%;
+        cursor: col-resize;
+        user-select: none;
+        touch-action: none;
+        z-index: 11;
+      }
+      th:last-child .col-resizer {
+        right: 0;
+      }
+      th:last-child .col-resizer::after {
+        left: auto;
+        right: 2px;
+      }
+      th .col-resizer::after {
+        content: "";
+        position: absolute;
+        top: 22%;
+        bottom: 22%;
+        left: 4px;
+        width: 2px;
+        border-radius: 2px;
+        background: var(--border-color);
+        transition: background 0.15s;
+      }
+      th .col-resizer:hover::after,
+      th .col-resizer.active::after {
+        background: var(--primary);
+      }
+      body.col-resizing,
+      body.col-resizing * {
+        cursor: col-resize !important;
+        user-select: none !important;
+      }
+      table.cols-fixed {
+        table-layout: fixed;
+        min-width: 0;
+        width: auto;
+      }
+      table.cols-fixed th,
+      table.cols-fixed td {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        overflow: hidden;
+      }
+      table.cols-fixed td input {
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      table.cols-fixed td input[type="text"]:not(.balance) {
+        width: 100%;
+        min-width: 0;
+        text-overflow: ellipsis;
       }
       .th-sortable {
         cursor: pointer;
@@ -1069,7 +1212,7 @@
         max-width: 550px;
         border-radius: 16px;
         box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-        overflow: hidden;
+        overflow: visible;
         transform: scale(0.9);
         transition: transform 0.3s ease;
       }
@@ -1077,6 +1220,7 @@
         transform: scale(1);
       }
       .modal-header {
+        border-radius: 16px 16px 0 0;
         padding: 20px;
         border-bottom: 1px solid var(--border-color);
         display: flex;
@@ -1118,6 +1262,87 @@
       .form-group.full-width {
         grid-column: span 2;
       }
+      /* Date, SVC NO. and Rank share one line */
+      .form-row-3 {
+        grid-column: span 2;
+        display: grid;
+        grid-template-columns: 1.3fr 1fr 0.8fr;
+        gap: 10px;
+      }
+      .form-row-3 .form-group,
+      .form-row-3 input {
+        min-width: 0;
+      }
+      /* Name, Dept, D of Q and Quantity share one line (hidden fields drop out) */
+      .form-row-fields {
+        grid-column: span 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .form-row-fields > .form-group {
+        flex: 1 1 80px;
+        min-width: 0;
+      }
+      .form-row-fields > .form-group:first-child {
+        flex: 2 1 140px;
+      }
+      .form-row-fields input,
+      .form-row-fields .dd-toggle {
+        min-width: 0;
+        width: 100%;
+      }
+      /* Date box with a down arrow (edit mode) that lists the table's entries */
+      .date-pick-wrap {
+        position: relative;
+      }
+      .form-group .date-pick-wrap input {
+        width: 100%;
+        padding-right: 34px;
+      }
+      .date-pick-btn {
+        position: absolute;
+        top: 1px;
+        bottom: 1px;
+        right: 1px;
+        width: 26px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-radius: 0 5px 5px 0;
+      }
+      .date-pick-btn:hover,
+      .date-pick-btn[aria-expanded="true"] {
+        color: var(--primary);
+      }
+      .date-pick-list {
+        right: auto;
+        min-width: 250px;
+      }
+      .date-pick-list .dd-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .date-pick-list .dp-sub {
+        color: var(--text-muted);
+        font-size: 0.8em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .date-pick-list .dp-empty {
+        padding: 9px 12px;
+        color: var(--text-muted);
+      }
+      .form-row-3 .autocomplete-list,
+      .form-row-fields .autocomplete-list {
+        min-width: 240px;
+      }
       .form-group label {
         font-size: 0.75rem;
         font-weight: 600;
@@ -1139,6 +1364,71 @@
       .form-group textarea:focus {
         border-color: var(--primary);
         background: #fff;
+      }
+      /* Custom select that always drops downward */
+      .dd-wrapper {
+        position: relative;
+      }
+      .dd-toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border: 1px solid var(--border-color);
+        background: #f8fafc;
+        padding: 10px;
+        border-radius: 6px;
+        font: inherit;
+        font-size: inherit;
+        color: var(--text-main, inherit);
+        cursor: pointer;
+        text-align: left;
+      }
+      .dd-toggle:focus,
+      .dd-toggle[aria-expanded="true"] {
+        border-color: var(--primary);
+        background: #fff;
+        outline: none;
+      }
+      .dd-toggle .dd-placeholder {
+        color: var(--text-dim, #94a3b8);
+      }
+      .dd-list {
+        position: absolute;
+        top: calc(100% + 4px);
+        bottom: auto;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border: 1px solid var(--primary);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(8, 145, 178, 0.15);
+        z-index: 9999;
+        max-height: 210px;
+        overflow-y: auto;
+        display: none;
+      }
+      .dd-list.show {
+        display: block;
+        animation: fadeIn 0.12s ease;
+      }
+      .dd-item {
+        padding: 9px 12px;
+        cursor: pointer;
+        font-size: inherit;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .dd-item:last-child {
+        border-bottom: none;
+      }
+      .dd-item:hover,
+      .dd-item.dd-active {
+        background: var(--primary-glow);
+      }
+      .dd-item.dd-selected {
+        font-weight: 700;
+        color: var(--primary-dark);
       }
       .modal-footer {
         padding: 20px;
@@ -1310,6 +1600,14 @@
         .form-group.full-width {
           grid-column: span 1;
         }
+        .form-row-3 {
+          grid-column: span 1;
+          grid-template-columns: 1fr;
+        }
+        .form-row-fields {
+          grid-column: span 1;
+          flex-direction: column;
+        }
       }
       .module-background { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
       .module-background canvas { width: 100%; height: 100%; display: block; }
@@ -1356,9 +1654,16 @@
           <input type="hidden" id="modalTableId" />
           <input type="hidden" id="modalTransactionType" />
           <input type="hidden" id="editRowSerial" />
+          <div class="form-row-3">
           <div class="form-group">
             <label>Date</label>
-            <input type="date" id="modalDate" />
+            <div class="date-pick-wrap">
+              <input type="date" id="modalDate" />
+              <button type="button" class="date-pick-btn" id="datePickBtn" title="Pick an existing entry to edit its quantity" aria-haspopup="listbox" aria-expanded="false" onclick="toggleDatePickList(event)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="dd-list date-pick-list" id="datePickList" role="listbox"></div>
+            </div>
           </div>
           <div class="form-group">
             <label>SVC NO.</label>
@@ -1371,6 +1676,8 @@
             <label>Rank</label>
             <input type="text" id="modalRank" placeholder="Enter Rank" />
           </div>
+          </div>
+          <div class="form-row-fields">
           <div class="form-group">
             <label>Name</label>
             <div class="autocomplete-wrapper">
@@ -1385,6 +1692,31 @@
               <div class="autocomplete-list" id="deptAutoList"></div>
             </div>
           </div>
+          <div class="form-group" id="doqGroup">
+            <label>D of Q</label>
+            <select id="modalDoq" style="display: none" tabindex="-1" aria-hidden="true">
+              <option value="" disabled selected>Enter D of Q</option>
+              <option value="EACH">EACH</option>
+              <option value="PCS">PCS</option>
+              <option value="PAIR">PAIR</option>
+              <option value="SET">SET</option>
+              <option value="BOX">BOX</option>
+              <option value="PACKET">PACKET</option>
+              <option value="ROLL">ROLL</option>
+              <option value="REAM">REAM</option>
+              <option value="BUNDLE">BUNDLE</option>
+              <option value="DOZEN">DOZEN</option>
+              <option value="KG">KG</option>
+              <option value="LITRE">LITRE</option>
+            </select>
+            <div class="dd-wrapper" id="doqDd">
+              <button type="button" class="dd-toggle" id="doqToggle" aria-haspopup="listbox" aria-expanded="false">
+                <span id="doqLabel" class="dd-placeholder">Enter D of Q</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+              <div class="dd-list" id="doqList" role="listbox"></div>
+            </div>
+          </div>
           <div class="form-group" id="qtyInGroup">
             <label>Quantity In</label>
             <input type="number" id="modalQtyIn" placeholder="0" min="0" />
@@ -1393,9 +1725,10 @@
             <label>Quantity Out</label>
             <input type="number" id="modalQtyOut" placeholder="0" min="0" />
           </div>
+          </div>
           <div class="form-group full-width" id="rcvdGroup">
-            <label>RCVD From</label>
-            <input type="text" id="modalRemarks" placeholder="Source Name" />
+            <label id="modalReasonLabel">Reason</label>
+            <input type="text" id="modalRemarks" placeholder="Enter reason" />
           </div>
         </div>
         <div class="modal-footer">
@@ -1602,7 +1935,7 @@
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
-            <strong id="displayUserName">User</strong>
+            <span>Hi, <strong id="displayUserName">User</strong></span>
           </div>
           <div class="nav-dropdown-wrap" id="navDropdownWrap">
             <button type="button" class="nav-toggle-btn" id="navToggleBtn" onclick="toggleNavDropdown(event)">
@@ -1708,6 +2041,8 @@
       var registries = [];
       var nextIds = {};
       var sortOrders = {};
+      var pageState = {};
+      var PAGE_SIZE = 10;
       var currentUser = "Guest";
       var activeTableId = null;
       var pendingDeleteId = null;
@@ -2061,6 +2396,85 @@
         rows.forEach(function (row, index) {
           row.cells[0].textContent = index + 1;
         });
+        applyPagination(tableId);
+      }
+
+      /* ============================================================
+   PAGINATION — 10 rows per page, opens on the last page
+   (rows stay in the DOM so balances, saving, export and print
+   still see every row; only the current page is shown)
+   ============================================================ */
+      function applyPagination(tableId) {
+        var tbody = document.querySelector("#recordTable_" + tableId + " tbody");
+        if (!tbody) return;
+        var rows = tbody.rows;
+        var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+        /* No page chosen yet -> open on the last page (the one with the fewest rows) */
+        var chosen = pageState[tableId];
+        var cur = chosen === undefined ? pages - 1 : Math.min(Math.max(chosen, 0), pages - 1);
+        if (chosen !== undefined) pageState[tableId] = cur;
+        Array.prototype.forEach.call(rows, function (row, i) {
+          row.classList.toggle("pg-hidden", i < cur * PAGE_SIZE || i >= (cur + 1) * PAGE_SIZE);
+        });
+        renderPager(tableId, rows.length, pages, cur);
+      }
+
+      function renderPager(tableId, total, pages, cur) {
+        var pager = document.getElementById("pager_" + tableId);
+        if (!pager) return;
+        if (total <= PAGE_SIZE) {
+          pager.style.display = "none";
+          pager.innerHTML = "";
+          return;
+        }
+        pager.style.display = "flex";
+        var from = cur * PAGE_SIZE + 1;
+        var to = Math.min(total, (cur + 1) * PAGE_SIZE);
+
+        var nums = [];
+        if (pages <= 7) {
+          for (var i = 0; i < pages; i++) nums.push(i);
+        } else {
+          nums.push(0);
+          var lo = Math.max(1, cur - 1);
+          var hi = Math.min(pages - 2, cur + 1);
+          if (lo > 1) nums.push("gap");
+          for (var j = lo; j <= hi; j++) nums.push(j);
+          if (hi < pages - 2) nums.push("gap");
+          nums.push(pages - 1);
+        }
+
+        var html = '<div class="pg-info">Showing ' + from + "\u2013" + to + " of " + total + "</div>";
+        html += '<div class="pg-controls">';
+        html += '<button type="button" class="pg-btn" ' + (cur === 0 ? "disabled" : "") +
+          " onclick=\"goToPage('" + tableId + "', " + (cur - 1) + ')">\u2039 Prev</button>';
+        nums.forEach(function (n) {
+          if (n === "gap") {
+            html += '<span class="pg-gap">\u2026</span>';
+          } else {
+            html += '<button type="button" class="pg-btn' + (n === cur ? " active" : "") + '" ' +
+              "onclick=\"goToPage('" + tableId + "', " + n + ')">' + (n + 1) + "</button>";
+          }
+        });
+        html += '<button type="button" class="pg-btn" ' + (cur === pages - 1 ? "disabled" : "") +
+          " onclick=\"goToPage('" + tableId + "', " + (cur + 1) + ')">Next \u203a</button>';
+        html += "</div>";
+        pager.innerHTML = html;
+      }
+
+      function goToPage(tableId, page) {
+        pageState[tableId] = page;
+        applyPagination(tableId);
+      }
+
+      /* Jump to the page that holds a given row (used after add / edit) */
+      function showRowPage(tableId, rowId) {
+        var tbody = document.querySelector("#recordTable_" + tableId + " tbody");
+        if (!tbody) return;
+        var idx = Array.prototype.findIndex.call(tbody.rows, function (r) {
+          return String(r.dataset.id) === String(rowId);
+        });
+        if (idx >= 0) goToPage(tableId, Math.floor(idx / PAGE_SIZE));
       }
 
       /* ============================================================
@@ -2225,7 +2639,7 @@
           '<div class="table-wrapper">' +
           '<table id="recordTable_empty">' +
           "<thead><tr>" +
-          "<th>SRL</th><th>DATE</th><th>SVC NO.</th><th>RANK</th><th>NAME</th><th>DEPT.</th><th>D OF Q</th><th>QTY IN</th><th>QTY OUT</th><th>BAL</th><th>RCVD From</th><th class=\"user-id-column\">User id</th><th class=\"action-column\">ACTION</th>" +
+          "<th>SRL</th><th>DATE</th><th>SVC NO.</th><th>RANK</th><th>NAME</th><th>DEPT.</th><th>D OF Q</th><th>QTY IN</th><th>QTY OUT</th><th>BAL</th><th>Reason</th><th class=\"user-id-column\">User id</th><th class=\"action-column\">ACTION</th>" +
           "</tr></thead>" +
           "<tbody></tbody>" +
           "</table>" +
@@ -2280,15 +2694,146 @@
             "<th>QTY IN</th>" +
             "<th>QTY OUT</th>" +
             "<th>BAL</th>" +
-            "<th>RCVD From</th>" +
+            "<th>Reason</th>" +
             '<th class="user-id-column">User id</th>' +
             '<th class="action-column">ACTION</th>' +
             "</tr></thead>" +
             "<tbody></tbody>" +
             "</table>" +
-            "</div>";
+            "</div>" +
+            '<div class="table-pager" id="pager_' +
+            reg.id +
+            '"></div>';
 
           container.appendChild(card);
+          var resetLayoutBtn = document.createElement("button");
+          resetLayoutBtn.type = "button";
+          resetLayoutBtn.className = "btn btn-reset-layout";
+          resetLayoutBtn.textContent = "Reset column sizes & order";
+          resetLayoutBtn.title = "Restore the table's default column layout";
+          resetLayoutBtn.hidden = true;
+          resetLayoutBtn.addEventListener("click", function () {
+            resetColWidths(card.querySelector("table"));
+          });
+          card.querySelector(".table-actions").appendChild(resetLayoutBtn);
+          initColumnResize(card.querySelector("table"), resetLayoutBtn);
+        });
+      }
+
+      /* ============================================================
+   COLUMN RESIZE (drag the handle on a header's right edge;
+   double-click a handle to reset the table's column widths)
+   ============================================================ */
+      var COL_MIN_WIDTH = 40;
+
+      function colWidthsKey(table) {
+        return "payStoreColWidths_" + table.id;
+      }
+
+      function applyColWidths(table, widths) {
+        var colgroup = table.querySelector("colgroup");
+        if (!colgroup) {
+          colgroup = document.createElement("colgroup");
+          table.insertBefore(colgroup, table.firstChild);
+        }
+        colgroup.innerHTML = "";
+        var total = 0;
+        widths.forEach(function (w) {
+          var col = document.createElement("col");
+          col.style.width = w + "px";
+          colgroup.appendChild(col);
+          total += w;
+        });
+        table.style.width = total + "px";
+        table.classList.add("cols-fixed");
+      }
+
+      function resetColWidths(table) {
+        var colgroup = table.querySelector("colgroup");
+        if (colgroup) colgroup.remove();
+        table.style.width = "";
+        table.classList.remove("cols-fixed");
+        try { localStorage.removeItem(colWidthsKey(table)); } catch (e) {}
+        var card = table.closest(".table-card");
+        var resetBtn = card && card.querySelector(".btn-reset-layout");
+        if (resetBtn) resetBtn.hidden = true;
+      }
+
+      function initColumnResize(table, resetBtn) {
+        if (!table || table.dataset.resizeBound === "true") return;
+        table.dataset.resizeBound = "true";
+        var headers = Array.prototype.slice.call(table.querySelectorAll("thead th"));
+        function updateResetButton() {
+          if (!resetBtn) return;
+          var hasCustomWidths = false;
+          try {
+            var saved = JSON.parse(localStorage.getItem(colWidthsKey(table)) || "null");
+            hasCustomWidths = Array.isArray(saved) && saved.length === headers.length;
+          } catch (e) {}
+          resetBtn.hidden = !hasCustomWidths;
+        }
+
+        try {
+          var saved = JSON.parse(localStorage.getItem(colWidthsKey(table)) || "null");
+          if (Array.isArray(saved) && saved.length === headers.length) applyColWidths(table, saved);
+        } catch (e) {}
+        updateResetButton();
+
+        headers.forEach(function (th, index) {
+          var handle = document.createElement("div");
+          handle.className = "col-resizer";
+          handle.title = "Drag to resize column (double-click to reset)";
+          th.appendChild(handle);
+
+          handle.addEventListener("click", function (e) { e.stopPropagation(); });
+          handle.addEventListener("dblclick", function (e) {
+            e.stopPropagation();
+            resetColWidths(table);
+          });
+
+          handle.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            /* Lock every column to its current rendered width first */
+            var widths = headers.map(function (h) { return h.getBoundingClientRect().width; });
+            applyColWidths(table, widths);
+            var cols = table.querySelectorAll("colgroup col");
+            var startX = e.clientX;
+            var startW = widths[index];
+            handle.classList.add("active");
+            document.body.classList.add("col-resizing");
+            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+
+            function onMove(ev) {
+              var w = Math.max(COL_MIN_WIDTH, startW + (ev.clientX - startX));
+              /* Only the last column is clamped so it can't leave a gap at the right edge;
+                 dragging any other column changes only that column */
+              if (index === widths.length - 1) {
+                var wrap = table.closest(".table-wrapper");
+                var others = 0;
+                for (var i = 0; i < index; i++) others += widths[i];
+                if (wrap) w = Math.max(w, wrap.clientWidth - others);
+              }
+              widths[index] = w;
+              cols[index].style.width = w + "px";
+              table.style.width = widths.reduce(function (a, b) { return a + b; }, 0) + "px";
+            }
+            function onUp() {
+              handle.removeEventListener("pointermove", onMove);
+              handle.removeEventListener("pointerup", onUp);
+              handle.removeEventListener("pointercancel", onUp);
+              handle.classList.remove("active");
+              document.body.classList.remove("col-resizing");
+              try { localStorage.setItem(colWidthsKey(table), JSON.stringify(widths)); } catch (err) {}
+              updateResetButton();
+              if (typeof updateTableScroll === "function" && table.id.indexOf("recordTable_") === 0) {
+                updateTableScroll(table.id.replace("recordTable_", ""));
+              }
+            }
+            handle.addEventListener("pointermove", onMove);
+            handle.addEventListener("pointerup", onUp);
+            handle.addEventListener("pointercancel", onUp);
+          });
         });
       }
 
@@ -2598,17 +3143,6 @@
         /* --- END FIX --- */
       }
 
-      function payStoreLowerAlpha(index) {
-        var value = index + 1;
-        var label = "";
-        while (value > 0) {
-          value--;
-          label = String.fromCharCode(97 + (value % 26)) + label;
-          value = Math.floor(value / 26);
-        }
-        return label;
-      }
-
       function generatePrintHTML(storeIds) {
         var html = "<!DOCTYPE html><html><head><title>Pay Printing Stores - Print</title>";
         html += "<style>";
@@ -2645,6 +3179,9 @@
         html += "tr { page-break-inside: avoid; }";
         html += "thead { display: table-header-group; }";
         html += "tfoot { display: table-footer-group; }";
+        html += ".tbl-wrap { padding-right: 20px; }";
+        html += "td.last-bal { position: relative; font-weight: bold; }";
+        html += "td.last-bal::after { content: '\\2190'; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 4px; font-size: 15px; font-weight: 900; line-height: 1; color: #000; -webkit-text-stroke: 0.6px #000; }";
         html += "</style>";
 
         storeIds.forEach(function (storeId) {
@@ -2674,7 +3211,7 @@
           }
           html += "</div>";
 
-          html += "<table>";
+          html += '<div class="tbl-wrap"><table>';
           html += "<thead><tr>";
           html += '<th style="width:30px;">Srl</th>';
           html += '<th style="width:75px;">Date</th>';
@@ -2690,6 +3227,12 @@
           if (rows.length === 0) {
             html += '<tr><td colspan="8" class="no-data">No records found</td></tr>';
           } else {
+            /* Find the last row that actually shows a balance figure */
+            var lastBalIdx = -1;
+            rows.forEach(function (r, i) {
+              var bi = r.cells[9].querySelector("input");
+              if (bi && !bi.classList.contains("balance-hidden") && bi.value !== "") lastBalIdx = i;
+            });
             rows.forEach(function (row, printIndex) {
               var srl = srlOffset + printIndex + 1;
               var date = row.cells[1].querySelector("input") ? row.cells[1].querySelector("input").value : "";
@@ -2712,12 +3255,12 @@
               html += '<td class="name-col">' + escHtml(name) + "</td>";
               html += "<td>" + escHtml(qtyIn) + "</td>";
               html += "<td>" + escHtml(qtyOut) + "</td>";
-              html += "<td>" + escHtml(bal) + "</td>";
+              html += '<td' + (printIndex === lastBalIdx ? ' class="last-bal"' : "") + ">" + escHtml(bal) + "</td>";
               html += "</tr>";
             });
           }
 
-          html += "</tbody></table>";
+          html += "</tbody></table></div>";
           html += "</div>";
         });
 
@@ -2858,7 +3401,7 @@
           return;
         }
 
-        var headers = ["SRL", "DATE", "SVC NO.", "RANK", "NAME", "DEPT.", "D OF Q", "QTY IN", "QTY OUT", "BAL", "RCVD From"];
+        var headers = ["SRL", "DATE", "SVC NO.", "RANK", "NAME", "DEPT.", "D OF Q", "QTY IN", "QTY OUT", "BAL", "Reason"];
         var aoa = [];
         var merges = [];
         var lastCol = headers.length - 1;
@@ -3091,21 +3634,9 @@
         var tbody = document.querySelector("#recordTable_" + tableId + " tbody");
         if (!tbody) return;
         var wrapper = tbody.closest(".table-wrapper");
-        var rows = Array.from(tbody.querySelectorAll("tr"));
-
-        if (rows.length > 10) {
-          var thead = tbody.closest("table").querySelector("thead");
-          var theadHeight = thead.offsetHeight;
-          var tenRowsHeight = 0;
-          for (var i = 0; i < 10; i++) {
-            tenRowsHeight += rows[i].offsetHeight;
-          }
-          wrapper.style.maxHeight = theadHeight + tenRowsHeight + "px";
-          wrapper.style.overflowY = "auto";
-        } else {
-          wrapper.style.maxHeight = "none";
-          wrapper.style.overflowY = "visible";
-        }
+        wrapper.style.maxHeight = "none";
+        wrapper.style.overflowY = "visible";
+        applyPagination(tableId);
       }
 
       function sortTable(tableId) {
@@ -3116,6 +3647,7 @@
         sortOrders[tableId] = sortOrders[tableId] === "asc" ? "desc" : "asc";
         var order = sortOrders[tableId];
 
+        delete pageState[tableId];
         resortTableByDate(tableId);
 
         var icon = document.getElementById("sortIcon_" + tableId);
@@ -3129,16 +3661,9 @@
         saveTableData(tableId);
       }
 
-      function getActionButtons(tableId, serial) {
+      function getActionButtons(tableId) {
         return (
-          '<div style="display:flex; justify-content:center; gap:2px;">' +
-          '<button class="action-btn edit-btn" title="Edit" onclick="editRow(this, \'' +
-          tableId +
-          "', " +
-          serial +
-          ')">' +
-          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-          "</button>" +
+          '<div style="display:flex; justify-content:center;">' +
           '<button class="action-btn delete-btn" title="Delete" onclick="deleteRow(this, \'' +
           tableId +
           "')\">" +
@@ -3177,7 +3702,9 @@
           '<td><span class="dept-text">' +
           escHtml(data.dept) +
           "</span></td>" +
-          '<td><input type="text" value="EACH" readonly style="color:var(--text-dim)"></td>' +
+          '<td><input type="text" value="' +
+          escHtml(data.doq || "EACH") +
+          '" readonly style="color:var(--text-dim)"></td>' +
           '<td><input type="number" class="quantity-in ' +
           qtyInHighlight +
           '" value="' +
@@ -3196,7 +3723,7 @@
           escHtml(currentUser) +
           "</span></td>" +
           '<td class="action-column">' +
-          getActionButtons(tableId, id) +
+          getActionButtons(tableId) +
           "</td>";
         fitTableTextInputs(row);
 
@@ -3204,6 +3731,7 @@
            table always reads chronologically, regardless of when the
            entry was actually added. */
         resortTableByDate(tableId);
+        showRowPage(tableId, id);
         calculateRunningBalance(tableId);
         updateTableScroll(tableId);
         saveTableData(tableId);
@@ -3225,6 +3753,7 @@
 
           targetRow.cells[5].querySelector(".dept-text").innerText = data.dept;
 
+          targetRow.cells[6].querySelector("input").value = data.doq;
           targetRow.cells[7].querySelector("input").value = data.qtyIn;
           targetRow.cells[8].querySelector("input").value = data.qtyOut;
 
@@ -3233,28 +3762,131 @@
           targetRow.cells[11].querySelector(".updated-by-auto").innerText = currentUser;
           fitTableTextInputs(targetRow);
           resortTableByDate(tableId);
+          showRowPage(tableId, serial);
           calculateRunningBalance(tableId);
           saveTableData(tableId);
           recordPayStoreActivity("Updated pay-store record", tableId, data);
         }
       }
 
-      function editRow(btn, tableId, serial) {
-        var row = btn.closest("tr");
+      function buildEditDataFromRow(row, serial) {
         var rawDate = row.cells[1].querySelector("input").value;
-        var editData = {
+        return {
           serial: serial,
           date: toIsoDate(rawDate),
           svcNo: row.cells[2].querySelector("input").value,
           rank: row.cells[3].querySelector("input").value,
           name: row.cells[4].querySelector("input").value,
           dept: row.cells[5].innerText.trim(),
+          doq: row.cells[6].querySelector("input").value,
           qtyIn: row.cells[7].querySelector("input").value,
           qtyOut: row.cells[8].querySelector("input").value,
           remarks: row.cells[10].innerText.trim(),
         };
-        openModal(tableId, "edit", editData);
       }
+
+      /* Date arrow in the Receive / Issue modals: pick an existing entry from the table
+         (receipts for Receive, issues for Issue) to edit its quantity */
+      function closeDatePickList() {
+        var list = document.getElementById("datePickList");
+        var btn = document.getElementById("datePickBtn");
+        if (list) list.classList.remove("show");
+        if (btn) btn.setAttribute("aria-expanded", "false");
+      }
+
+      function toggleDatePickList(e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        var list = document.getElementById("datePickList");
+        var btn = document.getElementById("datePickBtn");
+        if (list.classList.contains("show")) return closeDatePickList();
+
+        var tableId = document.getElementById("modalTableId").value;
+        var currentSerial = document.getElementById("editRowSerial").value;
+        var tbody = document.querySelector("#recordTable_" + tableId + " tbody");
+        list.innerHTML = "";
+        var type = document.getElementById("modalTransactionType").value;
+        var qtyCell = type === "issue" ? 8 : 7;
+        var rows = Array.prototype.filter.call(tbody ? tbody.rows : [], function (row) {
+          return (parseFloat(row.cells[qtyCell].querySelector("input").value) || 0) > 0;
+        });
+        if (!rows.length) {
+          var empty = document.createElement("div");
+          empty.className = "dp-empty";
+          empty.textContent = type === "issue" ? "No issued entries yet" : "No received entries yet";
+          list.appendChild(empty);
+        }
+        rows.forEach(function (row) {
+          var id = row.dataset.id;
+          var item = document.createElement("div");
+          item.className = "dd-item" + (String(id) === String(currentSerial) ? " dd-selected" : "");
+          item.setAttribute("role", "option");
+          var d = document.createElement("span");
+          d.textContent = row.cells[1].querySelector("input").value;
+          var n = document.createElement("span");
+          n.className = "dp-sub";
+          n.textContent = row.cells[4].querySelector("input").value + " \u00b7 Qty " + row.cells[qtyCell].querySelector("input").value;
+          item.appendChild(d);
+          item.appendChild(n);
+          item.addEventListener("mousedown", function (ev) {
+            ev.preventDefault();
+            closeDatePickList();
+            loadEntryForQtyEdit(tableId, type, buildEditDataFromRow(row, id));
+          });
+          list.appendChild(item);
+        });
+        list.classList.add("show");
+        btn.setAttribute("aria-expanded", "true");
+        var sel = list.querySelector(".dd-selected");
+        if (sel) sel.scrollIntoView({ block: "nearest" });
+      }
+
+      /* Fill the open Receive / Issue modal with an existing entry so its quantity can be changed */
+      function loadEntryForQtyEdit(tableId, type, d) {
+        var isIssue = type === "issue";
+        document.getElementById("editRowSerial").value = d.serial;
+        document.getElementById("modalDate").value = toIsoDate(d.date);
+        document.getElementById("modalSvcNo").value = capitalizeWords(d.svcNo);
+        document.getElementById("modalRank").value = capitalizeWords(d.rank);
+        document.getElementById("modalName").value = capitalizeWords(d.name);
+        document.getElementById("modalRemarks").value = capitalizeWords(d.remarks);
+        document.getElementById("modalQtyIn").value = d.qtyIn;
+        document.getElementById("modalQtyOut").value = d.qtyOut;
+
+        var deptGroup = document.getElementById("deptGroup");
+        if (isIssue) {
+          deptGroup.style.display = "flex";
+          document.getElementById("modalDept").value = d.dept;
+        } else {
+          deptGroup.style.display = "none";
+          document.getElementById("modalDept").value = "STORE";
+        }
+
+        var doqSelect = document.getElementById("modalDoq");
+        var doqVal = (d.doq || "").trim().toUpperCase();
+        if (doqVal && doqVal !== "-") {
+          if (!Array.prototype.some.call(doqSelect.options, function (o) { return o.value === doqVal; })) {
+            var extra = document.createElement("option");
+            extra.value = doqVal;
+            extra.textContent = doqVal;
+            doqSelect.appendChild(extra);
+          }
+          doqSelect.value = doqVal;
+        } else {
+          doqSelect.value = "";
+        }
+
+        document.getElementById("qtyInGroup").style.display = isIssue ? "none" : "flex";
+        document.getElementById("qtyOutGroup").style.display = isIssue ? "flex" : "none";
+        document.getElementById("modalTitleText").textContent =
+          isIssue ? "Edit Issued Item (Stock Out)" : "Edit Received Item (Stock In)";
+        syncDoqUi();
+        closeDoqList();
+      }
+
+      document.addEventListener("click", function (e) {
+        var wrap = e.target.closest && e.target.closest(".date-pick-wrap");
+        if (!wrap) closeDatePickList();
+      });
 
       function deleteRow(btn, tableId) {
         if (!confirm("Delete this row?")) return;
@@ -3316,12 +3948,110 @@
       /* ============================================================
    MODALS
    ============================================================ */
+      /* ============================================================
+   D OF Q DROPDOWN (custom, always opens downward)
+   ============================================================ */
+      var doqActive = -1;
+
+      function syncDoqUi() {
+        var sel = document.getElementById("modalDoq");
+        var label = document.getElementById("doqLabel");
+        if (!sel || !label) return;
+        if (sel.value) {
+          label.textContent = sel.value;
+          label.classList.remove("dd-placeholder");
+        } else {
+          label.textContent = "Enter D of Q";
+          label.classList.add("dd-placeholder");
+        }
+      }
+
+      function closeDoqList() {
+        var list = document.getElementById("doqList");
+        var toggle = document.getElementById("doqToggle");
+        if (list) list.classList.remove("show");
+        if (toggle) toggle.setAttribute("aria-expanded", "false");
+        doqActive = -1;
+      }
+
+      function setDoqActive(idx) {
+        var items = document.querySelectorAll("#doqList .dd-item");
+        if (!items.length) return;
+        doqActive = Math.max(0, Math.min(items.length - 1, idx));
+        items.forEach(function (el, i) {
+          el.classList.toggle("dd-active", i === doqActive);
+          if (i === doqActive) el.scrollIntoView({ block: "nearest" });
+        });
+      }
+
+      function chooseDoq(value) {
+        document.getElementById("modalDoq").value = value;
+        syncDoqUi();
+        closeDoqList();
+      }
+
+      function openDoqList() {
+        var sel = document.getElementById("modalDoq");
+        var list = document.getElementById("doqList");
+        var toggle = document.getElementById("doqToggle");
+        list.innerHTML = "";
+        Array.prototype.forEach.call(sel.options, function (o) {
+          if (!o.value) return;
+          var el = document.createElement("div");
+          el.className = "dd-item" + (o.value === sel.value ? " dd-selected" : "");
+          el.setAttribute("role", "option");
+          el.textContent = o.value;
+          el.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+            chooseDoq(o.value);
+          });
+          list.appendChild(el);
+        });
+        /* Always open below the box; shrink to fit the space beneath it */
+        var rect = toggle.getBoundingClientRect();
+        var room = window.innerHeight - rect.bottom - 16;
+        list.style.maxHeight = Math.max(100, Math.min(210, room)) + "px";
+        list.classList.add("show");
+        toggle.setAttribute("aria-expanded", "true");
+        var selIdx = Array.prototype.findIndex.call(list.children, function (el) {
+          return el.classList.contains("dd-selected");
+        });
+        setDoqActive(selIdx >= 0 ? selIdx : 0);
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        var toggle = document.getElementById("doqToggle");
+        var list = document.getElementById("doqList");
+        if (!toggle) return;
+        toggle.addEventListener("click", function () {
+          if (list.classList.contains("show")) closeDoqList();
+          else openDoqList();
+        });
+        toggle.addEventListener("keydown", function (e) {
+          var open = list.classList.contains("show");
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!open) openDoqList();
+            else setDoqActive(doqActive + (e.key === "ArrowDown" ? 1 : -1));
+          } else if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (!open) openDoqList();
+            else {
+              var item = list.children[doqActive];
+              if (item) chooseDoq(item.textContent);
+            }
+          } else if (e.key === "Escape" && open) {
+            e.stopPropagation();
+            closeDoqList();
+          }
+        });
+        toggle.addEventListener("blur", closeDoqList);
+      });
+
       function openModal(target, type, editData) {
         var modal = document.getElementById("transactionModal");
         var titleText = document.getElementById("modalTitleText");
         var deptSelect = document.getElementById("modalDept");
-        var qtyInInput = document.getElementById("modalQtyIn");
-        var qtyOutInput = document.getElementById("modalQtyOut");
         var rcvdGroup = document.getElementById("rcvdGroup");
 
         document.getElementById("modalSvcNo").value = "";
@@ -3330,14 +4060,8 @@
         document.getElementById("modalRemarks").value = "";
         document.getElementById("modalQtyIn").value = "";
         document.getElementById("modalQtyOut").value = "";
+        document.getElementById("modalDoq").value = "";
         document.getElementById("editRowSerial").value = "";
-
-        qtyInInput.disabled = false;
-        qtyOutInput.disabled = false;
-        qtyInInput.style.backgroundColor = "";
-        qtyOutInput.style.backgroundColor = "";
-        qtyInInput.title = "";
-        qtyOutInput.title = "";
 
         document.getElementById("modalTableId").value = target;
         document.getElementById("modalTransactionType").value = type;
@@ -3346,6 +4070,8 @@
         acDeptIndex = -1;
 
         var deptGroup = document.getElementById("deptGroup");
+        closeDatePickList();
+        document.getElementById("datePickBtn").style.display = editData ? "none" : "flex";
 
         if (editData) {
           titleText.textContent = "Edit Entry";
@@ -3363,17 +4089,23 @@
             deptGroup.style.display = "flex";
             document.getElementById("modalDept").value = editData.dept;
           }
+          var doqSelect = document.getElementById("modalDoq");
+          var doqVal = (editData.doq || "").trim().toUpperCase();
+          if (doqVal && doqVal !== "-") {
+            if (!Array.prototype.some.call(doqSelect.options, function (o) { return o.value === doqVal; })) {
+              var extra = document.createElement("option");
+              extra.value = doqVal;
+              extra.textContent = doqVal;
+              doqSelect.appendChild(extra);
+            }
+            doqSelect.value = doqVal;
+          }
           document.getElementById("modalRemarks").value = capitalizeWords(editData.remarks);
           document.getElementById("modalQtyIn").value = editData.qtyIn;
           document.getElementById("modalQtyOut").value = editData.qtyOut;
-          qtyInInput.disabled = true;
-          qtyOutInput.disabled = true;
-          qtyInInput.style.backgroundColor = "#f1f5f9";
-          qtyOutInput.style.backgroundColor = "#f1f5f9";
-          qtyInInput.title = "Quantity cannot be modified in edit mode";
-          qtyOutInput.title = "Quantity cannot be modified in edit mode";
-          document.getElementById("qtyInGroup").style.display = "flex";
-          document.getElementById("qtyOutGroup").style.display = "flex";
+          /* Quantities can't be edited, so they are hidden (values are kept and saved unchanged) */
+          document.getElementById("qtyInGroup").style.display = "none";
+          document.getElementById("qtyOutGroup").style.display = "none";
           rcvdGroup.style.display = "flex";
         } else {
           document.getElementById("modalDate").value = new Date().toISOString().slice(0, 10);
@@ -3392,15 +4124,21 @@
             deptSelect.value = "";
             document.getElementById("qtyInGroup").style.display = "none";
             document.getElementById("qtyOutGroup").style.display = "flex";
-            rcvdGroup.style.display = "none";
+            rcvdGroup.style.display = "flex";
           }
         }
 
+        document.getElementById("modalRemarks").placeholder =
+          type === "issue" ? "Enter instruction" : "Enter reason";
+
+        syncDoqUi();
+        closeDoqList();
         modal.style.display = "flex";
         modal.classList.add("show");
       }
 
       function closeModal(modalId) {
+        closeDatePickList();
         var modal = document.getElementById(modalId);
         if (modal) {
           modal.classList.remove("show");
@@ -3419,18 +4157,17 @@
           rank: capitalizeWords(document.getElementById("modalRank").value) || "-",
           name: capitalizeWords(document.getElementById("modalName").value) || "-",
           dept: document.getElementById("modalDept").value,
+          doq: document.getElementById("modalDoq").value,
           remarks: capitalizeWords(document.getElementById("modalRemarks").value) || "-",
           qtyIn: parseFloat(document.getElementById("modalQtyIn").value) || 0,
           qtyOut: parseFloat(document.getElementById("modalQtyOut").value) || 0,
         };
 
         if (!data.date) return alert("Please select a date.");
-        if (editSerial === "") {
-          if (type === "receive" && data.qtyIn <= 0) return alert("Please enter a valid Quantity In.");
-          if (type === "issue" && data.qtyOut <= 0) return alert("Please enter a valid Quantity Out.");
-        } else {
-          if (data.qtyIn < 0 || data.qtyOut < 0) return alert("Quantities cannot be negative.");
-        }
+        if (!data.doq) return alert("Please select D of Q.");
+        if (type === "receive" && data.qtyIn <= 0) return alert("Please enter a valid Quantity In.");
+        if (type === "issue" && data.qtyOut <= 0) return alert("Please enter a valid Quantity Out.");
+        if (editSerial !== "" && (data.qtyIn < 0 || data.qtyOut < 0)) return alert("Quantities cannot be negative.");
 
         if (type === "issue") rememberDepartment(data.dept);
 
@@ -3503,7 +4240,9 @@
               '<td><span class="dept-text">' +
               escHtml(rowData[5] || "N/A") +
               "</span></td>" +
-              '<td><input type="text" value="EACH" readonly style="color:var(--text-dim)"></td>' +
+              '<td><input type="text" value="' +
+              escHtml(rowData[6] || "EACH") +
+              '" readonly style="color:var(--text-dim)"></td>' +
               '<td><input type="number" class="quantity-in" value="' +
               (rowData[7] || 0) +
               '" placeholder="0" min="0" disabled></td>' +
@@ -3518,7 +4257,7 @@
               escHtml(getDisplayLoginName(rowData[11] || currentUser)) +
               "</span></td>" +
               '<td class="action-column">' +
-              getActionButtons(tableId, id) +
+              getActionButtons(tableId) +
               "</td>";
             fitTableTextInputs(row);
           });
@@ -3546,7 +4285,7 @@
           "QTY IN",
           "QTY OUT",
           "BAL",
-          "RCVD From",
+          "Reason",
         ];
         var csvContent = [
           headers.join(","),
@@ -3878,6 +4617,8 @@
           listEl.appendChild(el);
         });
         listEl.__items = items;
+        var acRect = listEl.parentElement.getBoundingClientRect();
+        listEl.style.maxHeight = Math.max(100, Math.min(210, window.innerHeight - acRect.bottom - 16)) + "px";
         listEl.classList.add("show");
       }
 

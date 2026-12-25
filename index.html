@@ -1627,9 +1627,9 @@
                 <input type="email" id="acc-email-${index}" value="${user.email}" style="padding-right: 16px" />
               </div>
               <div class="input-group" style="margin-bottom: 0">
-                <label>Reset password</label>
+                <label>Password</label>
                 <div class="input-wrapper">
-                  <input type="password" id="acc-pass-${index}" placeholder="Leave unchanged" />
+                  <input type="password" id="acc-pass-${index}" placeholder="No password set" autocomplete="new-password" style="padding-right: 44px" />
                   <button type="button" class="toggle-password" onclick="togglePasswordVisibility('acc-pass-${index}', this)">
                     <svg class="eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -1689,6 +1689,10 @@
               </button>
             </div>
           `;
+          // Fill the current password via the DOM (not the template) so quotes/special characters are preserved.
+          // It stays masked until the admin clicks the eye icon.
+          const accPassInput = card.querySelector(`#acc-pass-${index}`);
+          if (accPassInput) accPassInput.value = user.password || "";
           list.appendChild(card);
         });
       }

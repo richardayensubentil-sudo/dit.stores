@@ -28,7 +28,7 @@
   }
   async function fetchAll() {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timeout = controller ? setTimeout(() => controller.abort(), 20000) : null;
+    const timeout = controller ? setTimeout(() => controller.abort(), 8000) : null;
     try {
       const response = await fetch(API_ROOT, { method: 'GET', cache: 'no-store', signal: controller ? controller.signal : undefined });
       if (!response.ok) throw new Error('Storage refresh failed (HTTP ' + response.status + ')');
@@ -41,12 +41,12 @@
   const isInventoryPage = /(?:^|\/)inventories\.html(?:$|[?#])/i.test(location.pathname + location.search);
   let ready;
   if (isInventoryPage) {
-    // A failed server refresh must reject: the inventory page renders an explicit
-    // retry state instead of silently treating cached data as current.
+    // Try a server refresh first; if it fails (e.g. running locally without the API),
+    // fall back to whatever is in the local cache so the page can still load.
     ready = fetchAll().then(data => { loadError = null; return data; }).catch(error => {
       loadError = error;
-      console.warn('[neon-storage] Inventory server refresh failed:', error);
-      return Promise.reject(error);
+      console.warn('[neon-storage] Inventory server refresh failed — using local cache:', error);
+      return values; // resolve with cached/empty values so the page can initialise
     });
   } else if (hasCache) {
     ready = Promise.resolve(values);

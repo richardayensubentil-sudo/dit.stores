@@ -30,7 +30,7 @@
       
       /* Job Card Specific Vars */
       --primary-color: #1a1a1a;
-      --accent-color: #2563eb; /* Blue for focus */
+      --accent-color: #668fe9; /* Blue for focus */
       --paper-color: #ffffff;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -52,10 +52,21 @@
     .main-content { flex: 1; width: 100%; display: flex; flex-direction: column; position: relative; }
     
     /* --- HEADER --- */
-    .main-header { background: var(--card); padding: 1rem 2rem; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 0; z-index: 40; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .main-header { background: linear-gradient(135deg, #7c98e4, #3871ec); padding: 1rem 2rem; border-bottom: 1px solid #1e40af; display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 0; z-index: 40; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
     @media(min-width: 768px) {
       .main-header { flex-direction: row; justify-content: space-between; align-items: center; padding: 1rem 3rem; }
     }
+
+    /* Logged-in user box (top of page) */
+    .user-login-box {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: linear-gradient(135deg, #16a34a, #0f766e);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 0.5rem 1rem; border-radius: 999px;
+      font-size: 14px; color: rgba(255,255,255,0.9);
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
+    }
+    .user-login-box strong { color: #fff; font-size: 14px; font-weight: 700; }
 
     .content-area { padding: 2rem; max-width: 1600px; margin: 0 auto; width: 100%; box-sizing: border-box; }
     
@@ -84,7 +95,7 @@
 
     /* --- TABLE STYLES --- */
     .table-container { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
-    .table-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .table-header { background: var(--accent); color: #fff; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--accent); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
     
     .search-wrapper { position: relative; width: 250px; }
     .search-input { width: 100%; padding: 0.6rem 1rem 0.6rem 2.5rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.9rem; outline: none; transition: border 0.2s; }
@@ -116,6 +127,21 @@
     .btn-danger:hover { background: #dc2626; }
     .btn-success { background: var(--success); color: white; }
     .btn-success:hover { background: #059669; }
+    /* Keep the hidden attribute working on buttons (used to hide Import Backup without permission) */
+    .btn[hidden] { display: none !important; }
+    /* Coloured backup buttons */
+    .btn.btn-backup, .btn.btn-import-backup {
+      color: #fff; border: 1px solid transparent; font-weight: 600;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.18);
+    }
+    .btn.btn-backup:hover, .btn.btn-import-backup:hover {
+      color: #fff; border-color: transparent; transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(15, 23, 42, 0.25);
+    }
+    .btn.btn-backup { background: #16a34a; }          /* green */
+    .btn.btn-backup:hover { background: #15803d; }
+    .btn.btn-import-backup { background: #d97706; }   /* amber */
+    .btn.btn-import-backup:hover { background: #b45309; }
 
     .action-btn { background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 0.5rem; border-radius: 6px; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; }
     .action-btn:hover { background: var(--bg-secondary); color: var(--accent); transform: translateY(-1px); }
@@ -334,8 +360,8 @@
 
     /* ===== Nav Dropdown ===== */
     .nav-dropdown-wrap { position: relative; display: inline-block; }
-    .nav-toggle-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: #1e293b; border: 1px solid #1e293b; border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: #fff; cursor: pointer; transition: all 0.2s; }
-    .nav-toggle-btn:hover { background: #334155; border-color: #334155; color: #fff; }
+    .nav-toggle-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: #000000; border: 1px solid #000000; border-radius: 8px; font-family: inherit; font-size: 0.875rem; font-weight: 600; color: #fff; cursor: pointer; transition: all 0.2s; }
+    .nav-toggle-btn:hover { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
     .nav-dropdown-menu { position: absolute; top: calc(100% + 10px); right: 0; left: auto; width: 240px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(15,23,42,0.16), 0 2px 8px rgba(15,23,42,0.06); padding: 10px; z-index: 10000; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all 0.18s ease; }
     .nav-dropdown-wrap.open .nav-dropdown-menu { opacity: 1; visibility: visible; transform: translateY(0); }
     .nav-dropdown-profile { display: flex; align-items: center; gap: 12px; padding: 8px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
@@ -356,6 +382,28 @@
     .module-background { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
     .module-background canvas { width: 100%; height: 100%; display: block; }
     [data-theme="light"] .module-background { background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
+
+    /* ===== Records table: only the rows scroll ===== */
+    @media screen {
+        body .table-scroll-wrapper { overflow: auto; max-height: 65vh; }
+        body .data-table th { position: sticky; top: 0; z-index: 1; box-shadow: inset 0 -1px 0 var(--border); }
+    }
+    /* Larger screens: the page fits the window and the table fills the space left */
+    @media screen and (min-width: 901px) and (min-height: 600px) {
+        body .main-wrapper { height: 100vh; height: 100dvh; min-height: 0; }
+        body .main-content { min-height: 0; }
+        body .content-area { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        body .job-overview { flex-shrink: 0; }
+        body .table-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+        body .table-header { flex-shrink: 0; }
+        body .table-scroll-wrapper { flex: 1; min-height: 0; max-height: none; }
+    }
+
+    /* ===== Clickable stat cards ===== */
+    .status-card[data-filter] { cursor: pointer; user-select: none; }
+    .status-card[data-filter]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .status-card[aria-pressed="true"] { background: var(--accent-light); box-shadow: 0 0 0 2px var(--accent); }
+    .status-hint { font-size: 0.75rem; color: var(--accent); }
   </style>
   <link rel="stylesheet" href="responsive.css" />
   <script src="neon-storage.js"></script>
@@ -388,15 +436,15 @@
     <header class="main-header">
       <div style="display:flex; align-items:center; gap:0.75rem;">
         <div>
-          <div style="font-size:2rem; font-weight:700; color:var(--fg); line-height:1.2;">Job Management</div>
-          <div style="font-size:1.5rem; color:var(--muted);">Technical maintenance &amp; repair records</div>
+          <div style="font-size:2rem; font-weight:700; color:#ffffff; line-height:1.2;">Job Management</div>
+          <div style="font-size:1.5rem; color:rgba(255,255,255,0.85);">Technical maintenance &amp; repair records</div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:0.75rem;">
-        <div style="display:flex; align-items:center; gap:0.5rem; background: var(--bg-secondary); border:1px solid var(--border); padding:0.5rem 0.75rem; border-radius:999px; font-size:14px; color:var(--muted);">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        <div class="user-login-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           <span>Hi:</span>
-          <strong id="displayUsername" style="color: var(--fg); font-size:14px; font-weight:700;">Guest</strong>
+          <strong id="displayUsername">Guest</strong>
         </div>
         <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch theme" title="Switch theme"><svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3 6.7 6.7 0 0 0 21 12.8z" /></svg><svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg></button>
         <div class="nav-dropdown-wrap" id="navDropdownWrap">
@@ -437,25 +485,28 @@
           <section class="job-overview" aria-label="Job card overview and actions">
              <!-- Stats Grid -->
              <div class="status-grid">
-                 <div class="status-card" style="border-left: 4px solid var(--muted);">
+                 <div class="status-card" style="border-left: 4px solid var(--muted);" role="button" tabindex="0" data-filter="all" aria-pressed="true" onclick="setJobFilter('all')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click();}">
                      <span class="status-count" id="jobTotal">0</span>
                      <div class="status-label">Total Jobs</div>
+                     <span class="status-hint">Click to filter</span>
                  </div>
-                 <div class="status-card" style="border-left: 4px solid #7e22ce;">
+                 <div class="status-card" style="border-left: 4px solid #7e22ce;" role="button" tabindex="0" data-filter="uncompleted" aria-pressed="false" onclick="setJobFilter('uncompleted')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click();}">
                      <span class="status-count" id="jobUncompleted" style="color:#7e22ce">0</span>
                      <div class="status-label">Uncompleted</div>
+                     <span class="status-hint">Click to filter</span>
                  </div>
-                 <div class="status-card" style="border-left: 4px solid #15803d;">
+                 <div class="status-card" style="border-left: 4px solid #15803d;" role="button" tabindex="0" data-filter="completed" aria-pressed="false" onclick="setJobFilter('completed')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); this.click();}">
                      <span class="status-count" id="jobCompleted" style="color:#15803d">0</span>
                      <div class="status-label">Completed</div>
+                     <span class="status-hint">Click to filter</span>
                  </div>
              </div>
              <div class="job-card-actions">
-            <button type="button" class="btn btn-ghost" onclick="downloadJobBackup()" title="Download a backup of all job cards">
+            <button type="button" class="btn btn-ghost btn-backup" onclick="downloadJobBackup()" title="Download a backup of all job cards">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 Backup
             </button>
-            <button type="button" class="btn btn-ghost" id="importBackupBtn" onclick="document.getElementById('jobBackupFile').click()" title="Restore job cards from a backup">
+            <button type="button" class="btn btn-ghost btn-import-backup" id="importBackupBtn" onclick="document.getElementById('jobBackupFile').click()" title="Restore job cards from a backup">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                 Import Backup
             </button>
@@ -473,7 +524,7 @@
           <!-- Jobs Table -->
           <div class="table-container">
             <div class="table-header">
-              <div style="font-size:1.1rem; font-weight:600;">Jobs Records</div>
+              <div style="font-size:1.1rem; font-weight:600; color:#fff;">Jobs Records</div>
               <div class="search-wrapper">
                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                  <input type="text" id="jobSearchInput" class="search-input" placeholder="Search job, description..." onkeyup="handleJobSearch()">
@@ -789,6 +840,22 @@
     let jobs = [];
     let jobCounter = parseInt((function(){try{return window.neonStorage?window.neonStorage.getItem('ditJobCounter'):null;}catch(e){return null;}}())) || 1;
     let canImportJobBackup = false;
+    let jobFilter = 'all';
+    // Shared by the card counts and the table, so they always agree
+    const JOB_FILTERS = {
+        all: () => true,
+        uncompleted: j => j.status !== 'Completed' && j.status !== 'Collected',
+        completed: j => j.status === 'Completed'
+    };
+
+    function setJobFilter(name) {
+        jobFilter = name;
+        document.querySelectorAll('.status-card[data-filter]').forEach(function (card) {
+            card.setAttribute('aria-pressed', String(card.dataset.filter === name));
+        });
+        renderJobsTable();
+        document.querySelector('.table-scroll-wrapper').scrollTop = 0;
+    }
 
     /* --- INITIALIZATION --- */
     window.addEventListener('load', () => {
@@ -833,20 +900,20 @@
       
       // REMOVED UPDATES FOR PROGRESS AND HOLD AS REQUESTED
       // document.getElementById('jobProgress').innerText = jobs.filter(j => j.status === 'In Progress').length;
-      document.getElementById('jobCompleted').innerText = jobs.filter(j => j.status === 'Completed').length;
-      document.getElementById('jobUncompleted').innerText = jobs.filter(j => j.status !== 'Completed' && j.status !== 'Collected').length;
+      document.getElementById('jobCompleted').innerText = jobs.filter(JOB_FILTERS.completed).length;
+      document.getElementById('jobUncompleted').innerText = jobs.filter(JOB_FILTERS.uncompleted).length;
       // document.getElementById('jobHold').innerText = jobs.filter(j => j.status === 'On Hold').length;
 
       // Filter
       const query = document.getElementById('jobSearchInput').value.toLowerCase();
-      const filteredJobs = jobs.filter(j => {
+      const filteredJobs = jobs.filter(JOB_FILTERS[jobFilter]).filter(j => {
         return (j.title && j.title.toLowerCase().includes(query)) || 
                (j.no && j.no.toLowerCase().includes(query)) ||
                (j.desc && j.desc.toLowerCase().includes(query));
       });
 
       if (filteredJobs.length === 0) {
-         tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:3rem; color:var(--muted);">No jobs found. Click "New Job Card" to begin.</td></tr>`;
+         tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:3rem; color:var(--muted);">${jobs.length ? 'No jobs match this filter or search.' : 'No jobs found. Click "New Job Card" to begin.'}</td></tr>`;
          return;
       }
 

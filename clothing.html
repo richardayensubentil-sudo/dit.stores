@@ -372,6 +372,15 @@
         background: linear-gradient(90deg, var(--accent), transparent);
         border-radius: 2px;
       }
+      .header-sub {
+        display: block;
+        margin-top: 14px;
+        font-size: 0.95rem;
+        font-weight: 500;
+        letter-spacing: 0.2px;
+        color: var(--text-muted);
+        line-height: 1.4;
+      }
       .print-subtitle {
         display: none;
         font-size: 0.85rem;
@@ -421,18 +430,21 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        background: var(--bg-surface);
-        padding: 12px 20px;
-        border-radius: 12px;
-        border: 1px solid var(--border-color);
+        background: linear-gradient(135deg, #16a34a, #0f766e);
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
         font-size: 14px;
-        color: var(--text-muted);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        color: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 2px 6px rgba(15, 118, 110, 0.35);
       }
       .user-info strong {
-        color: var(--accent);
+        color: #fff;
         font-weight: 700;
         font-size: 14px;
+      }
+      .user-info .login-user-icon {
+        color: #fff;
       }
       .logout-btn {
         display: flex;
@@ -706,6 +718,9 @@
       .personnel-stat-card.soldiers {
         border-top-color: var(--soldier);
       }
+      .personnel-stat-card.dcs {
+        border-top-color: #7c3aed;
+      }
       .personnel-stat-card.officers {
         border-top-color: var(--officer);
       }
@@ -763,6 +778,101 @@
         font-weight: 800;
         line-height: 1;
         letter-spacing: -1px;
+      }
+      .personnel-stat-value-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      /* Shows which unit the Total Personnel / Soldiers / Officers counts are currently limited to */
+      .personnel-unit-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 100%;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--border-color);
+        background: transparent;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.8px;
+        line-height: 1.3;
+        text-transform: uppercase;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        cursor: default;
+      }
+      .personnel-unit-badge.active {
+        color: #fff;
+        background: linear-gradient(135deg, var(--accent), var(--accent-light));
+        border-color: transparent;
+        box-shadow: 0 0 0 3px var(--accent-glow);
+        cursor: pointer;
+        /* pop in once, then keep blinking so the person notices a unit filter is on */
+        animation: unitBadgePop 0.35s ease, unitBadgeBlink 1.3s ease-in-out 0.35s infinite;
+      }
+      .personnel-unit-badge.active::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #fff;
+        flex-shrink: 0;
+      }
+      .personnel-unit-badge.active:hover {
+        filter: brightness(1.08);
+      }
+      .personnel-unit-badge.active:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @keyframes unitBadgePop {
+        from { transform: scale(0.85); opacity: 0.4; }
+        to { transform: scale(1); opacity: 1; }
+      }
+      @keyframes unitBadgeBlink {
+        0%, 100% { opacity: 1; box-shadow: 0 0 0 3px var(--accent-glow); }
+        50% { opacity: 0.45; box-shadow: 0 0 0 7px rgba(15, 118, 110, 0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .personnel-unit-badge.active { animation: none; }
+      }
+      /* Male / Female counts shown beside the Officers and Soldiers totals */
+      .personnel-sex-chips {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .sex-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 0.66rem;
+        font-weight: 800;
+        line-height: 1.3;
+        white-space: nowrap;
+        font-family: "JetBrains Mono", monospace;
+      }
+      .sex-chip .sex-letter {
+        font-family: inherit;
+        opacity: 0.85;
+      }
+      .sex-chip.male {
+        background: rgba(49, 130, 206, 0.14);
+        color: #2b6cb0;
+      }
+      .sex-chip.female {
+        background: rgba(213, 63, 140, 0.14);
+        color: #b83280;
       }
       .personnel-stat-sub {
         font-size: 0.65rem;
@@ -972,6 +1082,8 @@
       .toggle-counts {
         display: flex;
         justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
         font-size: 0.75rem;
         font-weight: 600;
       }
@@ -980,6 +1092,11 @@
       }
       .remain-count {
         color: var(--warning);
+      }
+      .stock-shortage-count {
+        color: var(--danger);
+        font-size: 0.72rem;
+        font-weight: 600;
       }
       .size-tooltip {
         position: fixed;
@@ -1135,6 +1252,17 @@
           padding-left: 0;
           padding-top: 8px;
         }
+      }
+      .size-tooltip-person button.stp-toggle {
+        border: 1px solid currentColor;
+        font-family: inherit;
+        padding: 3px 8px;
+        cursor: pointer;
+      }
+      .size-tooltip-person button.stp-toggle:hover,
+      .size-tooltip-person button.stp-toggle:focus-visible {
+        filter: brightness(0.9);
+        box-shadow: 0 0 0 2px var(--accent-glow);
       }
       .size-tooltip-empty {
         color: var(--text-dim);
@@ -1396,6 +1524,10 @@
       .filter-select-narrow {
         max-width: 110px;
         min-width: 90px;
+      }
+      .filter-select-arm-svc {
+        max-width: 150px;
+        min-width: 140px;
       }
       .filter-wrapper {
         position: relative;
@@ -1768,6 +1900,77 @@
         background: rgba(15, 118, 110, 0.06) !important;
         color: var(--accent) !important;
         box-shadow: inset 0 -2px 0 var(--accent);
+      }
+      /* Personnel table: drag a header edge to resize a column, drag a header to move it */
+      .col-resizer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 10px;
+        height: 100%;
+        cursor: col-resize;
+        user-select: none;
+        touch-action: none;
+        z-index: 2;
+      }
+      .col-resizer::after {
+        content: "";
+        position: absolute;
+        top: 22%;
+        bottom: 22%;
+        right: 4px;
+        width: 2px;
+        border-radius: 1px;
+        background: var(--border-color);
+        transition: background 0.12s;
+      }
+      th:hover .col-resizer::after,
+      .col-resizer.active::after {
+        background: var(--accent);
+      }
+      th.col-dragging {
+        opacity: 0.45;
+      }
+      th.drop-before {
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      th.drop-after {
+        box-shadow: inset -3px 0 0 var(--accent);
+      }
+      body.col-resizing,
+      body.col-resizing * {
+        cursor: col-resize !important;
+        user-select: none !important;
+      }
+      .col-layout-bar {
+        display: flex;
+        justify-content: flex-end;
+        padding: 6px 12px;
+        border-bottom: 1px solid var(--border-color);
+        background: var(--bg-elevated);
+      }
+      .col-layout-bar[hidden] {
+        display: none;
+      }
+      .col-layout-bar button {
+        padding: 4px 12px;
+        border: 1px dashed var(--border-color);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 0.72rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .col-layout-bar button:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      @media (max-width: 768px) {
+        .col-resizer {
+          display: none !important;
+        }
       }
       .alpha-header {
         font-size: 0.6rem !important;
@@ -2415,8 +2618,8 @@
       }
       .type-selection-container {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
         padding: 10px 0;
       }
       .type-card {
@@ -2424,7 +2627,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 30px 20px;
+        padding: 30px 8px;
         border: 2px solid var(--border-color);
         border-radius: 16px;
         background: var(--bg-elevated);
@@ -2441,6 +2644,13 @@
       .type-card.officer:hover {
         border-color: var(--officer);
         box-shadow: 0 10px 25px rgba(15, 118, 110, 0.15);
+      }
+      .type-card.dcs:hover {
+        border-color: #7c3aed;
+      }
+      .dcs .type-icon {
+        background: linear-gradient(135deg, #7c3aed, #a78bfa);
+        color: #fff;
       }
       .type-card.soldier:hover {
         border-color: var(--soldier);
@@ -3033,7 +3243,7 @@
         }
         th {
           background: #f3f4f6 !important;
-          color: #374151 !important;
+          color: #000 !important;
           font-size: 8pt;
           font-weight: 600;
           cursor: default !important;
@@ -3166,7 +3376,7 @@
         }
         th.size-filter-active {
           background: #f3f4f6 !important;
-          color: #374151 !important;
+          color: #000 !important;
           box-shadow: none !important;
         }
         .location-table-header {
@@ -3334,6 +3544,7 @@
         <div class="header-left" style="text-align: left; display: flex; flex-direction: column; justify-content: space-between">
           <div>
             <h1 id="mainHeading">Clothing Management</h1>
+            <div class="header-sub">Manage receipts and issues for clothing, and general store suppliers</div>
             <div id="printSubtitle" class="print-subtitle"></div>
           </div>
         </div>
@@ -3399,19 +3610,16 @@
             </div>
             <div class="personnel-stat-info">
               <div class="personnel-stat-label">Total Personnel</div>
-              <div class="personnel-stat-value" id="totalPersonnel" style="color: var(--primary)">0</div>
-            </div>
-          </div>
-          <div class="personnel-stat-card soldiers">
-            <div class="personnel-stat-icon" style="background: rgba(49, 130, 206, 0.12); color: var(--soldier)">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            </div>
-            <div class="personnel-stat-info">
-              <div class="personnel-stat-label">Soldiers</div>
-              <div class="personnel-stat-value" id="totalSoldiers" style="color: var(--soldier)">0</div>
+              <div class="personnel-stat-value-row">
+                <div class="personnel-stat-value" id="totalPersonnel" style="color: var(--primary)">0</div>
+                <button
+                  type="button"
+                  class="personnel-unit-badge"
+                  id="totalPersonnelUnit"
+                  disabled
+                  title="Showing personnel from all units"
+                >All Units</button>
+              </div>
             </div>
           </div>
           <div class="personnel-stat-card officers">
@@ -3424,7 +3632,49 @@
             </div>
             <div class="personnel-stat-info">
               <div class="personnel-stat-label">Officers</div>
-              <div class="personnel-stat-value" id="totalOfficers" style="color: var(--officer)">0</div>
+              <div class="personnel-stat-value-row">
+                <div class="personnel-stat-value" id="totalOfficers" style="color: var(--officer)">0</div>
+                <span class="personnel-sex-chips">
+                  <span class="sex-chip male" title="Male officers"><span class="sex-letter">M</span><span id="officersMale">0</span></span>
+                  <span class="sex-chip female" title="Female officers"><span class="sex-letter">F</span><span id="officersFemale">0</span></span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="personnel-stat-card soldiers">
+            <div class="personnel-stat-icon" style="background: rgba(49, 130, 206, 0.12); color: var(--soldier)">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <div class="personnel-stat-info">
+              <div class="personnel-stat-label">Soldiers</div>
+              <div class="personnel-stat-value-row">
+                <div class="personnel-stat-value" id="totalSoldiers" style="color: var(--soldier)">0</div>
+                <span class="personnel-sex-chips">
+                  <span class="sex-chip male" title="Male soldiers"><span class="sex-letter">M</span><span id="soldiersMale">0</span></span>
+                  <span class="sex-chip female" title="Female soldiers"><span class="sex-letter">F</span><span id="soldiersFemale">0</span></span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="personnel-stat-card dcs">
+            <div class="personnel-stat-icon" style="background: rgba(124, 58, 237, 0.12); color: #7c3aed">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <div class="personnel-stat-info">
+              <div class="personnel-stat-label">DCS</div>
+              <div class="personnel-stat-value-row">
+                <div class="personnel-stat-value" id="totalDcs" style="color: #7c3aed">0</div>
+                <span class="personnel-sex-chips">
+                  <span class="sex-chip male" title="Male DCS"><span class="sex-letter">M</span><span id="dcsMale">0</span></span>
+                  <span class="sex-chip female" title="Female DCS"><span class="sex-letter">F</span><span id="dcsFemale">0</span></span>
+                </span>
+              </div>
             </div>
           </div>
           <div class="personnel-stat-card items">
@@ -3583,6 +3833,47 @@
             <div class="split-btn-separator"></div>
             <button
               class="split-btn-menu-item"
+              id="printModeBoth"
+              onclick="
+                setPrintMode('both');
+                closePrintDropdown();
+              "
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 7 6 10 11 5"></polyline>
+                <line x1="14" y1="8" x2="21" y2="8"></line>
+                <line x1="4" y1="14" x2="10" y2="20"></line>
+                <line x1="10" y1="14" x2="4" y2="20"></line>
+                <line x1="14" y1="17" x2="21" y2="17"></line>
+              </svg>
+              <div class="split-btn-menu-item-content">
+                <div class="split-btn-menu-item-label">Issued / Not Issued</div>
+                <div class="split-btn-menu-item-desc">All personnel with each item's status</div>
+              </div>
+            </button>
+            <div class="split-btn-separator"></div>
+            <button
+              class="split-btn-menu-item"
+              id="printModeStock"
+              onclick="
+                setPrintMode('stock');
+                closePrintDropdown();
+              "
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+                <line x1="8" y1="8" x2="16" y2="8"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+                <line x1="8" y1="16" x2="16" y2="16"></line>
+              </svg>
+              <div class="split-btn-menu-item-content">
+                <div class="split-btn-menu-item-label">Stock Report</div>
+                <div class="split-btn-menu-item-desc">Issued and not issued items together</div>
+              </div>
+            </button>
+            <div class="split-btn-separator"></div>
+            <button
+              class="split-btn-menu-item"
               id="printModeSignForm"
               onclick="
                 setPrintMode('signform');
@@ -3633,11 +3924,12 @@
           <button type="button" class="filter-clear-btn" id="clearRankFilter" aria-label="Clear rank filter">&times;</button>
         </div>
         <div class="filter-wrapper">
-          <select id="unitFilter" class="filter-select filter-select-narrow">
-            <option value="">All Units</option>
+          <select id="unitFilter" class="filter-select filter-select-narrow filter-select-arm-svc">
+            <option value="">All ARM/SVC</option>
             <option value="ARMY">ARMY</option>
             <option value="NAVY">NAVY</option>
             <option value="AIR FORCE">AIR FORCE</option>
+            <option value="DEF. CIV. EST.">DEF. CIV. EST.</option>
           </select>
           <button type="button" class="filter-clear-btn" id="clearUnitFilter" aria-label="Clear unit filter">&times;</button>
         </div>
@@ -3696,7 +3988,7 @@
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            Export
+            Data
           </button>
           <button
             class="split-btn-arrow"
@@ -3934,8 +4226,13 @@
         </div>
       </div>
       <section class="table-card" id="tableCard">
+        <div class="col-layout-bar" id="colLayoutBar" hidden>
+          <button type="button" id="resetColLayoutBtn" title="Put the columns back to their original widths and order">
+            Reset column sizes &amp; order
+          </button>
+        </div>
         <div class="table-scroll-wrapper">
-          <table role="grid" aria-label="Personnel clothing inventory">
+          <table id="personnelTable" role="grid" aria-label="Personnel clothing inventory">
             <thead id="tableHead"></thead>
             <tbody id="tableBody"></tbody>
           </table>
@@ -3977,6 +4274,15 @@
                 </svg>
               </div>
               <div class="type-title">Soldier</div>
+            </div>
+            <div class="type-card dcs" onclick="selectPersonnelType('dcs')">
+              <div class="type-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <div class="type-title">DCS</div>
             </div>
           </div>
         </div>
@@ -4035,14 +4341,15 @@
                 <div class="error-text" id="nameError">Name is required</div>
               </div>
               <div class="form-group">
-                <label for="unit">Unit</label>
+                <label for="unit">ARM/SVC</label>
                 <select id="unit" class="input" required="">
-                  <option value="">Select Unit</option>
+                  <option value="">Select ARM/SVC</option>
                   <option value="ARMY">ARMY</option>
                   <option value="NAVY">NAVY</option>
                   <option value="AIR FORCE">AIR FORCE</option>
+                  <option value="DEF. CIV. EST.">DEF. CIV. EST.</option>
                 </select>
-                <div class="error-text" id="unitError">Unit is required</div>
+                <div class="error-text" id="unitError">ARM/SVC is required</div>
               </div>
               <div class="form-group">
                 <label for="cloc">C/LOC</label>
@@ -4387,6 +4694,10 @@
               <input type="number" id="receiveQty" class="input" min="1" step="1" placeholder="e.g. 50" />
               <div class="error-text" id="receiveQtyError">Enter a valid quantity</div>
             </div>
+            <div class="form-group">
+              <label for="receiveFrom">Received From</label>
+              <input type="text" id="receiveFrom" class="input" placeholder="Supplier or source" />
+            </div>
           </div>
           <button
             class="btn btn-primary"
@@ -4699,11 +5010,23 @@
         "PTE",
         "OS",
       ];
-      var RANK_HIERARCHY = officerRanks.concat(soldierRanks);
+      /* DCS (civilian) ranks */
+      var civilianRanks = ["Mr", "Mrs", "Miss", "Madam"];
+      function toCivilianRank(rank) {
+        var r = String(rank || "").replace(/\./g, "").trim().toUpperCase();
+        return civilianRanks.find(function (c) { return c.toUpperCase() === r; }) || "";
+      }
+      var DCS_UNIT = "DEF. CIV. EST.";
+      function isDcsRank(rank) {
+        return toCivilianRank(rank) !== "";
+      }
+      var RANK_HIERARCHY = officerRanks.concat(soldierRanks, civilianRanks);
       var CUSTOM_RANK_VALUE = "__custom__";
       var RANK_INDEX = {};
       (function () {
         for (var i = 0; i < RANK_HIERARCHY.length; i++) RANK_INDEX[RANK_HIERARCHY[i]] = i;
+        // Mr, Mrs, Miss and Madam are titles, not ranks: same position, so service number decides
+        civilianRanks.forEach(function (t) { RANK_INDEX[t] = officerRanks.length + soldierRanks.length; });
       })();
       var RANK_MIGRATION = {
         "1LT": "LT",
@@ -4818,6 +5141,7 @@
         if (!inputRank) return "";
         var trimmed = String(inputRank).trim();
         var upperTrimmed = trimmed.toUpperCase();
+        if (isDcsRank(trimmed)) return toCivilianRank(trimmed);
         if (RANK_HIERARCHY.indexOf(upperTrimmed) !== -1) return upperTrimmed;
         if (RANK_MIGRATION[upperTrimmed]) return RANK_MIGRATION[upperTrimmed];
         if (RANK_FULL_TO_SHORT[upperTrimmed]) return RANK_FULL_TO_SHORT[upperTrimmed];
@@ -4855,8 +5179,8 @@
           aN = parseInt(a.svcNo.replace("GH/", ""));
           bN = parseInt(b.svcNo.replace("GH/", ""));
         } else {
-          aN = parseInt(a.svcNo);
-          bN = parseInt(b.svcNo);
+          aN = parseInt(a.svcNo.replace(/^\D+/, ""));
+          bN = parseInt(b.svcNo.replace(/^\D+/, ""));
         }
         if (isNaN(aN) && isNaN(bN)) return a.svcNo.localeCompare(b.svcNo);
         if (isNaN(aN)) aN = Infinity;
@@ -4900,6 +5224,7 @@
       var sizeTooltipTimer = null;
       var currentTooltipItemKey = null,
         currentTooltipSize = null;
+      var currentTooltipStatus = null;
       var currentLoadedFormName = "";
       var formLoadedItems = new Set();
       var formPersonnelSvcNos = new Set();
@@ -4976,14 +5301,44 @@
         updatePrintSubtitle();
       }
 
+      function updateTotalPersonnelUnitBadge() {
+        var b = document.getElementById("totalPersonnelUnit");
+        if (!b) return;
+        var unit = activeUnitFilter;
+        b.textContent = unit || "All Units";
+        b.classList.toggle("active", !!unit);
+        b.disabled = !unit;
+        b.title = unit ? "Showing " + unit + " personnel only. Click to show all units." : "Showing personnel from all units";
+        b.setAttribute("aria-label", unit ? "Showing " + unit + " personnel only. Click to show all units." : "Showing all units");
+      }
+
       function refreshDashboardStats() {
-        var total = personnelData.length;
-        var officers = personnelData.filter(function (p) {
+        // Personnel counts follow the Unit filter (ARMY / NAVY / AIR FORCE); with no unit selected they cover everyone.
+        var scope = activeUnitFilter
+          ? personnelData.filter(function (p) {
+              return p && p.unit === activeUnitFilter;
+            })
+          : personnelData;
+        var total = scope.length;
+        var officers = scope.filter(function (p) {
           return officerRanks.includes(p.rank);
         }).length;
+        updateTotalPersonnelUnitBadge();
+        var isMale = function (p) { return /^m/i.test(String(p.sex || "").trim()); };
+        var isFemale = function (p) { return /^f/i.test(String(p.sex || "").trim()); };
+        var officerList = scope.filter(function (p) { return officerRanks.includes(p.rank); });
+        var soldierList = scope.filter(function (p) { return !officerRanks.includes(p.rank) && !isDcsRank(p.rank); });
         animateCounter("totalPersonnel", total);
-        animateCounter("totalSoldiers", total - officers);
+        animateCounter("totalSoldiers", soldierList.length);
+        var dcsList = scope.filter(function (p) { return isDcsRank(p.rank); });
+        animateCounter("totalDcs", dcsList.length);
+        animateCounter("dcsMale", dcsList.filter(isMale).length);
+        animateCounter("dcsFemale", dcsList.filter(isFemale).length);
         animateCounter("totalOfficers", officers);
+        animateCounter("soldiersMale", soldierList.filter(isMale).length);
+        animateCounter("soldiersFemale", soldierList.filter(isFemale).length);
+        animateCounter("officersMale", officerList.filter(isMale).length);
+        animateCounter("officersFemale", officerList.filter(isFemale).length);
         animateCounter("visibleItemsCount", getVisibleItemsForRefresh().length);
         var el = document.getElementById("totalItemsCount");
         if (el) el.textContent = Object.keys(clothingConfig).length;
@@ -5002,39 +5357,41 @@
           currentPrintMode === "location" ||
           currentPrintMode === "issues" ||
           currentPrintMode === "notissued" ||
+          currentPrintMode === "both" ||
+          currentPrintMode === "stock" ||
           currentPrintMode === "sizeroll" ||
           selectedPrintItems.size > 0;
         var mr = "<tr>",
           ar = "<tr>",
           ci = 0;
-        mr += '<th class="no-sort">Srl</th>';
+        mr += '<th class="no-sort" data-col="srl">Srl</th>';
         ar += '<th class="alpha-header no-sort">' + getColumnLabel(ci++) + "</th>";
         if (isSel) {
-          mr += '<th class="selection-col no-sort"><input type="checkbox" id="selectAllPersonnel"></th>';
+          mr += '<th class="selection-col no-sort" data-col="select"><input type="checkbox" id="selectAllPersonnel"></th>';
           ar += '<th class="alpha-header no-sort">' + getColumnLabel(ci++) + "</th>";
         }
         [
           { label: "Svc No.", sort: "svcNo" },
           { label: "Rank", sort: "rank" },
           { label: "Name", sort: "name" },
-          { label: "Unit", sort: "unit" },
-          { label: "C/LOC", sort: "cloc" },
-          { label: "Sex", sort: "sex" },
+          { label: "ARM/SVC", sort: "unit" },
           { label: "Dept.", sort: "dept" },
+          { label: "Sex", sort: "sex" },
+          { label: "C/LOC", sort: "cloc" },
         ].forEach(function (col) {
           var cls = sortColumn === col.sort ? ' class="sorted"' : "";
-          mr += '<th data-sort="' + col.sort + '"' + cls + ">" + col.label + "</th>";
+          mr += '<th data-sort="' + col.sort + '" data-col="' + col.sort + '"' + cls + ">" + col.label + "</th>";
           ar += '<th class="alpha-header no-sort">' + getColumnLabel(ci++) + "</th>";
         });
         vi.forEach(function (k) {
           var cls = "no-sort";
           if (activeSizeFilter && activeSizeFilter.itemKey === k) cls += " size-filter-active";
-          mr += '<th class="' + cls + '">' + (clothingConfig[k] ? esc(clothingConfig[k].name) : k) + "</th>";
+          mr += '<th class="' + cls + '" data-col="item:' + esc(k) + '">' + (clothingConfig[k] ? esc(clothingConfig[k].name) : k) + "</th>";
           ar += '<th class="alpha-header no-sort">' + getColumnLabel(ci++) + "</th>";
         });
-        mr += '<th class="no-sort user-id-col">User ID</th>';
+        mr += '<th class="no-sort user-id-col" data-col="userid">User ID</th>';
         ar += '<th class="alpha-header no-sort">' + getColumnLabel(ci++) + "</th>";
-        mr += '<th class="no-sort no-print">Actions</th>';
+        mr += '<th class="no-sort no-print" data-col="actions">Actions</th>';
         ar += '<th class="alpha-header no-sort">' + getColumnLabel(ci++) + "</th>";
         mr += "</tr>";
         ar += "</tr>";
@@ -5060,19 +5417,27 @@
             '<div class="grid-empty-msg">No clothing items configured. Click "New Clothing" to add items.</div>';
           return;
         }
+        var shownCards = 0;
         vi.forEach(function (id) {
           var cfg = clothingConfig[id];
           if (!cfg) return;
           var stats = calculateItemStats(id);
+          // With a unit selected, don't show items that have nothing to count for that unit (0 issued / 0 remaining).
+          // With All Units selected every item still shows, so unused items remain visible.
+          if (activeUnitFilter) {
+            var nothingForUnit = isToggleItem(id) ? stats._total === 0 : stats._issued + stats._remain === 0;
+            if (nothingForUnit) return;
+          }
           var card = document.createElement("div");
           card.className = "clothing-card";
           card.dataset.itemKey = id;
           var theme = getItemColor(id),
             icon = getItemIcon(id),
-            isTog = isToggleItem(id);
+            isTog = isToggleItem(id),
+            stock = getStoreStockCounts(id);
           if (isTog) {
             card.dataset.toggleItem = id;
-            var pct = stats._total > 0 ? (stats._issued / stats._total) * 100 : 0;
+            var pct = stock.received > 0 ? Math.max(0, Math.min(100, (stock.issued / stock.received) * 100)) : 0;
             card.innerHTML =
               '<div class="clothing-card-header"><div class="clothing-card-header-left"><div class="clothing-card-icon" style="background:' +
               theme.bg +
@@ -5085,15 +5450,17 @@
               ";background:" +
               theme.totalBg +
               '">' +
-              stats._issued +
+              stock.issued +
               ' issued</span></div><div class="toggle-stats"><div class="progress-bar"><div class="progress-fill" style="width:' +
               pct +
               "%;background:" +
               theme.bg +
               '"></div></div><div class="toggle-counts"><span class="issued-count-label">Issued: <strong>' +
-              stats._issued +
-              '</strong></span><span class="remain-count">Remaining: <strong>' +
-              stats._remain +
+              stock.issued +
+              '</strong></span><span class="remain-count">Remaining stock: <strong>' +
+              stock.remaining +
+              '</strong></span><span class="stock-shortage-count">Awaiting stock: <strong>' +
+              stock.personnelAwaitingStock +
               "</strong></span></div></div>";
           } else {
             var convertible = isConvertibleItem(id),
@@ -5152,15 +5519,22 @@
               ";background:" +
               theme.totalBg +
               '">' +
-              stats._issued +
+              stock.issued +
               " issued / " +
-              stats._remain +
-              ' remaining</span></div><div class="size-grid">' +
+              stock.remaining +
+              ' remaining stock</span></div><div class="size-grid">' +
               sc +
+              '</div><div class="stock-shortage-count">Personnel awaiting stock: ' +
+              stock.personnelAwaitingStock +
               "</div>";
           }
           grid.appendChild(card);
+          shownCards++;
         });
+        if (activeUnitFilter && shownCards === 0) {
+          grid.innerHTML =
+            '<div class="grid-empty-msg">No clothing items to show for ' + esc(activeUnitFilter) + ".</div>";
+        }
         var summaryEl = document.getElementById("printSummaryContent");
         if (summaryEl) summaryEl.innerHTML = generateSummaryHTML(new Set(vi));
       }
@@ -5211,6 +5585,8 @@
             currentPrintMode === "location" ||
             currentPrintMode === "issues" ||
             currentPrintMode === "notissued" ||
+            currentPrintMode === "both" ||
+            currentPrintMode === "stock" ||
             currentPrintMode === "sizeroll" ||
             selectedPrintItems.size > 0,
           colC = 10 + vi.length + (isSel ? 1 : 0);
@@ -5256,9 +5632,9 @@
               (formRestoredSvcNos.has(p.svcNo) ? '<span class="restored-badge">Restored</span>' : "") +
               "</td>";
             cs += '<td><span style="font-size:.8rem;font-weight:600">' + esc(p.unit || "") + "</span></td>";
-            cs += renderClocCell(p);
-            cs += '<td><span style="font-size:.8rem;font-weight:600">' + esc(p.sex || "") + "</span></td>";
             cs += '<td><span style="font-size:.8rem;font-weight:600">' + esc(p.dept || "") + "</span></td>";
+            cs += '<td><span style="font-size:.8rem;font-weight:600">' + esc(p.sex || "") + "</span></td>";
+            cs += renderClocCell(p);
             for (var c = 0; c < vi.length; c++) {
               var k = vi[c];
               cs += '<td data-item="' + k + '" style="white-space:nowrap">' + renderItemValue(k, p[k], p) + "</td>";
@@ -5294,6 +5670,241 @@
             sw.scrollTop = sst;
           });
       }
+
+      // ===== Personnel table: drag a header edge to resize a column, drag a header to move it =====
+      (function () {
+        var table = document.getElementById("personnelTable");
+        var thead = document.getElementById("tableHead");
+        var tbody = document.getElementById("tableBody");
+        var bar = document.getElementById("colLayoutBar");
+        var resetBtn = document.getElementById("resetColLayoutBtn");
+        if (!table || !thead || !tbody) return;
+        var FIRST = ["srl", "select"], LAST = ["actions"]; // these stay put
+        var MIN_W = 40, MAX_W = 800, DEFAULT_W = 110, FLOOR_W = 24;
+        function load(key, fallback) {
+          try {
+            var v = JSON.parse(memoryStore.getItem(key) || "null");
+            return v || fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        var widths = load("clothingColWidths", {});
+        var order = load("clothingColOrder", []);
+        function persist() {
+          try {
+            memoryStore.setItem("clothingColWidths", JSON.stringify(widths));
+            memoryStore.setItem("clothingColOrder", JSON.stringify(order));
+          } catch (e) {}
+        }
+        var defaultKeys = []; // the column order the page itself built for the current header
+        function keyOf(el) { return el.getAttribute("data-col") || ""; }
+        function clamp(w) { return Math.max(MIN_W, Math.min(MAX_W, Math.round(w))); }
+        function mainRow() { return thead.rows[0]; }
+        function isFixed(k) { return FIRST.indexOf(k) > -1 || LAST.indexOf(k) > -1; }
+        function q(k) { return String(k).replace(/["\\]/g, "\\$&"); }
+
+        // ---- widths: once the user resizes anything the table uses fixed layout (desktop screens only) ----
+        var styleEl = document.createElement("style");
+        styleEl.id = "personnelColWidthStyle";
+        document.head.appendChild(styleEl);
+        var lastCss = null;
+        function applyWidths() {
+          var css = "", hr = mainRow();
+          if (hr && Object.keys(widths).length) {
+            var total = 0, rules = "";
+            Array.prototype.forEach.call(hr.children, function (th) {
+              var k = keyOf(th);
+              if (!k) return;
+              var w = widths[k] || DEFAULT_W;
+              total += w;
+              rules += '#personnelTable.user-col-widths th[data-col="' + q(k) + '"]{width:' + w + "px !important}";
+            });
+            css =
+              "@media screen and (min-width: 769px){#personnelTable.user-col-widths{table-layout:fixed;width:" + total + "px;min-width:0}" +
+              rules +
+              "#personnelTable.user-col-widths th,#personnelTable.user-col-widths td{overflow:hidden;overflow-wrap:anywhere}}";
+          }
+          table.classList.toggle("user-col-widths", !!css);
+          if (css !== lastCss) { styleEl.textContent = css; lastCss = css; }
+        }
+        function measureNatural() {
+          var was = table.classList.contains("user-col-widths");
+          table.classList.remove("user-col-widths");
+          var out = {}, hr = mainRow();
+          if (hr) Array.prototype.forEach.call(hr.children, function (th) { out[keyOf(th)] = Math.round(th.getBoundingClientRect().width); });
+          if (was) table.classList.add("user-col-widths");
+          return out;
+        }
+        function freezeWidths() {
+          var natural = measureNatural();
+          Object.keys(natural).forEach(function (k) { if (k && !widths[k]) widths[k] = Math.max(FLOOR_W, natural[k] || DEFAULT_W); });
+        }
+
+        // ---- order ----
+        function desiredKeys() {
+          var hr = mainRow(), keys = Array.prototype.map.call(hr.children, keyOf);
+          var first = keys.filter(function (k) { return FIRST.indexOf(k) > -1; });
+          var last = keys.filter(function (k) { return LAST.indexOf(k) > -1; });
+          var movable = keys.filter(function (k) { return !isFixed(k); });
+          function rank(k) { var i = order.indexOf(k); return i < 0 ? 1e6 + defaultKeys.indexOf(k) : i; }
+          return first.concat(movable.slice().sort(function (a, b) { return rank(a) - rank(b); }), last);
+        }
+        function reorderRow(tr, want) {
+          var cells = Array.prototype.slice.call(tr.children);
+          if (cells.length !== want.length) return; // empty-state and divider rows
+          var byKey = {};
+          for (var i = 0; i < cells.length; i++) {
+            var k = keyOf(cells[i]);
+            if (!k || byKey[k]) return;
+            byKey[k] = cells[i];
+          }
+          for (var j = 0; j < want.length; j++) if (!byKey[want[j]]) return;
+          if (cells.every(function (c, n) { return keyOf(c) === want[n]; })) return;
+          want.forEach(function (k) { tr.appendChild(byKey[k]); });
+        }
+
+        function decorate(th) {
+          var k = keyOf(th);
+          if (!k) return;
+          if (k !== "select" && !th.querySelector(".col-resizer")) {
+            var h = document.createElement("span");
+            h.className = "col-resizer";
+            h.setAttribute("role", "separator");
+            h.setAttribute("aria-orientation", "vertical");
+            h.title = "Drag to resize \u00b7 double-click to reset this column";
+            th.appendChild(h);
+          }
+          if (!isFixed(k)) {
+            th.draggable = true;
+            if (!th.title) th.title = th.hasAttribute("data-sort") ? "Click to sort \u00b7 drag to move" : "Drag to move this column";
+          }
+          th.setAttribute("data-layout-ready", "1");
+        }
+        function updateBar() { if (bar) bar.hidden = !(Object.keys(widths).length || order.length); }
+
+        // Runs after the page redraws the header and/or the rows (every refresh rebuilds both from scratch).
+        function sync() {
+          var hr = mainRow();
+          if (!hr || !hr.children.length) return;
+          if (!hr.children[0].hasAttribute("data-layout-ready")) {
+            defaultKeys = Array.prototype.map.call(hr.children, keyOf); // fresh header = the page's own order
+            Array.prototype.forEach.call(hr.children, decorate);
+          }
+          Array.prototype.forEach.call(tbody.rows, function (tr) {
+            if (tr.hasAttribute("data-col-tagged") || tr.children.length !== defaultKeys.length) return;
+            Array.prototype.forEach.call(tr.children, function (td, i) { td.setAttribute("data-col", defaultKeys[i]); });
+            tr.setAttribute("data-col-tagged", "1");
+          });
+          if (order.length) {
+            var want = desiredKeys();
+            reorderRow(hr, want);
+            Array.prototype.forEach.call(tbody.rows, function (tr) { if (tr.hasAttribute("data-col-tagged")) reorderRow(tr, want); });
+          }
+          applyWidths();
+          updateBar();
+        }
+
+        // ---- resize by dragging a header edge ----
+        thead.addEventListener("pointerdown", function (e) {
+          var h = e.target.closest && e.target.closest(".col-resizer");
+          if (!h) return;
+          e.preventDefault();
+          e.stopPropagation();
+          var th = h.parentElement, k = keyOf(th);
+          freezeWidths();
+          var startX = e.clientX, startW = widths[k] || DEFAULT_W;
+          th.draggable = false; // so the move-drag doesn't start
+          h.classList.add("active");
+          document.body.classList.add("col-resizing");
+          try { h.setPointerCapture(e.pointerId); } catch (err) {}
+          function move(ev) { widths[k] = clamp(startW + (ev.clientX - startX)); applyWidths(); updateBar(); }
+          function up() {
+            h.removeEventListener("pointermove", move);
+            h.removeEventListener("pointerup", up);
+            h.removeEventListener("pointercancel", up);
+            h.classList.remove("active");
+            document.body.classList.remove("col-resizing");
+            try { h.releasePointerCapture(e.pointerId); } catch (err) {}
+            if (!isFixed(k)) th.draggable = true;
+            persist();
+          }
+          h.addEventListener("pointermove", move);
+          h.addEventListener("pointerup", up);
+          h.addEventListener("pointercancel", up);
+        });
+        thead.addEventListener("dblclick", function (e) { // double-click an edge: that column back to its natural width
+          var h = e.target.closest && e.target.closest(".col-resizer");
+          if (!h) return;
+          var k = keyOf(h.parentElement), natural = measureNatural();
+          widths[k] = Math.max(FLOOR_W, natural[k] || DEFAULT_W);
+          if (Object.keys(widths).every(function (x) { return widths[x] === (natural[x] || widths[x]); })) widths = {};
+          applyWidths(); updateBar(); persist();
+        });
+        // a click on the handle must not sort the column
+        thead.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".col-resizer")) e.stopPropagation(); }, true);
+
+        // ---- move a column by dragging its header ----
+        var dragKey = null;
+        function clearMarks() {
+          Array.prototype.forEach.call(thead.querySelectorAll(".drop-before,.drop-after,.col-dragging"), function (t) { t.classList.remove("drop-before", "drop-after", "col-dragging"); });
+        }
+        function clearDrop() {
+          Array.prototype.forEach.call(thead.querySelectorAll(".drop-before,.drop-after"), function (t) { t.classList.remove("drop-before", "drop-after"); });
+        }
+        function mainTh(e) { var th = e.target.closest && e.target.closest("th[data-col]"); return th && th.parentElement === mainRow() ? th : null; }
+        thead.addEventListener("dragstart", function (e) {
+          var th = mainTh(e);
+          if (!th || !th.draggable) return;
+          dragKey = keyOf(th);
+          if (e.dataTransfer) { e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragKey); } catch (err) {} }
+          th.classList.add("col-dragging");
+        });
+        thead.addEventListener("dragover", function (e) {
+          if (!dragKey) return;
+          var th = mainTh(e);
+          if (!th) return;
+          var k = keyOf(th);
+          clearDrop();
+          if (k === dragKey || isFixed(k)) return;
+          e.preventDefault();
+          var r = th.getBoundingClientRect();
+          th.classList.add(e.clientX > r.left + r.width / 2 ? "drop-after" : "drop-before");
+        });
+        thead.addEventListener("drop", function (e) {
+          if (!dragKey) return;
+          var th = mainTh(e);
+          if (!th) { clearMarks(); dragKey = null; return; }
+          e.preventDefault();
+          var k = keyOf(th), after = th.classList.contains("drop-after");
+          clearMarks();
+          if (k !== dragKey && !isFixed(k)) {
+            var keys = desiredKeys().filter(function (x) { return !isFixed(x) && x !== dragKey; });
+            keys.splice(keys.indexOf(k) + (after ? 1 : 0), 0, dragKey);
+            // keep remembering the position of columns that are hidden right now (other clothing items)
+            order = keys.concat(order.filter(function (x) { return keys.indexOf(x) < 0 && x !== dragKey; }));
+            sync();
+            persist();
+          }
+          dragKey = null;
+        });
+        thead.addEventListener("dragend", function () { clearMarks(); dragKey = null; });
+
+        // ---- keep it applied whenever the page redraws the table ----
+        new MutationObserver(sync).observe(thead, { childList: true });
+        new MutationObserver(sync).observe(tbody, { childList: true });
+
+        if (resetBtn) resetBtn.addEventListener("click", function () {
+          widths = {}; order = []; persist();
+          var hr = mainRow();
+          if (hr && defaultKeys.length) {
+            reorderRow(hr, defaultKeys);
+            Array.prototype.forEach.call(tbody.rows, function (tr) { if (tr.hasAttribute("data-col-tagged")) reorderRow(tr, defaultKeys); });
+          }
+          applyWidths(); updateBar();
+        });
+        sync();
+      })();
       (function () {
         document.getElementById("tableHead").addEventListener("click", function (e) {
           var th = e.target.closest("th[data-sort]");
@@ -5328,7 +5939,9 @@
           ig.addEventListener("mouseover", function (e) {
             var si = e.target.closest(".size-item");
             var toggleCard = e.target.closest(".clothing-card[data-toggle-item]");
-            if (!si && !toggleCard) return;
+            var issuedTarget = e.target.closest(".issued-count-label");
+            var remainingTarget = e.target.closest(".remain-count");
+            if (!si && !(toggleCard && (issuedTarget || remainingTarget))) return;
             clearTimeout(sizeTooltipTimer);
             if (si) {
               if (
@@ -5340,19 +5953,23 @@
               }
               currentTooltipItemKey = si.dataset.itemKey;
               currentTooltipSize = si.dataset.size;
+              currentTooltipStatus = null;
               if (!currentTooltipItemKey || !currentTooltipSize) return;
               buildSizeTooltipContent(si);
             } else {
+              var status = issuedTarget ? "Issued" : "Remaining";
               if (
                 document.getElementById("sizeTooltip").classList.contains("visible") &&
                 currentTooltipItemKey === toggleCard.dataset.toggleItem &&
-                currentTooltipSize === null
+                currentTooltipSize === null &&
+                currentTooltipStatus === status
               ) {
                 return;
               }
               currentTooltipItemKey = toggleCard.dataset.toggleItem;
               currentTooltipSize = null;
-              buildToggleTooltipContent(toggleCard);
+              currentTooltipStatus = status;
+              buildToggleTooltipContent(toggleCard, status);
             }
             requestAnimationFrame(function () {
               positionTooltipAtCursor(e);
@@ -5361,12 +5978,18 @@
           ig.addEventListener("mouseout", function (e) {
             var si = e.target.closest(".size-item");
             var toggleCard = e.target.closest(".clothing-card[data-toggle-item]");
-            if (!si && !toggleCard) return;
+            var issuedTarget = e.target.closest(".issued-count-label");
+            var remainingTarget = e.target.closest(".remain-count");
+            if (!si && !(toggleCard && (issuedTarget || remainingTarget))) return;
             var rt = e.relatedTarget;
             if (rt && rt.closest && rt.closest("#sizeTooltip")) return;
             var stillInSameTarget = si
               ? rt && rt.closest(".size-item") === si
-              : rt && rt.closest(".clothing-card[data-toggle-item]") === toggleCard;
+              : issuedTarget
+                ? rt && rt.closest(".issued-count-label") === issuedTarget
+                : remainingTarget
+                  ? rt && rt.closest(".remain-count") === remainingTarget
+                  : false;
             if (!stillInSameTarget) {
               sizeTooltipTimer = setTimeout(hideSizeTooltip, 150);
             }
@@ -5398,6 +6021,13 @@
           });
           ttEl.addEventListener("mouseleave", function () {
             hideSizeTooltip();
+          });
+          ttEl.addEventListener("click", function (e) {
+            var btn = e.target.closest(".stp-toggle");
+            if (!btn) return;
+            e.stopPropagation();
+            if (e.detail > 1) return; // ignore the second click of a double click
+            toggleIssueFromTooltip(btn.getAttribute("data-svcno"));
           });
         }
       })();
@@ -5440,59 +6070,92 @@
               '<span class="stp-rank ' + (isOff ? "rank-officer" : "rank-soldier") + '">' + esc(p.rank) + "</span>";
             html += '<span class="stp-name">' + esc(p.name) + "</span>";
             html += '<span class="stp-svcno">' + esc(p.svcNo) + "</span>";
-            if (issued) html += '<span class="stp-issued">Issued</span>';
+            html +=
+              '<button type="button" class="stp-toggle ' + (issued ? "stp-issued" : "stp-remaining") +
+              '" data-svcno="' + esc(p.svcNo).replace(/"/g, "&quot;") +
+              '" title="' + (issued ? "Click to unissue" : "Click to issue") + '">' +
+              (issued ? "Issued" : "Remaining") + "</button>";
             html += "</div>";
           });
         }
         tooltip.innerHTML = html;
         tooltip.classList.add("visible");
       }
-      function buildToggleTooltipContent(card) {
+      function buildToggleTooltipContent(card, status) {
         if (!card) return;
         var itemKey = card.dataset.toggleItem;
         if (!itemKey || !clothingConfig[itemKey]) return;
         var sourcePersonnel = activeUnitFilter ? getFilteredPersonnel() : personnelData;
-        var issued = [],
-          remaining = [];
+        var people = [];
         sourcePersonnel.forEach(function (p) {
-          (isItemIssued(p, itemKey) ? issued : remaining).push(p);
+          if (status === "Issued" ? isItemIssued(p, itemKey) : !isItemIssued(p, itemKey)) {
+            people.push(p);
+          }
         });
         var sortPersonnel = function (a, b) {
           var rA = RANK_INDEX[a.rank] !== undefined ? RANK_INDEX[a.rank] : 999;
           var rB = RANK_INDEX[b.rank] !== undefined ? RANK_INDEX[b.rank] : 999;
           return rA !== rB ? rA - rB : compareSvcNo(a, b);
         };
-        issued.sort(sortPersonnel);
-        remaining.sort(sortPersonnel);
+        people.sort(sortPersonnel);
         var tooltip = document.getElementById("sizeTooltip");
         if (!tooltip) return;
-        tooltip.classList.add("toggle-tooltip");
+        tooltip.classList.remove("toggle-tooltip");
         var html =
           '<div class="size-tooltip-title">' +
           esc(clothingConfig[itemKey].name || "") +
+          " \u2014 " +
+          esc(status) +
           ' <span class="stt-count">' +
-          sourcePersonnel.length +
-          " personnel</span></div>";
-        var renderGroup = function (label, people, status) {
-          var groupHtml = '<div class="toggle-tooltip-section"><div class="toggle-tooltip-label">' + label + " (" + people.length + ")</div>";
-          if (people.length === 0) return groupHtml + '<div class="size-tooltip-empty">None</div></div>';
+          people.length +
+          "</span></div>";
+        if (people.length === 0) {
+          html += '<div class="size-tooltip-empty">None</div>';
+        } else {
           people.forEach(function (p) {
             var isOff = officerRanks.includes(p.rank);
-            groupHtml += '<div class="size-tooltip-person">';
-            groupHtml += '<span class="stp-rank ' + (isOff ? "rank-officer" : "rank-soldier") + '">' + esc(p.rank) + "</span>";
-            groupHtml += '<span class="stp-name">' + esc(p.name) + "</span>";
-            groupHtml += '<span class="stp-svcno">' + esc(p.svcNo) + "</span>";
-            if (status) groupHtml += '<span class="' + (status === "Issued" ? "stp-issued" : "stp-remaining") + '">' + status + "</span>";
-            groupHtml += "</div>";
+            html += '<div class="size-tooltip-person">';
+            html += '<span class="stp-rank ' + (isOff ? "rank-officer" : "rank-soldier") + '">' + esc(p.rank) + "</span>";
+            html += '<span class="stp-name">' + esc(p.name) + "</span>";
+            html += '<span class="stp-svcno">' + esc(p.svcNo) + "</span>";
+            html +=
+              '<button type="button" class="stp-toggle ' + (status === "Issued" ? "stp-issued" : "stp-remaining") +
+              '" data-svcno="' + esc(p.svcNo).replace(/"/g, "&quot;") +
+              '" title="' + (status === "Issued" ? "Click to unissue" : "Click to issue") + '">' + status + "</button>";
+            html += "</div>";
           });
-          return groupHtml + "</div>";
-        };
-        html += '<div class="toggle-tooltip-groups">';
-        html += renderGroup("Issued", issued, "Issued");
-        html += renderGroup("Remaining", remaining, "Remaining");
-        html += "</div>";
+        }
         tooltip.innerHTML = html;
         tooltip.classList.add("visible");
+      }
+      function toggleIssueFromTooltip(svcNo) {
+        var itemKey = currentTooltipItemKey,
+          status = currentTooltipStatus,
+          size = currentTooltipSize;
+        if (!itemKey || (!status && !size)) return;
+        var p = personnelData.find(function (x) {
+          return String(x.svcNo) === svcNo;
+        });
+        if (!p) return;
+        var issue = !isItemIssued(p, itemKey);
+        if (issue && getStoreStockCounts(itemKey).remaining <= 0) {
+          showToast("No remaining stock of " + clothingConfig[itemKey].name + ". Record a receipt before issuing.", "warning", 5000);
+          return;
+        }
+        // Unsized items store the issue flag under the item key; sized items store the size there
+        if (isToggleItem(itemKey)) p[itemKey] = issue;
+        setItemIssued(p, itemKey, issue);
+        saveData();
+        var tooltip = document.getElementById("sizeTooltip");
+        var scrollTop = tooltip.scrollTop;
+        refresh();
+        if (size) buildSizeTooltipContent({ dataset: { itemKey: itemKey, size: size } });
+        else buildToggleTooltipContent({ dataset: { toggleItem: itemKey } }, status);
+        tooltip.scrollTop = scrollTop;
+        showToast(
+          clothingConfig[itemKey].name + (issue ? " issued to " : " unissued from ") + p.name,
+          "success",
+        );
       }
       function positionTooltipAtCursor(e) {
         var tooltip = document.getElementById("sizeTooltip");
@@ -5518,6 +6181,7 @@
         if (tt) tt.classList.remove("visible");
         currentTooltipItemKey = null;
         currentTooltipSize = null;
+        currentTooltipStatus = null;
       }
 
       function updateFilterClearButtons() {
@@ -5543,6 +6207,14 @@
               rf.classList.remove("has-filter");
             }
             refresh();
+          });
+      })();
+      (function () {
+        var badge = document.getElementById("totalPersonnelUnit");
+        if (badge)
+          badge.addEventListener("click", function () {
+            var clear = document.getElementById("clearUnitFilter");
+            if (activeUnitFilter && clear) clear.click();
           });
       })();
       (function () {
@@ -6294,7 +6966,8 @@
           var officers = lp.filter(function (p) {
             return officerRanks.includes(p.rank);
           }).length;
-          var soldiers = count - officers;
+          var dcs = lp.filter(function (p) { return isDcsRank(p.rank); }).length;
+          var soldiers = count - officers - dcs;
           nameEl.textContent = activeClocFilter;
           var sHTML = "";
           sHTML +=
@@ -6309,6 +6982,7 @@
             '<span class="location-stat-pill pill-officers"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ' +
             officers +
             " Officers</span>";
+          sHTML += '<span class="location-stat-pill pill-total">' + dcs + " DCS</span>";
           statsEl.innerHTML = sHTML;
           header.classList.add("visible");
           if (tableCard) {
@@ -6656,14 +7330,14 @@
         issueRecords.forEach(function (rec) {
           var label = rec.itemName || rec.itemKey || "Item";
           html +=
-            '<div class="saved-form-item receive-log-item" style="cursor:pointer;" onclick="toggleIssueEntry(this)"><div class="saved-form-info"><div class="saved-form-name">' +
+            '<div class="saved-form-item receive-log-item" style="cursor:pointer;" onmouseleave="closeIssueEntryOnLeave(this, event)" onclick="toggleIssueEntry(this)"><div class="saved-form-info"><div class="saved-form-name">' +
             esc(label) +
             '<span class="receive-log-qty">' + rec.personnel.length + ' issued</span></div><div class="saved-form-meta"><span>' +
             formatReceiveDate(rec.date) +
             '</span></div></div><div class="saved-form-actions"><button class="action-btn" title="View personnel" type="button" onclick="event.stopPropagation(); toggleIssueEntry(this.closest(\'.saved-form-item\'));">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></button></div></div>';
           html +=
-            '<div class="issue-details" style="display:none; background:var(--bg-elevated); border:1px solid var(--border-color); border-top:none; border-radius:0 0 10px 10px; padding:10px 12px; margin-top:-1px; margin-bottom:12px;">' +
+            '<div class="issue-details" onmouseleave="closeIssueEntryOnLeave(this, event)" style="display:none; background:var(--bg-elevated); border:1px solid var(--border-color); border-top:none; border-radius:0 0 10px 10px; padding:10px 12px; margin-top:-1px; margin-bottom:12px;">' +
             '<div style="display:grid; grid-template-columns: 48px 1.2fr 0.9fr 1.5fr; gap:10px; font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); padding:0 4px 8px; border-bottom:1px solid var(--border-color);">' +
             '<span>Srl</span><span>Svc No.</span><span>Rank</span><span>Name</span></div>' +
             rec.personnel.map(function (p, idx) {
@@ -6682,7 +7356,18 @@
         if (!el) return;
         var detail = el.nextElementSibling;
         if (!detail || !detail.classList.contains("issue-details")) return;
+        document.querySelectorAll("#issueLogList .issue-details").forEach(function (entry) {
+          if (entry !== detail) entry.style.display = "none";
+        });
         detail.style.display = detail.style.display === "none" ? "block" : "none";
+      }
+      function closeIssueEntryOnLeave(el, event) {
+        if (!el || !event) return;
+        var row = el.classList.contains("issue-details") ? el.previousElementSibling : el;
+        var detail = row && row.nextElementSibling;
+        var next = event.relatedTarget;
+        if (next && (row.contains(next) || (detail && detail.contains(next)))) return;
+        if (detail && detail.classList.contains("issue-details")) detail.style.display = "none";
       }
 
       function populateReceiveItemOptions() {
@@ -6725,6 +7410,7 @@
         }
         populateReceiveItemOptions();
         document.getElementById("receiveQty").value = "";
+        document.getElementById("receiveFrom").value = "";
         renderReceiveLog();
         document.getElementById("receiveModalBackdrop").classList.add("active");
         document.body.style.overflow = "hidden";
@@ -6746,6 +7432,7 @@
         var itemKey = itemSel.value;
         var cfg = clothingConfig[itemKey];
         var qty = parseInt(qtyEl.value, 10);
+        var receivedFrom = document.getElementById("receiveFrom").value.trim();
 
         var valid = true;
         if (!date) {
@@ -6774,6 +7461,7 @@
             receiveRecords[idx].itemKey = itemKey;
             receiveRecords[idx].itemName = cfg.name;
             receiveRecords[idx].qty = qty;
+            receiveRecords[idx].receivedFrom = receivedFrom;
             receiveRecords[idx].userId = currentLoggedInUser;
             receiveRecords[idx].updatedAt = new Date().toISOString();
           }
@@ -6788,6 +7476,7 @@
             itemKey: itemKey,
             itemName: cfg.name,
             qty: qty,
+            receivedFrom: receivedFrom,
             userId: currentLoggedInUser,
             createdAt: new Date().toISOString(),
           });
@@ -6795,6 +7484,7 @@
         }
         saveReceiveRecords();
         qtyEl.value = "";
+        document.getElementById("receiveFrom").value = "";
         renderReceiveLog();
       }
 
@@ -6809,6 +7499,7 @@
         populateReceiveItemOptions();
         document.getElementById("receiveItem").value = rec.itemKey;
         document.getElementById("receiveQty").value = rec.qty;
+        document.getElementById("receiveFrom").value = rec.receivedFrom || "";
         document.getElementById("addReceiptBtnText").textContent = "Update Receipt";
         document.getElementById("cancelEditReceiptBtn").style.display = "";
         var modal = document.querySelector("#receiveModalBackdrop .modal");
@@ -6819,6 +7510,7 @@
         editingReceiptId = null;
         clearReceiveFormErrors();
         document.getElementById("receiveQty").value = "";
+        document.getElementById("receiveFrom").value = "";
         document.getElementById("addReceiptBtnText").textContent = "Add to Log";
         document.getElementById("cancelEditReceiptBtn").style.display = "none";
       }
@@ -6869,6 +7561,7 @@
             rec.qty +
             '</span></div><div class="saved-form-meta"><span>' +
             formatReceiveDate(rec.date) +
+            (rec.receivedFrom ? ' &middot; Received from: ' + esc(rec.receivedFrom) : '') +
             "</span></div></div>";
           html += '<div class="saved-form-actions">';
           html +=
@@ -6909,7 +7602,7 @@
                   ? "Issues"
                   : currentPrintMode === "notissued"
                     ? "Not Issued"
-                    : "Size Roll";
+                    : currentPrintMode === "both" ? "Issued / Not Issued" : currentPrintMode === "stock" ? "Stock Report" : "Size Roll";
         var html = '<div style="border:2px solid #1e3a5f;border-radius:10px;overflow:hidden;margin-top:16px">';
         html +=
           '<div style="background:#1e3a5f;color:#fff;padding:10px 14px;font-weight:700;font-size:.8rem;display:flex;justify-content:space-between;align-items:center">Print Preview — ' +
@@ -6925,26 +7618,26 @@
         html += '<table style="width:100%;border-collapse:collapse;font-size:.65rem">';
         html += "<thead><tr>";
         html +=
-          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">Srl</th>';
+          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">Srl</th>';
         html +=
-          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">Svc No.</th>';
+          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">Svc No.</th>';
         html +=
-          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">Rank</th>';
+          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">Rank</th>';
         html +=
-          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">Name</th>';
+          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">Name</th>';
         html +=
-          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">Unit</th>';
+          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">ARM/SVC</th>';
         html +=
-          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">C/LOC</th>';
+          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">Dept.</th>';
         if (currentPrintMode === "nominal") {
           html +=
-            '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">Sex</th>';
+            '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">Sex</th>';
         }
         html +=
-          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">Dept.</th>';
+          '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">C/LOC</th>';
         vi.forEach(function (k) {
           html +=
-            '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#4a5568">' +
+            '<th style="padding:4px 6px;border:1px solid #d1d5db;font-weight:700;text-align:center;background:#f1f5f9;font-size:.6rem;color:#000">' +
             esc(clothingConfig[k] ? clothingConfig[k].name : k) +
             "</th>";
         });
@@ -6981,7 +7674,7 @@
             "</td>";
           html +=
             '<td style="padding:3px 6px;border:1px solid #e2e8f0;text-align:center;vertical-align:middle">' +
-            esc(p.cloc || "") +
+            esc(p.dept || "") +
             "</td>";
           if (currentPrintMode === "nominal") {
             html +=
@@ -6991,7 +7684,7 @@
           }
           html +=
             '<td style="padding:3px 6px;border:1px solid #e2e8f0;text-align:center;vertical-align:middle">' +
-            esc(p.dept || "") +
+            esc(p.cloc || "") +
             "</td>";
           vi.forEach(function (k) {
             html +=
@@ -7093,7 +7786,7 @@
                     ? "Issues"
                     : form.printMode === "notissued"
                       ? "Not Issued"
-                      : "Size Roll";
+                      : form.printMode === "both" ? "Issued / Not Issued" : form.printMode === "stock" ? "Stock Report" : "Size Roll";
           html +=
             '<div class="saved-form-item"><div class="saved-form-info"><div class="saved-form-name">' +
             esc(form.name) +
@@ -7240,6 +7933,7 @@
           formLoadedItems.add(k);
         });
         var restoredCount = 0;
+        var blockedRestoredIssues = {};
         if (form.personnelSnapshot && Array.isArray(form.personnelSnapshot) && form.personnelSnapshot.length > 0) {
           form.personnelSnapshot.forEach(function (snapP) {
             if (!snapP || !snapP.svcNo) return;
@@ -7249,6 +7943,13 @@
             if (!existsInData) {
               var restoredP = JSON.parse(JSON.stringify(snapP));
               ensureIssuedFields(restoredP);
+              Object.keys(clothingConfig).forEach(function (k) {
+                if (isItemIssued(restoredP, k) && getStoreStockCounts(k).remaining <= 0) {
+                  if (isToggleItem(k)) restoredP[k] = false;
+                  setItemIssued(restoredP, k, false);
+                  blockedRestoredIssues[k] = clothingConfig[k].name || k;
+                }
+              });
               personnelData.push(restoredP);
               formRestoredSvcNos.add(restoredP.svcNo);
               restoredCount++;
@@ -7259,6 +7960,12 @@
           recalculateCounters();
           saveData();
           showToast(restoredCount + " deleted personnel restored to table", "info");
+          var blockedRestoredItems = Object.keys(blockedRestoredIssues).map(function (k) {
+            return blockedRestoredIssues[k];
+          });
+          if (blockedRestoredItems.length) {
+            showToast("Restored personnel were left unissued for " + blockedRestoredItems.join(", ") + " because no stock remains.", "warning", 6000);
+          }
         }
         var printMode = form.printMode || "nominal";
         currentPrintMode = printMode;
@@ -7417,7 +8124,19 @@
         }
       }
 
-      function buildPrintSummaryHTML(itemKeys, personnelList, configLookup, titleText) {
+      function buildRankLines(people, k) {
+        var groups = { Officers: [0, 0], Soldiers: [0, 0], DCS: [0, 0] };
+        people.forEach(function (p) {
+          var g = isDcsRank(p.rank) ? "DCS" : officerRanks.includes(p.rank) ? "Officers" : "Soldiers";
+          groups[g][isItemIssued(p, k) ? 0 : 1]++;
+        });
+        return '<div style="margin-top:5px;font-size:8pt">' + Object.keys(groups).map(function (g) {
+          return '<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e2e8f0;padding:2px 0"><strong>' + g +
+            "</strong> <span>Issued personnel: " + groups[g][0] + " &nbsp; Not issued: " + groups[g][1] + "</span></div>";
+        }).join("") + "</div>";
+      }
+
+      function buildPrintSummaryHTML(itemKeys, personnelList, configLookup, titleText, showRanks) {
         if (!itemKeys || itemKeys.length === 0 || !personnelList || personnelList.length === 0) return "";
         var sHTML = '<div style="margin-top:16px;border-top:2px solid #1e3a5f;padding-top:10px">';
         sHTML +=
@@ -7430,14 +8149,19 @@
           if (!cfg2) return;
           var isTog = (cfg2.sizes && cfg2.sizes.length === 0) || isToggleItem(id2);
           var st = calculateItemStatsForView(id2, personnelList, isTog ? "toggle" : "sized");
+          var stock = getStoreStockCounts(id2);
           if (!isTog) {
             sHTML +=
               '<div style="border:1px solid #e2e8f0;padding:6px;border-radius:4px"><h4 style="font-size:8pt;margin:0 0 4px;color:#1e3a5f;border-bottom:1px solid #e2e8f0;padding-bottom:2px">' +
               esc(cfg2.name) +
-              " — Issued: " +
-              st._issued +
-              " / Remaining: " +
-              (personnelList.length - st._issued) +
+              " — Received: " +
+              stock.received +
+              " / Issued: " +
+              stock.issued +
+              " / Remaining stock: " +
+              stock.remaining +
+              " / Awaiting stock: " +
+              stock.personnelAwaitingStock +
               '</h4><div style="display:flex;flex-wrap:wrap;gap:3px">';
             cfg2.sizes.forEach(function (s) {
               var d = st._assigned[s] || { assigned: 0, issued: 0 };
@@ -7449,23 +8173,160 @@
                 (d.issued > 0 ? ' <span style="color:#c53030;font-weight:700">(' + d.issued + ")</span>" : "") +
                 "</span>";
             });
-            sHTML += "</div></div>";
+            sHTML += "</div>" + (showRanks ? buildRankLines(personnelList, id2) : "") + "</div>";
           } else {
-            var issuedCount = personnelList.filter(function (p) {
-              return isItemIssued(p, id2);
-            }).length;
             sHTML +=
               '<div style="border:1px solid #e2e8f0;padding:6px;border-radius:4px"><h4 style="font-size:8pt;margin:0 0 4px;color:#1e3a5f;border-bottom:1px solid #e2e8f0;padding-bottom:2px">' +
               esc(cfg2.name) +
-              '</h4><div style="display:flex;flex-wrap:wrap;gap:3px"><span style="font-size:7pt;background:#f3f4f6;border:1px solid #d1d5db;padding:1px 3px;border-radius:2px">Issued: ' +
-              issuedCount +
-              '</span><span style="font-size:7pt;background:#f3f4f6;border:1px solid #d1d5db;padding:1px 3px;border-radius:2px">Remaining: ' +
-              (personnelList.length - issuedCount) +
-              "</span></div></div>";
+              '</h4><div style="display:flex;flex-wrap:wrap;gap:3px"><span style="font-size:7pt;background:#f3f4f6;border:1px solid #d1d5db;padding:1px 3px;border-radius:2px">Received: ' +
+              stock.received +
+              '</span><span style="font-size:7pt;background:#f3f4f6;border:1px solid #d1d5db;padding:1px 3px;border-radius:2px">Issued: ' +
+              stock.issued +
+              '</span><span style="font-size:7pt;background:#f3f4f6;border:1px solid #d1d5db;padding:1px 3px;border-radius:2px">Remaining stock: ' +
+              stock.remaining +
+              '</span><span style="font-size:7pt;background:#f3f4f6;border:1px solid #d1d5db;padding:1px 3px;border-radius:2px">Personnel awaiting stock: ' +
+              stock.personnelAwaitingStock +
+              "</span></div>" + (showRanks ? buildRankLines(personnelList, id2) : "") + "</div>";
           }
         });
         sHTML += "</div></div>";
         return sHTML;
+      }
+
+      function countBreakdown(list) {
+        var officers = 0, soldiers = 0, dcs = 0, male = 0, female = 0;
+        list.forEach(function (p) {
+          if (isDcsRank(p.rank)) dcs++;
+          else if (officerRanks.includes(p.rank)) officers++;
+          else soldiers++;
+          var sex = String(p.sex || "").trim();
+          if (/^m/i.test(sex)) male++;
+          else if (/^f/i.test(sex)) female++;
+        });
+        var parts = [];
+        if (officers + soldiers > 0) parts.push("Officers: " + officers, "Soldiers: " + soldiers);
+        if (dcs > 0) parts.push("DCS: " + dcs);
+        parts.push("Male: " + male, "Female: " + female);
+        var unset = list.length - male - female;
+        if (unset > 0) parts.push("Sex not recorded: " + unset);
+        return parts.join(" | ");
+      }
+
+      function stockCell(p, k, val) {
+        var issued = isItemIssued(p, k);
+        if (isToggleItem(k)) return issued ? "Issued ✓" : "Not Issued ✗";
+        return (val ? esc(val) + " " : "") + (issued ? "Issued ✓" : "Not Issued ✗");
+      }
+
+      function getStoreStockCounts(itemKey) {
+        var received = receiveRecords.reduce(function (sum, record) {
+          return record.itemKey === itemKey ? sum + (Number(record.qty) || 0) : sum;
+        }, 0);
+        var issued = 0;
+        var unissuedPersonnel = 0;
+        personnelData.forEach(function (person) {
+          if (!person) return;
+          var hasDemand = isToggleItem(itemKey) || !!person[itemKey] || isItemIssued(person, itemKey);
+          if (!hasDemand) return;
+          if (isItemIssued(person, itemKey)) issued++;
+          else unissuedPersonnel++;
+        });
+        var remaining = received - issued;
+        var personnelAwaitingStock = Math.max(0, unissuedPersonnel - Math.max(0, remaining));
+        return {
+          received: received,
+          issued: issued,
+          remaining: remaining,
+          personnelAwaitingStock: personnelAwaitingStock
+        };
+      }
+
+      function buildStockSummaryHTML(itemKeys, list, configLookup, noBalance) {
+        var cols = "display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4px;padding:2px 0;font-size:8pt;";
+        function line(cells, style) {
+          return '<div style="' + cols + (style || "") + '">' + cells.map(function (c, i) {
+            return '<span style="text-align:' + (i ? "right" : "left") + '">' + c + "</span>";
+          }).join("") + "</div>";
+        }
+        function counts(label, people, k, style) {
+          var issued = people.filter(function (p) { return isItemIssued(p, k); }).length;
+          return line([label, issued, people.length - issued, people.length], style);
+        }
+        var html = '<div style="margin-top:16px;border-top:2px solid #1e3a5f;padding-top:10px">' +
+          '<h3 style="font-size:11pt;margin:0 0 8px;color:#000">Stock Summary</h3>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start">';
+        itemKeys.forEach(function (k) {
+          var cfg = configLookup[k] || clothingConfig[k];
+          if (!cfg) return;
+          var sizes = cfg.sizes || [];
+          html += '<div style="border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;break-inside:avoid;page-break-inside:avoid">' +
+            '<h4 style="font-size:9pt;margin:0 0 3px;color:#1e3a5f">' + esc(cfg.name) + "</h4>" +
+            line([sizes.length ? "Size" : "", "Issued", "Not issued", "Total"], "font-weight:700;border-bottom:1px solid #1e3a5f");
+          sizes.forEach(function (z) {
+            var people = list.filter(function (p) { return p[k] === z; });
+            if (people.length) html += counts(esc(z), people, k, "border-bottom:1px solid #e2e8f0");
+          });
+          if (sizes.length) {
+            var other = list.filter(function (p) { return sizes.indexOf(p[k]) === -1; });
+            if (other.length) html += counts("No size", other, k, "border-bottom:1px solid #e2e8f0");
+          }
+          html += counts("All", list, k, "font-weight:700");
+          html += buildRankLines(list, k);
+          if (!noBalance) {
+            var stock = getStoreStockCounts(k);
+            html += '<div style="margin-top:5px;padding:4px 6px;background:#f1f5f9;border-radius:3px;font-size:8pt">' +
+              '<strong>Store (all personnel, today)</strong><br>Received: ' + stock.received +
+              " &nbsp; Issued: " + stock.issued +
+              " &nbsp; <strong>Remaining stock: " + stock.remaining + "</strong>" +
+              " &nbsp; Personnel awaiting stock: " + stock.personnelAwaitingStock + "</div>";
+          }
+          html += "</div>";
+        });
+        return html + "</div></div>";
+      }
+
+      function buildStoreBalanceHTML(itemKeys, configLookup) {
+        var td = '<td style="border:1px solid #000;padding:3px 6px">';
+        var th = '<th style="border:1px solid #000;padding:3px 6px">';
+        var html = '<h3 style="margin:16px 0 6px">Store Balance (all personnel, as at today)</h3><table style="border-collapse:collapse;width:100%"><tr>' +
+          th + ["Item", "Quantity Received", "Quantity Issued", "Remaining Stock", "Personnel Awaiting Stock"].join("</th>" + th) + "</th></tr>";
+        itemKeys.forEach(function (k) {
+          var cfg = configLookup[k] || clothingConfig[k];
+          if (!cfg) return;
+          var stock = getStoreStockCounts(k);
+          html += "<tr>" + td + [esc(cfg.name), stock.received, stock.issued, stock.remaining, stock.personnelAwaitingStock].join("</td>" + td) + "</td></tr>";
+        });
+        return html + "</table>";
+      }
+
+      function buildStockSummaryWordHTML(itemKeys, list, configLookup, noBalance) {
+        var td = '<td style="border:1px solid #000;padding:3px 6px">';
+        var html = '<h3 style="margin:16px 0 6px">Stock Summary</h3><table style="border-collapse:collapse;width:100%"><tr>' +
+          ["Item", "Size", "Issued", "Not Issued", "Total"].map(function (h) {
+            return '<th style="border:1px solid #000;padding:3px 6px">' + h + "</th>";
+          }).join("") + "</tr>";
+        function row(name, size, people, k) {
+          var issued = people.filter(function (p) { return isItemIssued(p, k); }).length;
+          html += "<tr>" + [name, size, issued, people.length - issued, people.length].map(function (c) {
+            return td + c + "</td>";
+          }).join("") + "</tr>";
+        }
+        itemKeys.forEach(function (k) {
+          var cfg = configLookup[k] || clothingConfig[k];
+          if (!cfg) return;
+          var sizes = cfg.sizes || [];
+          sizes.forEach(function (z) {
+            var people = list.filter(function (p) { return p[k] === z; });
+            if (people.length) row(esc(cfg.name), esc(z), people, k);
+          });
+          if (sizes.length) {
+            var other = list.filter(function (p) { return sizes.indexOf(p[k]) === -1; });
+            if (other.length) row(esc(cfg.name), "No size", other, k);
+          }
+          row("<strong>" + esc(cfg.name) + "</strong>", "<strong>All</strong>", list, k);
+          html += '<tr><td colspan="5" style="border:1px solid #000;padding:3px 6px">' + buildRankLines(list, k) + "</td></tr>";
+        });
+        return html + "</table>" + (noBalance ? "" : buildStoreBalanceHTML(itemKeys, configLookup));
       }
 
       function buildPrintDocument(options) {
@@ -7511,19 +8372,19 @@
           return;
         }
         var baseHeaders = isNominal
-          ? ["Srl", "Svc No.", "Rank", "Name", "Unit", "C/LOC", "Sex", "Dept."]
-          : ["Srl", "Svc No.", "Rank", "Name", "Unit", "C/LOC", "Dept."];
+          ? ["Srl", "Svc No.", "Rank", "Name", "ARM/SVC", "Dept.", "Sex", "C/LOC"]
+          : ["Srl", "Svc No.", "Rank", "Name", "ARM/SVC", "Dept.", "C/LOC"];
         if (!isNominal)
           itemKeys.forEach(function (k) {
             baseHeaders.push(esc(mergedConfig[k] ? mergedConfig[k].name : k));
           });
-        if (isSignForm) baseHeaders = ["Srl", "Svc No.", "Rank", "Name", "Unit", "C/LOC", "Dept.", "Sign", "SIGNER NAME"];
+        if (isSignForm) baseHeaders = ["Srl", "Svc No.", "Rank", "Name", "ARM/SVC", "Dept.", "C/LOC", "Sign", "SIGNER NAME"];
         var aIdx = 0;
         var alphaRow = baseHeaders.map(function () {
           return getColumnLabel(aIdx++);
         });
         var colgroupHTML = "<colgroup>";
-        var fcw = { Srl: "35px", "Svc No.": "80px", Rank: "55px", Name: "150px", Unit: "60px", "C/LOC": "70px", Sex: "50px", "Dept.": "70px" };
+        var fcw = { Srl: "35px", "Svc No.": "80px", Rank: "55px", Name: "150px", "ARM/SVC": "60px", "C/LOC": "70px", Sex: "50px", "Dept.": "70px" };
         baseHeaders.forEach(function (h) {
           if (fcw[h]) colgroupHTML += '<col style="width:' + fcw[h] + '">';
           else if (h === "Sign" || h === "SIGNER NAME") colgroupHTML += '<col style="width:100px">';
@@ -7533,7 +8394,8 @@
         var pOC = printPersonnel.filter(function (p) {
           return officerRanks.includes(p.rank);
         }).length;
-        var pSC = printPersonnel.length - pOC;
+        var pDC = printPersonnel.filter(function (p) { return isDcsRank(p.rank); }).length;
+        var pSC = printPersonnel.length - pOC - pDC;
         var titleSuffix = isNominal
           ? "Nominal Roll"
           : isSignForm
@@ -7544,7 +8406,7 @@
                 ? "Issues Report"
                 : isNotIssued
                   ? "Not Issued Report"
-                  : "Size Roll";
+                  : options.mode === "both" ? "Issued / Not Issued" : options.mode === "stock" ? "Stock Report" : "Size Roll";
         var itemsSubtitle = isNominal
           ? ""
           : itemKeys
@@ -7553,7 +8415,7 @@
               })
               .join(", ");
         var cs =
-          "@page{size:landscape;margin:10mm}html,body{height:auto!important;overflow:visible!important;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:10pt;color:#111827;padding:0 20px}h1{font-size:14pt;color:#000;margin:0 0 5px}.subtitle{font-size:9pt;color:#374151;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed;background:#fff;color:#111827}th,td{border:2px solid #000;padding:4px 6px;text-align:center;vertical-align:middle;word-wrap:break-word;overflow:hidden;color:#111827;background:#fff}td.name-col{text-align:left}th{background:#f3f4f6;font-weight:600;font-size:8pt;text-transform:uppercase;letter-spacing:0.5px;color:#111827}.alpha-header{font-size:7pt;font-weight:600;color:#000!important;text-transform:none;letter-spacing:0;padding:2px 6px;background:#f3f4f6}tr{page-break-inside:avoid}thead{display:table-header-group}.loc-heading{font-size:11pt;font-weight:700;color:#000;margin:0 0 6px;padding:8px 4px;border-bottom:2px solid #000;background:#f3f4f6}.loc-stats{font-size:8pt;font-weight:400;color:#374151;margin-left:8px}";
+          "@page{size:landscape;margin:10mm}html,body{height:auto!important;overflow:visible!important;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:10pt;color:#111827;padding:0 20px}h1{font-size:14pt;color:#000;margin:0 0 5px}.subtitle{font-size:9pt;color:#374151;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed;background:#fff;color:#111827}th,td{border:2px solid #000;padding:4px 6px;text-align:center;vertical-align:middle;word-wrap:break-word;overflow:hidden;color:#111827;background:#fff}td.name-col{text-align:left}th{background:#f3f4f6;font-weight:600;font-size:8pt;text-transform:uppercase;letter-spacing:0.5px;color:#000}.alpha-header{font-size:7pt;font-weight:600;color:#000!important;text-transform:none;letter-spacing:0;padding:2px 6px;background:#f3f4f6}tr{page-break-inside:avoid}thead{display:table-header-group}.loc-heading{font-size:11pt;font-weight:700;color:#000;margin:0 0 6px;padding:8px 4px;border-bottom:2px solid #000;background:#f3f4f6}.loc-stats{font-size:8pt;font-weight:400;color:#374151;margin-left:8px}";
         var headerHTML =
           "<h1>" +
           esc(titlePrefix) +
@@ -7561,12 +8423,10 @@
           esc(titleSuffix) +
           '</h1><div class="subtitle">' +
           dateStr +
+          (options.armSvc ? " | ARM/SVC: " + esc(options.armSvc) : "") +
           " | <strong>Total: " +
           printPersonnel.length +
-          "</strong> (Officers: " +
-          pOC +
-          " | Soldiers: " +
-          pSC +
+          "</strong> (" + countBreakdown(printPersonnel) +
           ")" +
           (isNominal ? "" : " | Items: " + esc(String(itemKeys.length))) +
           "</div>" +
@@ -7577,9 +8437,9 @@
             : "");
         function brc(p, idx) {
           if (!p) return "";
-          var cells = [String(idx + 1), esc(p.svcNo), esc(p.rank), esc(p.name), esc(p.unit || ""), esc(p.cloc || "")];
+          var cells = [String(idx + 1), esc(p.svcNo), esc(p.rank), esc(p.name), esc(p.unit || ""), esc(p.dept || "")];
           if (isNominal) cells.push(esc(p.sex || ""));
-          cells.push(esc(p.dept || ""));
+          cells.push(esc(p.cloc || ""));
           if (isSignForm) {
             cells.push(
               '<div style="min-width:100px;border-bottom:1px solid #000;height:1.5em"></div>',
@@ -7600,7 +8460,9 @@
                 var eu = convertToEU(rawVal, cat);
                 if (eu) val = rawVal + " / " + eu;
               }
-              if (isIssues) {
+              if (options.mode === "stock" || options.mode === "both") {
+                cells.push(stockCell(p, k, val));
+              } else if (isIssues) {
                 if (isTog) cells.push(issued ? "Issued ✓" : "—");
                 else cells.push(rawVal && issued ? esc(val) + " ✓" : "—");
               } else if (isNotIssued) {
@@ -7640,7 +8502,8 @@
             var lo = lp.filter(function (p) {
               return officerRanks.includes(p.rank);
             }).length;
-            var ls = lp.length - lo;
+            var ld = lp.filter(function (p) { return isDcsRank(p.rank); }).length;
+            var ls = lp.length - lo - ld;
             var lr = [];
             lp.forEach(function (p, idx) {
               lr.push(brc(p, idx));
@@ -7650,11 +8513,8 @@
               esc(loc) +
               ' <span class="loc-stats">(Total: ' +
               lp.length +
-              " | Officers: " +
-              lo +
-              " | Soldiers: " +
-              ls +
-              ")</span></h2><table>" +
+              " | " + countBreakdown(lp) +
+          ")</span></h2><table>" +
               colgroupHTML +
               "<thead><tr>" +
               baseHeaders
@@ -7699,10 +8559,14 @@
           printPersonnel.forEach(function (p, idx) {
             rows.push(brc(p, idx));
           });
+          var summaryList = options.summaryPersonnel || printPersonnel;
+          var armSvc = options.armSvc ? " (ARM/SVC: " + options.armSvc + ")" : "";
           var summaryHTML =
             isNominal || isSignForm
               ? ""
-              : buildPrintSummaryHTML(itemKeys, printPersonnel, mergedConfig, "Total Size Summary");
+              : options.mode === "stock" || options.mode === "both"
+                ? buildStockSummaryHTML(itemKeys, summaryList, mergedConfig, options.mode === "both")
+                : buildPrintSummaryHTML(itemKeys, summaryList, mergedConfig, "Total Size Summary" + esc(armSvc), isIssues || isNotIssued);
           bodyHTML +=
             "<table>" +
             colgroupHTML +
@@ -7750,7 +8614,15 @@
                 return p && selectedPersonnelForPrint.has(p.svcNo);
               })
             : filtered;
-        buildPrintDocument({ itemKeys: vi, personnel: personnel, mode: currentPrintMode });
+        var summaryPersonnel = personnel;
+        if (!(personnelSelectionExplicit && selectedPersonnelForPrint.size > 0)) {
+          // Count everyone under the current filters, including those this mode leaves off the list
+          var mode = currentPrintMode;
+          currentPrintMode = "nominal";
+          summaryPersonnel = getFilteredPersonnel();
+          currentPrintMode = mode;
+        }
+        buildPrintDocument({ itemKeys: vi, personnel: personnel, summaryPersonnel: summaryPersonnel, armSvc: activeUnitFilter, mode: currentPrintMode });
       }
 
       function viewSavedForm(id) {
@@ -8034,10 +8906,12 @@
           "printModeSizeroll",
           "printModeIssues",
           "printModeNotIssued",
+          "printModeBoth",
+          "printModeStock",
           "printModeSignForm",
           "printModeLocation",
         ];
-        var modes = ["nominal", "sizeroll", "issues", "notissued", "signform", "location"];
+        var modes = ["nominal", "sizeroll", "issues", "notissued", "both", "stock", "signform", "location"];
         modes.forEach(function (m, i) {
           var el = document.getElementById(ids[i]);
           if (el) el.classList.toggle("active-mode", currentPrintMode === m);
@@ -8107,7 +8981,9 @@
             currentPrintMode !== "signform" &&
             currentPrintMode !== "location" &&
             currentPrintMode !== "issues" &&
-            currentPrintMode !== "notissued"
+            currentPrintMode !== "notissued" &&
+            currentPrintMode !== "both" &&
+            currentPrintMode !== "stock"
           )
             currentPrintMode = "nominal";
         }
@@ -8194,6 +9070,10 @@
           btnText.textContent = "Issues" + (count > 0 ? " (" + count + ")" : "");
         } else if (currentPrintMode === "notissued") {
           btnText.textContent = "Not Issued" + (count > 0 ? " (" + count + ")" : "");
+        } else if (currentPrintMode === "both") {
+          btnText.textContent = "Issued / Not Issued" + (count > 0 ? " (" + count + ")" : "");
+        } else if (currentPrintMode === "stock") {
+          btnText.textContent = "Stock Report" + (count > 0 ? " (" + count + ")" : "");
         } else if (currentPrintMode === "sizeroll") {
           btnText.textContent = "Size Roll" + (count > 0 ? " (" + count + ")" : "");
         } else {
@@ -8340,6 +9220,10 @@
         }
         select.innerHTML = '<option value="">Select Rank</option>';
         var ranks = [];
+        if (type === "dcs") {
+          select.innerHTML += '<optgroup label="DCS">' + civilianRanks.map(function (r) { return '<option value="' + r + '">' + r + "</option>"; }).join("") + "</optgroup>";
+          return;
+        }
         if (type === "officer") ranks = officerRanks;
         else if (type === "soldier") ranks = soldierRanks;
         else ranks = RANK_HIERARCHY;
@@ -8383,6 +9267,7 @@
           select.appendChild(gOff);
           select.appendChild(gSNCO);
           select.appendChild(gJR);
+          select.innerHTML += '<optgroup label="DCS">' + civilianRanks.map(function (r) { return '<option value="' + r + '">' + r + "</option>"; }).join("") + "</optgroup>";
         }
         var customOption = document.createElement("option");
         customOption.value = CUSTOM_RANK_VALUE;
@@ -8398,6 +9283,8 @@
         var gGroups = document.createElement("optgroup");
         gGroups.label = "\u2500 Filter by Group";
         gGroups.innerHTML =
+          '<option value="__milpers__">All Mil Pers</option>' +
+          '<option value="__dcs__">All DCS</option>' +
           '<option value="__officers__">All Officers</option>' +
           '<option value="__senior__">All Senior NCOs</option>' +
           '<option value="__junior__">All Junior Ranks</option>';
@@ -8422,6 +9309,7 @@
         sel.appendChild(gOff);
         sel.appendChild(gSNCO);
         sel.appendChild(gJR);
+        sel.innerHTML += '<optgroup label="DCS">' + civilianRanks.map(function (r) { return '<option value="' + r + '">' + r + "</option>"; }).join("") + "</optgroup>";
       }
 
       var SENIOR_NCO_RANKS = ["SWOI", "SWOII", "WOI", "CPOI", "WOII", "CPOII", "S/SGT", "POI", "SGT", "F/SGT", "POII"];
@@ -8433,6 +9321,8 @@
 
       function rankMatchesFilter(rank, filter) {
         if (filter === "") return true;
+        if (filter === "__dcs__") return isDcsRank(rank);
+        if (filter === "__milpers__") return !isDcsRank(rank);
         if (filter === "__officers__") return officerRanks.includes(rank);
         if (filter === "__senior__") return SENIOR_NCO_RANKS.includes(rank);
         if (filter === "__junior__") return JUNIOR_RANKS.includes(rank);
@@ -8486,7 +9376,8 @@
           prefix.classList.remove("visible");
           sn.classList.remove("with-prefix");
           sn.placeholder = "Enter service number";
-          populateRankDropdown("soldier");
+          populateRankDropdown(type === "dcs" ? "dcs" : "soldier");
+          if (type === "dcs") document.getElementById("unit").value = DCS_UNIT;
         }
         var clocInput = document.getElementById("cloc");
         if (clocInput && activeClocFilter) {
@@ -8552,6 +9443,9 @@
         customRank.style.display = isCustom ? "block" : "none";
         customRank.required = isCustom;
         if (!isCustom) customRank.value = "";
+        var unitEl = document.getElementById("unit");
+        if (isDcsRank(this.value)) unitEl.value = DCS_UNIT;
+        else if (unitEl.value === DCS_UNIT) unitEl.value = "";
       };
       document.getElementById("customRank").oninput = function () {
         this.classList.remove("input-error");
@@ -8577,7 +9471,7 @@
         var customRank = document.getElementById("customRank").value.trim();
         var rk = rankValue === CUSTOM_RANK_VALUE ? customRank : rankValue;
         var nm = document.getElementById("name").value.trim();
-        var un = document.getElementById("unit").value;
+        var un = isDcsRank(rk) ? DCS_UNIT : document.getElementById("unit").value;
         var cl = normalizeCloc(document.getElementById("cloc").value.trim());
         var sx = document.getElementById("sex") ? document.getElementById("sex").value : "";
         var dp = document.getElementById("dept") ? document.getElementById("dept").value.trim() : "";
@@ -8594,7 +9488,7 @@
           showFieldError("name", "nameError");
           ok = false;
         }
-        if (!un) {
+        if (!un || (un === DCS_UNIT && !isDcsRank(rk))) {
           showFieldError("unit", "unitError");
           ok = false;
         }
@@ -8611,9 +9505,9 @@
           return;
         } else if (!isOfficerRank && sn.startsWith("GH/")) {
           showFieldError("svcNo", "svcNoError");
-          document.getElementById("svcNoError").textContent = "Soldiers should not use GH/ prefix";
+          document.getElementById("svcNoError").textContent = (isDcsRank(rk) ? "DCS" : "Soldiers") + " should not use GH/ prefix";
           document.getElementById("svcNoError").classList.add("visible");
-          showToast("Soldiers should not start with GH/", "warning");
+          showToast((isDcsRank(rk) ? "DCS" : "Soldiers") + " should not start with GH/", "warning");
           return;
         }
         var ei = parseInt(document.getElementById("editIndex").value);
@@ -8628,19 +9522,35 @@
           return;
         }
         var pd = { svcNo: sn, rank: rk, name: nm, unit: un, cloc: cl, sex: sx, dept: dp, userId: currentLoggedInUser };
+        var unavailableItems = [];
         Object.keys(clothingConfig).forEach(function (k) {
           if (isToggleItem(k)) {
             var el = document.getElementById(k + "Toggle");
-            pd[k] = el ? el.checked : false;
+            var old = ei > -1 ? personnelData[ei] : null;
+            pd[k] = old ? isItemIssued(old, k) : !!(el && el.checked);
+            if (pd[k] && !(old && isItemIssued(old, k)) && getStoreStockCounts(k).remaining <= 0) {
+              unavailableItems.push(clothingConfig[k].name);
+            }
+            if (pd[k] && old) pd["issuedDate_" + k] = old["issuedDate_" + k];
             setItemIssued(pd, k, pd[k]);
           } else {
             var el = document.getElementById(k + "Size");
             var rawVal = el ? el.value : "";
             pd[k] = rawVal ? toAllCaps(rawVal) : "";
             var issEl = document.getElementById(k + "Issued");
-            setItemIssued(pd, k, issEl ? issEl.checked : false);
+            var prev = ei > -1 ? personnelData[ei] : null;
+            var keep = prev ? isItemIssued(prev, k) : !!(issEl && issEl.checked);
+            if (keep && !(prev && isItemIssued(prev, k)) && getStoreStockCounts(k).remaining <= 0) {
+              unavailableItems.push(clothingConfig[k].name);
+            }
+            if (keep && prev) pd["issuedDate_" + k] = prev["issuedDate_" + k];
+            setItemIssued(pd, k, keep);
           }
         });
+        if (unavailableItems.length) {
+          showToast("No remaining stock for " + unavailableItems.join(", ") + ". Record receipts before issuing.", "warning", 5000);
+          return;
+        }
         if (ei > -1 && ei < personnelData.length) {
           personnelData[ei] = pd;
           showToast(pd.name + " updated successfully", "success");
@@ -8722,14 +9632,26 @@
           var el = document.getElementById(elId);
           if (el) {
             if (isToggleItem(k)) {
-              el.checked = p[k] === true;
+              el.checked = isItemIssued(p, k);
+              el.disabled = true;
+              el.parentElement.title = "Use the Issued / Remaining popup on the item card";
+              el.parentElement.style.cursor = "not-allowed";
+              el.parentElement.style.opacity = "0.6";
             } else {
               el.value = p[k] || "";
             }
           }
           if (!isToggleItem(k)) {
             var issEl = document.getElementById(k + "Issued");
-            if (issEl) issEl.checked = isItemIssued(p, k);
+            if (issEl) {
+              issEl.checked = isItemIssued(p, k);
+              issEl.disabled = true;
+              issEl.parentElement.title = "Use the popup on the item's size to issue or unissue";
+              issEl.parentElement.style.cursor = "not-allowed";
+              issEl.parentElement.style.opacity = "0.6";
+              // An issued item must keep a size, or it could no longer be reached from the popup
+              if (issEl.checked && el && el.value) el.options[0].disabled = true;
+            }
           }
         });
         document.getElementById("modalBackdrop").classList.add("active");
@@ -8742,6 +9664,23 @@
           document.getElementById("name").focus();
         }, 50);
       }
+      // Used by the Personnel submissions panel, so the open page and storage stay in step
+      window.removeClothingRecord = function (svcNo, name) {
+        var norm = function (v) { return String(v || "").replace(/^GH\//i, "").replace(/\s+/g, "").toUpperCase(); };
+        var key = norm(svcNo);
+        var shared = key === "N/A" || key.indexOf("N/A-") === 0;
+        var idx = personnelData.findIndex(function (x) {
+          return x && norm(x.svcNo) === key && (!shared || String(x.name || "").trim().toLowerCase() === String(name || "").trim().toLowerCase());
+        });
+        if (idx < 0) return false;
+        var gone = personnelData.splice(idx, 1)[0];
+        formRestoredSvcNos.delete(gone.svcNo);
+        formPersonnelSvcNos.delete(gone.svcNo);
+        selectedPersonnelForPrint.delete(gone.svcNo);
+        saveData();
+        refresh();
+        return true;
+      };
       function deletePersonnel(svcNo) {
         if (!svcNo) return;
         var p = personnelData.find(function (x) {
@@ -9717,6 +10656,7 @@
         var newCount = 0,
           updateCount = 0,
           skippedEmptySvc = 0;
+        var blockedImportedIssues = {};
         var mergedCount = (importParsedData.mergedItems && importParsedData.mergedItems.length) || 0;
         importParsedData.rows.forEach(function (mappedData) {
           if (!mappedData || !mappedData._svcNo) {
@@ -9743,8 +10683,10 @@
             else if (["GN", "GHANA NAVY", "NAVY"].includes(unitVal)) unitVal = "NAVY";
             else if (["GAF", "GHANA AIR FORCE", "AIRFORCE", "AIR FORCE", "GH AIR FORCE"].includes(unitVal))
               unitVal = "AIR FORCE";
+            else if (unitVal.replace(/[^A-Z]/g, "") === "DEFCIVEST") unitVal = DCS_UNIT;
             pd.unit = unitVal;
           }
+          if (isDcsRank(pd.rank)) pd.unit = DCS_UNIT;
           if (mappedData.cloc !== undefined && mappedData.cloc !== "") {
             pd.cloc = normalizeCloc(mappedData.cloc);
           }
@@ -9765,7 +10707,13 @@
             if (hasImportValue) {
               if (isToggleItem(k)) {
                 var lowerVal = String(rawImportVal).toLowerCase().trim();
-                pd[k] = lowerVal === "issued" || lowerVal === "true" || lowerVal === "1" || lowerVal === "yes";
+                var importIssued = lowerVal === "issued" || lowerVal === "true" || lowerVal === "1" || lowerVal === "yes";
+                var wasIssued = isUpdate && isItemIssued(personnelData[existingIndex], k);
+                if (importIssued && !wasIssued && getStoreStockCounts(k).remaining <= 0) {
+                  importIssued = false;
+                  blockedImportedIssues[k] = clothingConfig[k].name || k;
+                }
+                pd[k] = importIssued;
                 setItemIssued(pd, k, pd[k]);
               } else {
                 var sizeVal = toAllCaps(String(rawImportVal).trim());
@@ -9812,6 +10760,12 @@
           msg += ". Merged " + mergedCount + " column" + (mergedCount > 1 ? "s" : "") + " to existing items";
         if (importParsedData.numberingRowSkipped) msg += ". Numbering row was auto-skipped";
         showToast(msg, "success", 5000);
+        var blockedItems = Object.keys(blockedImportedIssues).map(function (k) {
+          return blockedImportedIssues[k];
+        });
+        if (blockedItems.length) {
+          showToast("Import did not issue " + blockedItems.join(", ") + " because no stock remains. Record receipts first.", "warning", 6000);
+        }
         Object.keys(autoAddedSizes).forEach(function (k) {
           var cfg = clothingConfig[k];
           if (cfg && autoAddedSizes[k].size > 0) {
@@ -10024,8 +10978,8 @@
         var isNominal = currentPrintMode === "nominal";
         var isSizeRoll = currentPrintMode === "sizeroll";
         var colNames = isNominal
-          ? ["Srl", "Svc No.", "Rank", "Name", "Unit", "C/LOC", "Sex", "Dept."]
-          : ["Srl", "Svc No.", "Rank", "Name", "Unit", "C/LOC", "Dept."];
+          ? ["Srl", "Svc No.", "Rank", "Name", "ARM/SVC", "Dept.", "Sex", "C/LOC"]
+          : ["Srl", "Svc No.", "Rank", "Name", "ARM/SVC", "Dept.", "C/LOC"];
         if (isSignForm) {
           colNames.push("Sign", "SIGNER NAME");
         } else if (!isNominal) {
@@ -10050,12 +11004,12 @@
           row[2] = p.rank;
           row[3] = p.name;
           row[4] = p.unit || "";
-          row[5] = p.cloc || "";
+          row[5] = p.dept || "";
           if (isNominal) {
             row[6] = p.sex || "";
-            row[7] = p.dept || "";
+            row[7] = p.cloc || "";
           } else {
-            row[6] = p.dept || "";
+            row[6] = p.cloc || "";
           }
           if (isSignForm) {
           } else if (!isNominal) {
@@ -10085,7 +11039,7 @@
                 ? "Issues"
                 : currentPrintMode === "notissued"
                   ? "Not_Issued"
-                  : currentPrintMode === "signform"
+                  : currentPrintMode === "both" ? "Issued_Not_Issued" : currentPrintMode === "stock" ? "Stock_Report" : currentPrintMode === "signform"
                     ? "Sign_Form"
                     : currentPrintMode === "location"
                       ? "Location"
@@ -10100,7 +11054,7 @@
               ? "Issues"
               : currentPrintMode === "notissued"
                 ? "Not Issued"
-                : currentPrintMode === "signform"
+                : currentPrintMode === "both" ? "Issued / Not Issued" : currentPrintMode === "stock" ? "Stock Report" : currentPrintMode === "signform"
                   ? "Sign Form"
                   : currentPrintMode === "location"
                     ? "Current Location"
@@ -10174,13 +11128,14 @@
                   ? "Issues Report"
                   : isNotIssued
                     ? "Not Issued Report"
-                    : "Size Roll";
+                    : currentPrintMode === "both" ? "Issued / Not Issued" : currentPrintMode === "stock" ? "Stock Report" : "Size Roll";
           titleSuffix = modeLabel;
         }
         var officerCount = exportPersonnel.filter(function (p) {
           return officerRanks.includes(p.rank);
         }).length;
-        var soldierCount = exportPersonnel.length - officerCount;
+        var dcsCount = exportPersonnel.filter(function (p) { return isDcsRank(p.rank); }).length;
+        var soldierCount = exportPersonnel.length - officerCount - dcsCount;
         var dateStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
         var html =
           '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">';
@@ -10189,8 +11144,9 @@
         html += "h1 { font-size: 16pt; color: #000; margin: 0 0 4px; }";
         html += ".subtitle { font-size: 9pt; color: #718096; margin-bottom: 12px; }";
         html += "table { border-collapse: collapse; width: 100%; font-size: 9pt; }";
+        html += "tr { page-break-inside: avoid; } .page-break { page-break-before: always; break-before: page; }";
         html += "th, td { border: 1px solid #000; padding: 4px 6px; text-align: center; vertical-align: middle; color: #111827; background: #fff; }";
-        html += "th { background-color: #f3f4f6; font-weight: 600; font-size: 8pt; text-transform: uppercase; }";
+        html += "th { background-color: #f3f4f6; font-weight: 600; font-size: 8pt; text-transform: uppercase; color: #000; }";
         html +=
           "th.alpha-hdr { background-color: #e5e7eb; font-size: 7pt; font-weight: 600; text-transform: none; letter-spacing: 0; color: #000; }";
         html += "td.name-col { text-align: left; }";
@@ -10201,62 +11157,61 @@
           dateStr +
           " | <strong>Total: " +
           exportPersonnel.length +
-          "</strong> (Officers: " +
-          officerCount +
-          " | Soldiers: " +
-          soldierCount +
+          "</strong> (" + countBreakdown(exportPersonnel) +
           ")" +
           locationInfo +
           (isNominal ? "" : " | Items: " + itemKeys.length) +
           "</div>";
-        html += "<table><thead>";
-        html += "<tr>";
-        html += "<th>Srl</th><th>Svc No.</th><th>Rank</th><th>Name</th><th>Unit</th><th>C/LOC</th>";
-        if (isNominal) html += "<th>Sex</th>";
-        html += "<th>Dept.</th>";
+        var descriptionHeader = "<tr>";
+        descriptionHeader += "<th>Srl</th><th>Svc No.</th><th>Rank</th><th>Name</th><th>ARM/SVC</th><th>Dept.</th>";
+        if (isNominal) descriptionHeader += "<th>Sex</th>";
+        descriptionHeader += "<th>C/LOC</th>";
         if (isSignForm) {
-          html += "<th>Sign</th><th>For</th>";
+          descriptionHeader += "<th>Sign</th><th>For</th>";
         } else if (!isNominal) {
           itemKeys.forEach(function (k) {
-            html += "<th>" + esc(clothingConfig[k] ? clothingConfig[k].name : k) + "</th>";
+            descriptionHeader += "<th>" + esc(clothingConfig[k] ? clothingConfig[k].name : k) + "</th>";
           });
         }
-        html += "</tr>";
+        descriptionHeader += "</tr>";
         var aIdx = 0;
-        html += "<tr>";
-        html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-        html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-        html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-        html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-        html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-        html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-        if (isNominal) html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-        html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        var alphaHeader = "<tr>";
+        alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        if (isNominal) alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+        alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
         if (isSignForm) {
-          html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
-          html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+          alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+          alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
         } else if (!isNominal) {
           itemKeys.forEach(function (k) {
-            html += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
+            alphaHeader += '<th class="alpha-hdr">' + getColumnLabel(aIdx++) + "</th>";
           });
         }
-        html += "</tr></thead><tbody>";
+        alphaHeader += "</tr>";
+        var exportRows = [];
         exportPersonnel.forEach(function (p, i) {
-          html += "<tr>";
-          html += "<td>" + (i + 1) + "</td>";
-          html += "<td>" + esc(p.svcNo) + "</td>";
-          html += "<td>" + esc(p.rank) + "</td>";
-          html += '<td class="name-col">' + esc(p.name) + "</td>";
-          html += "<td>" + esc(p.unit || "") + "</td>";
-          html += "<td>" + esc(p.cloc || "") + "</td>";
-          if (isNominal) html += "<td>" + esc(p.sex || "") + "</td>";
-          html += "<td>" + esc(p.dept || "") + "</td>";
+          var rowHtml = "<tr>";
+          rowHtml += "<td>" + (i + 1) + "</td>";
+          rowHtml += "<td>" + esc(p.svcNo) + "</td>";
+          rowHtml += "<td>" + esc(p.rank) + "</td>";
+          rowHtml += '<td class="name-col">' + esc(p.name) + "</td>";
+          rowHtml += "<td>" + esc(p.unit || "") + "</td>";
+          rowHtml += "<td>" + esc(p.dept || "") + "</td>";
+          if (isNominal) rowHtml += "<td>" + esc(p.sex || "") + "</td>";
+          rowHtml += "<td>" + esc(p.cloc || "") + "</td>";
           if (isSignForm) {
-            html += "<td></td><td></td>";
+            rowHtml += "<td></td><td></td>";
           } else if (!isNominal) {
             itemKeys.forEach(function (k) {
-              if (isToggleItem(k)) {
-                html += "<td>" + (isItemIssued(p, k) ? "Issued" : "—") + "</td>";
+              if (currentPrintMode === "stock" || currentPrintMode === "both") {
+                rowHtml += "<td>" + stockCell(p, k, p[k]) + "</td>";
+              } else if (isToggleItem(k)) {
+                rowHtml += "<td>" + (isItemIssued(p, k) ? "Issued" : "—") + "</td>";
               } else {
                 var val = p[k] || "";
                 if (cardSizeMode[k] === "EU" && isConvertibleItem(k)) {
@@ -10264,13 +11219,21 @@
                   var eu = convertToEU(val, cat);
                   if (eu) val = val + " / " + eu;
                 }
-                html += "<td>" + (val ? esc(val) : "—") + (!isSizeRoll && isItemIssued(p, k) ? " ✓" : "") + "</td>";
+                rowHtml += "<td>" + (val ? esc(val) : "—") + (!isSizeRoll && isItemIssued(p, k) ? " ✓" : "") + "</td>";
               }
             });
           }
-          html += "</tr>";
+          exportRows.push(rowHtml + "</tr>");
         });
-        html += "</tbody></table></body></html>";
+        var exportRowsPerPage = 24;
+        for (var pageStart = 0; pageStart < exportRows.length; pageStart += exportRowsPerPage) {
+          if (pageStart > 0) html += '<div class="page-break"></div>';
+          html += "<table><thead>" + (pageStart === 0 ? descriptionHeader : "") + alphaHeader + "</thead><tbody>";
+          html += exportRows.slice(pageStart, pageStart + exportRowsPerPage).join("");
+          html += "</tbody></table>";
+        }
+        if (currentPrintMode === "stock" || currentPrintMode === "both") html += buildStockSummaryWordHTML(itemKeys, exportPersonnel, clothingConfig, currentPrintMode === "both");
+        html += "</body></html>";
         var blob = new Blob(["\ufeff", html], { type: "application/msword" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
@@ -10283,7 +11246,7 @@
               ? "Issues"
               : currentPrintMode === "notissued"
                 ? "Not_Issued"
-                : currentPrintMode === "signform"
+                : currentPrintMode === "both" ? "Issued_Not_Issued" : currentPrintMode === "stock" ? "Stock_Report" : currentPrintMode === "signform"
                   ? "Sign_Form"
                   : currentPrintMode === "location"
                     ? "Location"
@@ -10522,7 +11485,7 @@
         var user = {}; try { user = JSON.parse(sessionStorage.getItem('loggedInUser') || '{}'); } catch (_) {}
         if (!['admin','administrator'].includes(String(user.role || '').toLowerCase()) || sessionStorage.getItem('isAdminSession') !== 'true') return;
         var storage = window.neonStorage; if (!storage) return;
-        var btn = document.createElement('button'); btn.type='button'; btn.textContent='Personnel submissions';
+        var btn = document.createElement('button'); btn.type='button'; btn.textContent='PS';
         btn.style.cssText='position:fixed;right:18px;bottom:78px;z-index:10990;padding:12px 18px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:linear-gradient(135deg,#0f766e,#155e75 58%,#164e63);color:#fff;font-weight:750;letter-spacing:.01em;box-shadow:0 10px 28px rgba(15,118,110,.28);cursor:pointer;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease;animation:personnelSubmitFloat 3.6s ease-in-out infinite';
         var badge=document.createElement('span');badge.setAttribute('aria-hidden','true');badge.style.cssText='position:absolute;top:-8px;right:-7px;min-width:22px;height:22px;padding:0 5px;display:none;align-items:center;justify-content:center;border:2px solid #fff;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(127,29,29,.35)';btn.appendChild(badge);
         btn.onmouseenter=function(){btn.style.transform='translateY(-3px) scale(1.02)';btn.style.boxShadow='0 15px 34px rgba(15,118,110,.36)';btn.style.filter='brightness(1.06)';};btn.onmouseleave=function(){btn.style.transform='';btn.style.boxShadow='';btn.style.filter='';};
@@ -10537,13 +11500,22 @@
         var personnelNavLink=document.getElementById('clothingPersonnelNavLink');
         var personnelNavBadge=document.getElementById('clothingPersonnelNavBadge');
         function getQueue(){try{var q=JSON.parse(storage.getItem('dit_admin_personnel_notifications')||'[]');return Array.isArray(q)?q:[];}catch(_){return[];}}
-        function isPending(item){return item&&item.type==='personnel_added'&&item.status!=='approved'&&item.status!=='dismissed';}
+        function isPending(item){return item&&(item.type==='personnel_added'||item.type==='personnel_deleted')&&item.status!=='approved'&&item.status!=='dismissed';}
         function updateNotificationBadge(){var count=getQueue().filter(function(item){return isPending(item)&&item.read!==true;}).length;var countLabel=count>99?'99+':String(count);badge.style.display=count?'flex':'none';badge.textContent=countLabel;personnelNavBadge.style.display=count?'inline-flex':'none';personnelNavBadge.textContent=countLabel;var label=count===1?'1 new personnel submission':count+' new personnel submissions';btn.setAttribute('aria-label',count?'Personnel submissions, '+label:'Personnel submissions');if(personnelNavLink)personnelNavLink.setAttribute('aria-label',count?'Personnel, '+label:'Personnel');badge.title=label;personnelNavBadge.title=label;}
         function markPendingRead(){var queue=getQueue(),changed=false;queue.forEach(function(item){if(isPending(item)&&item.read!==true){item.read=true;changed=true;}});if(changed)storage.setItem('dit_admin_personnel_notifications',JSON.stringify(queue));updateNotificationBadge();}
         function refreshSubmissions(){var refresh=storage.refreshKey?storage.refreshKey('dit_admin_personnel_notifications'):Promise.resolve();refresh.then(function(){updateNotificationBadge();if(overlay.style.display==='flex')render();}).catch(function(){updateNotificationBadge();});}
         function getClothing(){try{var d=JSON.parse(storage.getItem('military_clothing_db_v6')||'{}');if(!d||typeof d!=='object')d={};if(!Array.isArray(d.records))d.records=[];return d;}catch(_){return {records:[]};}}
-        function render(){list.replaceChildren();var q=getQueue().filter(x=>x&&x.type==='personnel_added'&&x.status!=='approved'&&x.status!=='dismissed');if(!q.length){var empty=document.createElement('p');empty.textContent='No pending personnel submissions.';list.append(empty);return;}
+        function render(){list.replaceChildren();var q=getQueue().filter(x=>x&&(x.type==='personnel_added'||x.type==='personnel_deleted')&&x.status!=='approved'&&x.status!=='dismissed');if(!q.length){var empty=document.createElement('p');empty.textContent='No pending personnel submissions.';list.append(empty);return;}
           q.forEach(function(item){var r=item.record||{};var card=document.createElement('article');card.style.cssText='border:1px solid #dbe3eb;border-radius:9px;padding:13px';var info=document.createElement('div');info.textContent=[r.rank,r.name,r.serviceNo,r.unit,r.location,r.cell].filter(Boolean).join(' · ');var meta=document.createElement('small');meta.textContent='Submitted by '+(item.actorName||r.addedBy||'User')+' · '+new Date(item.createdAt||Date.now()).toLocaleString();var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+            if(item.type==='personnel_deleted'){
+              info.textContent='Deleted in Personnel: '+info.textContent;info.style.cssText='font-weight:700;color:#b91c1c';
+              meta.textContent='Deleted by '+(item.actorName||'User')+' · '+new Date(item.createdAt||Date.now()).toLocaleString();
+              var settle=function(status,decision){var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status=status;found.decision=decision;found.decidedAt=new Date().toISOString();found.decidedBy=user.username||user.fullName||user.email||'Admin';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}updateNotificationBadge();render();};
+              var choice=function(label,css,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:8px 12px;border-radius:6px;cursor:pointer;'+css;b.onclick=fn;actions.append(b);};
+              choice('Delete from Clothing','border:0;background:#b91c1c;color:white',function(){if(!window.confirm('Delete '+r.name+' and their clothing record from Clothing?'))return;if(!window.removeClothingRecord(r.serviceNo,r.name))window.alert('No matching Clothing record was found. It may already be deleted.');settle('approved','deleted');});
+              choice('Keep in Clothing','border:1px solid #cbd5e1;background:#f8fafc',function(){settle('dismissed','kept');});
+              card.append(info,meta,actions);list.append(card);return;
+            }
             var approve=document.createElement('button');approve.type='button';approve.textContent='Approve and add to Clothing';approve.style.cssText='padding:8px 12px;border:0;border-radius:6px;background:#087f5b;color:white';approve.onclick=function(){var db=getClothing();var norm=function(v){return String(v||'').replace(/^GH\//i,'').replace(/\s+/g,'').toUpperCase();};var key=norm(r.serviceNo);if(!key){window.alert('This submission has no service number and cannot be safely matched.');return;}var existing=db.records.find(x=>norm(x.svcNo)===key);if(!existing){db.records.push({svcNo:r.serviceNo,rank:r.rank||'',name:r.name||'',unit:r.unit||'',cloc:r.location||'',sex:r.sex||'',dept:r.unit||'',userId:item.actorName||'Personnel Management'});}else{window.alert('A Clothing record with this service number already exists. The existing record was kept.');}
               storage.setItem('military_clothing_db_v6',JSON.stringify(db));var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='approved';found.approvedAt=new Date().toISOString();found.approvedBy=user.username||user.fullName||user.email||'Admin';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();window.alert(existing?'Duplicate detected; submission marked reviewed.':'Personnel added to Clothing. It will sync to Personnel Management on next load.');};
             var dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Dismiss';dismiss.style.cssText='padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc';dismiss.onclick=function(){var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='dismissed';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();};actions.append(approve,dismiss);card.append(info,meta,actions);list.append(card);});}
