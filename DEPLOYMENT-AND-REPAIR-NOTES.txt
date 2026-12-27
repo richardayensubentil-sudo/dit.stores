@@ -1,0 +1,21 @@
+DIT STORES — CORRECTED PROJECT PACKAGE
+
+This package is based on the project ZIP supplied by the owner.
+The single canonical inventory page is: inventories.html (project root).
+The JavaScript escaping fix from inventories-fixed.html has been merged into it.
+The original project files and folder structure below the project root are preserved.
+
+SECURITY: The original .env file was intentionally excluded because it contains
+credentials/secrets. Keep your existing secrets in Vercel Environment Variables.
+Use .env.example as a template only; do not commit real credentials to GitHub.
+
+DEPLOYMENT: Extract this ZIP and use the contents of DIT-Stores-Main as the
+repository project root. Do not upload a second inventories.html into another
+folder. There should be exactly one tracked file named inventories.html at
+the project root. If your GitHub repository already contains two copies, first
+identify which path is served by /inventories.html and replace that canonical
+file with this package's root inventories.html; do not delete the database or
+any inventory records.
+
+This package fixes the reported frontend ReferenceError (g is not defined).
+It does not certify a live Neon/Vercel deployment; verify after deployment.
