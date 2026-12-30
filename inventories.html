@@ -1247,6 +1247,50 @@
             background: linear-gradient(90deg, var(--danger), #f87171)
         }
 
+        .status-cycle-card {
+            animation: statusCardBlink 3.2s ease-in-out infinite
+        }
+
+        @keyframes statusCardBlink {
+            0%, 100% { box-shadow: 0 0 0 rgba(220, 38, 38, 0); }
+            50% { box-shadow: 0 0 12px rgba(220, 38, 38, .12); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .status-cycle-card { animation: none; }
+        }
+
+        .status-card-cycle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 25px;
+            height: 25px;
+            border: 1px solid rgba(22, 163, 74, .35);
+            border-radius: 50%;
+            background: var(--card-bg);
+            color: var(--success);
+            cursor: pointer;
+            font-size: .9rem;
+            line-height: 1;
+            animation: statusToggleBlink 1.8s ease-in-out infinite
+        }
+
+        .status-card-cycle:hover, .status-card-cycle:focus-visible {
+            border-color: var(--success);
+            color: var(--success);
+            outline: none
+        }
+
+        @keyframes statusToggleBlink {
+            0%, 100% { box-shadow: 0 0 0 rgba(22, 163, 74, 0); }
+            50% { box-shadow: 0 0 9px rgba(22, 163, 74, .48); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .status-card-cycle { animation: none; }
+        }
+
         .card.blue::before {
             background: linear-gradient(90deg, var(--indigo), #818cf8)
         }
@@ -1737,6 +1781,26 @@
             opacity: .7
         }
 
+        .serial-label.ber, .serial-label.lost {
+            cursor: pointer;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+            opacity: 1
+        }
+
+        .serial-label.ber {
+            color: #92400e;
+            background: #fef3c7;
+            border: 1px solid #fcd34d
+        }
+
+        .serial-label.lost {
+            color: #475569;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1
+        }
+
         .serial-label.serv {
             color: var(--success);
             background: var(--success-bg);
@@ -1914,6 +1978,15 @@
             background: var(--primary-glow);
             color: var(--primary)
         }
+
+        .loan-kebab { width: 32px; height: 32px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); color: var(--text-muted); font-size: 1.15rem; line-height: 1; cursor: pointer }
+        .loan-kebab:hover, .loan-kebab[aria-expanded="true"] { border-color: var(--primary); color: var(--primary) }
+        .loan-menu { position: fixed; z-index: 100000; min-width: 190px; max-width: 280px; max-height: min(340px, calc(100vh - 16px)); overflow-y: auto; padding: 6px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .14) }
+        .loan-menu-head { padding: 6px 10px 2px; font-size: .72rem; font-weight: 700; color: var(--text-dim) }
+        .loan-menu button + .loan-menu-head { border-top: 1px solid var(--border-color); margin-top: 4px }
+        .loan-menu button { display: block; width: 100%; padding: 8px 10px; border: none; border-radius: 6px; background: transparent; color: var(--text-muted); font: inherit; font-size: .84rem; font-weight: 600; text-align: left; cursor: pointer }
+        .loan-menu button[data-choice="Return"]:hover { background: rgba(22, 163, 74, .1); color: var(--success) }
+        .loan-menu button[data-choice="Lost"]:hover, .loan-menu button[data-choice="BER"]:hover { background: var(--danger-bg); color: var(--danger) }
 
         #rowActionMenu {
             display: none;
@@ -2304,6 +2377,10 @@
             justify-content: center;
             gap: 7px
         }
+        #importModal .im-tabs { flex-wrap: wrap }
+        #importModal .im-tabs > .btn { flex: 0 0 auto; border-radius: 10px; white-space: nowrap }
+        /* The file box only shows once a file has been chosen */
+        #importModal .im-file-area:has(#imUploadSelected[style*="none"]) { display: none }
         #importModal .im-tab-btn:hover { background: #f1f5f9; color: var(--text-main) }
         #importModal .im-tab-btn.active {
             background: var(--primary);
@@ -3460,6 +3537,25 @@
             color: var(--danger)
         }
 
+        .edit-bodyno-row select.edit-serial-state {
+            flex: 0 0 56px;
+            width: 56px;
+            min-width: 56px;
+            max-width: 56px;
+            padding: 2px;
+            font-size: .62rem;
+            font-weight: 700
+        }
+
+        .edit-serial-state.state-serviceable,
+        .edit-serial-state option[value="Serviceable"] { color: #15803d }
+        .edit-serial-state.state-us,
+        .edit-serial-state option[value="U/S"] { color: #b91c1c }
+        .edit-serial-state.state-ber,
+        .edit-serial-state option[value="BER"] { color: #b45309 }
+        .edit-serial-state.state-lost,
+        .edit-serial-state option[value="LOST"] { color: #475569 }
+
         .edit-bodyno-row input {
             flex: 1;
             max-width: 160px;
@@ -3515,7 +3611,7 @@
         .loan-item-card {
             display: flex;
             gap: 10px;
-            padding: 10px 12px;
+            padding: 10px 34px 10px 12px;
             background: #f8fafc;
             border: 1px solid var(--border-color);
             border-radius: 10px;
@@ -3530,8 +3626,8 @@
         }
 
         .loan-item-card-image {
-            width: 52px;
-            height: 52px;
+            width: 44px;
+            height: 44px;
             flex-shrink: 0;
             border-radius: 7px;
             overflow: hidden;
@@ -3588,20 +3684,28 @@
             margin-top: 1px
         }
 
-        .loan-item-card-serials {
-            margin-top: 6px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-            max-height: 108px;
+        .loan-item-rows {
+            flex: 1;
+            min-width: 0;
+            max-height: 200px;
             overflow-y: auto
         }
 
-        .loan-item-serial-tag {
-            display: inline-flex;
+        .loan-item-row {
+            display: grid;
+            grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.1fr) 76px;
             align-items: center;
-            gap: 3px;
-            padding: 2px 6px;
+            gap: 10px
+        }
+
+        .loan-item-row + .loan-item-row {
+            margin-top: 6px
+        }
+
+        .loan-item-serial-tag {
+            justify-self: end;
+            max-width: 100%;
+            padding: 4px 8px;
             background: #fff;
             border: 1px solid var(--border-color);
             border-radius: 5px;
@@ -3609,8 +3713,10 @@
             cursor: pointer;
             transition: all .15s;
             font-family: 'JetBrains Mono', monospace;
+            color: inherit;
+            text-align: center;
             user-select: none;
-            white-space: nowrap
+            overflow-wrap: anywhere
         }
 
         .loan-item-serial-tag:hover {
@@ -3623,25 +3729,6 @@
             border-color: var(--primary);
             color: var(--primary-dark);
             font-weight: 600
-        }
-
-        .loan-item-serial-tag input {
-            accent-color: var(--primary);
-            width: 12px;
-            height: 12px;
-            cursor: pointer;
-            flex-shrink: 0
-        }
-
-        .serial-tag-thumb {
-            width: 16px;
-            height: 16px;
-            object-fit: cover;
-            border-radius: 3px;
-            flex-shrink: 0;
-            border: 1px solid var(--border-color);
-            cursor: zoom-in;
-            margin-right: 5px
         }
 
         .loan-item-serial-no-avail {
@@ -3671,24 +3758,11 @@
             background: var(--danger-bg)
         }
 
-        /* Loan item count row */
-        .loan-item-card-header-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px
-        }
-
-        .loan-item-card-header-row .loan-item-card-name {
-            flex: 1;
-            min-width: 0
-        }
-
         .loan-item-card-count-row {
             display: flex;
             align-items: center;
             gap: 4px;
-            flex-shrink: 0
+            justify-content: flex-end
         }
 
         .loan-item-card-count-row label {
@@ -3886,78 +3960,6 @@
             outline: none;
             border-color: var(--primary);
             box-shadow: 0 0 0 3px var(--primary-glow)
-        }
-
-        /* Signature Pad */
-        .signature-section {
-            margin-top: 4px
-        }
-
-        .signature-wrapper {
-            position: relative;
-            border: 2px dashed var(--border-color);
-            border-radius: 10px;
-            background: #fff;
-            overflow: hidden;
-            transition: border-color .2s
-        }
-
-        .signature-wrapper:hover,
-        .signature-wrapper.signing {
-            border-color: var(--primary)
-        }
-
-        .signature-wrapper canvas {
-            display: block;
-            width: 100%;
-            height: 120px;
-            cursor: crosshair;
-            touch-action: none
-        }
-
-        .signature-placeholder {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: var(--text-dim);
-            font-size: .82rem;
-            pointer-events: none;
-            text-align: center;
-            font-weight: 500;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            transition: opacity .2s
-        }
-
-        .signature-placeholder svg {
-            width: 24px;
-            height: 24px;
-            stroke: var(--border-color);
-            fill: none;
-            stroke-width: 1.5
-        }
-
-        .signature-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 6px;
-            align-items: center
-        }
-
-        .signature-signed-indicator {
-            font-size: .72rem;
-            font-weight: 700;
-            color: var(--success);
-            display: none;
-            align-items: center;
-            gap: 4px
-        }
-
-        .signature-signed-indicator.visible {
-            display: flex
         }
 
         .desc-dofq {
@@ -4973,6 +4975,10 @@
             .loan-field-inline {
                 min-width: 0;
                 width: 100%
+            }
+
+            #loanModal .loan-field-inline {
+                flex: 0 0 auto !important
             }
         }
 
@@ -8028,9 +8034,12 @@
                 </div>
                 <p id="dash-serv">0</p><span class="card-click-hint">Click to view</span>
             </div>
-            <div class="card rose clickable" onclick="openStatusTable('us')">
+            <div class="card rose clickable status-cycle-card" onclick="openSelectedStatusTable()">
                 <div class="card-header">
-                    <h4>U/S</h4>
+                    <div style="display:flex;align-items:center;gap:7px">
+                        <h4 id="dash-status-label">U/S</h4>
+                        <button type="button" class="status-card-cycle" aria-label="Cycle status: U/S, BER, LOST" title="Cycle U/S, BER, LOST" onclick="event.stopPropagation();cycleStatusCard()" onkeydown="event.stopPropagation()">↻</button>
+                    </div>
                     <div class="card-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2">
                             <circle cx="12" cy="12" r="10" />
@@ -8783,56 +8792,32 @@
 
                 <div class="loan-section-divider">Borrower Information</div>
                 <div class="loan-inline-row">
-                    <div class="loan-field-inline" style="flex:0 0 170px"><label>Type</label><select
+                    <div class="loan-field-inline" style="flex:0 0 170px"><label>Category</label><select
                             id="loanPersonnelType" onchange="handleLoanPersonnelTypeChange()">
                             <option value="Soldier" selected>Soldier</option>
                             <option value="Officer">Officer</option>
-                            <option value="CIV">CIV</option>
+                            <option value="CIV">DCS</option>
                         </select></div>
-                    <div class="loan-field-inline" style="flex:0 0 90px"><label>Rank</label><select id="loanRank"></select>
+                    <div class="loan-field-inline" style="flex:0 0 200px"><label>Rank</label><select id="loanRank" style="min-width:120px"></select>
                     </div>
-                    <div class="loan-field-inline" style="flex:1"><label>Svc. No.</label><input id="loanSvcNo"></div>
+                    <div class="loan-field-inline" style="flex:1 1 150px;min-width:0"><label>Svc. No.</label><input id="loanSvcNo" style="min-width:0"></div>
                 </div>
                 <div class="loan-inline-row">
                     <div class="loan-field-inline"><label>Borrower Name</label><input id="loanBorrowerName"
-                            data-capitalize></div>
-                    <div class="loan-field-inline"><label>Contact</label><input id="loanContact"></div>
+                            data-capitalize list="loanBorrowerOptions" autocomplete="off"><datalist id="loanBorrowerOptions"></datalist></div>
+                    <div class="loan-field-inline" style="flex:0 0 200px"><label>Contact</label><input id="loanContact"></div>
                 </div>
                 <div class="loan-inline-row">
-                    <div class="loan-field-inline" style="flex:0 0 140px; max-width:180px"><label>Location</label><input
+                    <div class="loan-field-inline" style="flex:0 0 220px"><label>Unit</label><input
                             id="loanBorrowerLocation" data-capitalize></div>
-                    <div class="loan-field-inline" style="flex:1"><label>Signed Date</label><input type="date"
+                    <div class="loan-field-inline" style="flex:0 0 220px"><label>Loan Date</label><input type="date"
                             id="loanSignedDate"></div>
-                </div>
-
-                <div class="loan-section-divider">Borrower Signature</div>
-                <div class="signature-section">
-                    <div class="signature-wrapper" id="signatureWrapper">
-                        <canvas id="signatureCanvas"></canvas>
-                        <div class="signature-placeholder" id="signaturePlaceholder">
-                            <svg viewBox="0 0 24 24">
-                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-                            </svg>
-                            Sign here
-                        </div>
-                    </div>
-                    <div class="signature-actions">
-                        <button type="button" class="btn btn-outline" onclick="clearSignaturePad()"
-                            style="font-size:.72rem;padding:4px 10px"><svg width="12" height="12" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2">
-                                <path
-                                    d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                            </svg> Clear</button>
-                        <div class="signature-signed-indicator" id="signatureSignedIndicator"><svg width="14"
-                                height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                <path d="M20 6L9 17l-5-5" />
-                            </svg>Signed</div>
-                    </div>
                 </div>
 
                 <div class="modal-actions" style="margin-top:8px"><button type="button" class="btn btn-outline"
                         id="loanCancelBtn">Cancel</button><button type="button" class="btn btn-success"
-                        id="loanConfirmBtn">Confirm Loan</button></div>
+                        id="loanConfirmBtn">Confirm Loan</button><button type="button" class="btn btn-outline"
+                        id="loanPrintBtn">Print Receipt</button></div>
             </div>
         </div>
 
@@ -9007,6 +8992,8 @@
                         <option value="issue">Issued Items</option>
                         <option value="us">Unserviceable Items</option>
                         <option value="serv">Serviceable Items</option>
+                        <option value="ber">Beyond Economic Repair (BER) Items</option>
+                        <option value="lost">Lost Items</option>
                     </select></div>
                 <div class="modal-actions"><button type="button" class="btn" id="reportCancelBtn">Cancel</button><button
                         type="button" class="btn btn-primary" id="reportGenBtn">Generate</button><button type="button"
@@ -9049,14 +9036,21 @@
                     <p class="im-desc">Import inventory data from an <strong>Excel / CSV / Word</strong> file, or by <strong>Copy &amp; Pasting</strong> tab-separated or CSV data directly from a spreadsheet.</p>
 
                     <div class="im-tabs">
-                        <button type="button" class="im-tab-btn active" id="imTabBtnFile" onclick="switchInvImportTab('file')">
+                        <button type="button" class="im-tab-btn active" id="imTabBtnFile" onclick="switchInvImportTab('file');document.getElementById('excelImportFileInput').click()">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
-                            Import File
+                            Select File
                         </button>
                         <button type="button" class="im-tab-btn" id="imTabBtnPaste" onclick="switchInvImportTab('paste')">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
                             Copy &amp; Paste
                         </button>
+                    <button type="button" class="btn" id="importCancelBtn" onclick="closeModal('importModal')">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="importConfirmBtn" style="display:none" onclick="confirmImport()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                        </svg>
+                        Confirm Import
+                    </button>
                     </div>
 
                     <!-- File tab -->
@@ -9064,13 +9058,7 @@
                         <div class="im-file-area" id="imUploadArea" onclick="document.getElementById('excelImportFileInput').click()">
                             <input type="file" id="excelImportFileInput" style="display:none" accept=".xlsx,.xls,.csv,.docx,.doc">
                             <input type="file" id="docxImportFileInput" style="display:none" accept=".xlsx,.xls,.csv,.docx,.doc">
-                            <div class="im-file-prompt" id="imUploadPrompt">
-                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
-                                </svg>
-                                <span>Click or drag a file to import</span>
-                                <span style="font-size:.7rem;color:var(--text-dim);font-weight:400">.xlsx, .xls, .csv, .docx, .doc</span>
-                            </div>
+                            <div class="im-file-prompt" id="imUploadPrompt"></div>
                             <div class="im-file-selected" id="imUploadSelected" style="display:none">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -9120,15 +9108,6 @@
                     </div>
                     <div id="importDeptWarning" role="alert" style="display:none;margin-top:12px;padding:10px 12px;border:1px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;font-size:.82rem"></div>
                     <div class="im-error" id="importError">Failed to parse file</div>
-                </div>
-                <div class="im-footer">
-                    <button type="button" class="btn" id="importCancelBtn" onclick="closeModal('importModal')">Cancel</button>
-                    <button type="button" class="btn btn-primary" id="importConfirmBtn" style="display:none" onclick="confirmImport()">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
-                        </svg>
-                        Confirm Import
-                    </button>
                 </div>
             </div>
         </div>
@@ -9533,64 +9512,18 @@
 
     <!-- Loan Modal -->
     <div id="sk-loanModal" class="modal" role="dialog" aria-modal="true">
-      <div class="modal-content">
-        <h2>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-          </svg>
-          Loan Item
-        </h2>
-        <div class="form-group">
-          <label for="sk-loanItemSelect">Select Item</label>
-          <select id="sk-loanItemSelect" onchange="skUpdateLoanDetails()">
-            <option value="">Select...</option>
-          </select>
-        </div>
-        <div id="sk-loanDetails" style="display: none">
-          <div class="form-row">
-            <div class="form-group">
-              <label>Qty Available</label>
-              <input type="text" id="sk-loanItemQty" readonly="" />
-            </div>
-            <div class="form-group">
-              <label for="sk-loanState">State at Loan</label>
-              <select id="sk-loanState">
-                <option value="Good">Serv</option>
-                <option value="Damaged">U/S</option>
-                <option value="Needs Repair">BR</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Select Serial(s) to Loan</label>
-            <div id="sk-loanSerialsList" class="checkbox-list"></div>
-          </div>
-          <div class="form-group">
-            <label>Selected</label>
-            <input type="text" id="sk-loanSelectedCount" readonly value="0 selected" />
-          </div>
-          <div class="form-group">
-            <label for="sk-borrowerName">Borrower Name</label>
-            <input type="text" id="sk-borrowerName" placeholder="Full Name" oninput="skLoanPersonAutofill(this)" autocomplete="off" />
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="sk-borrowerLocation">Location / Dept</label>
-              <input type="text" id="sk-borrowerLocation" placeholder="Department" autocomplete="off" />
-            </div>
-            <div class="form-group">
-              <label for="sk-borrowerContact">Contact Info</label>
-              <input type="text" id="sk-borrowerContact" placeholder="Phone/Email" autocomplete="off" />
-            </div>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button class="btn" onclick="closeModal('sk-loanModal')">Cancel</button>
-          <button class="btn btn-primary" onclick="skSaveLoan()">Confirm Loan</button>
-        </div>
-      </div>
-    </div>
+<div class="modal-content" style="max-width:660px;overflow-x:hidden">
+<h3 style="margin:0 0 20px;padding-bottom:15px;border-bottom:1px solid var(--border-color);color:var(--primary-dark)">Loan Items (Safe Keeping)</h3>
+<div class="loan-section-divider">Items to Loan</div>
+<div id="sk-loanItems" style="max-height:35vh;overflow-y:auto;margin-bottom:12px"></div>
+<div class="loan-add-section"><div class="loan-add-section-title">Add Items to this Borrower</div><div class="loan-add-filter-row"><select id="sk-loanAdd" onchange="skAddLoanItem(this.value)" style="flex:1"></select></div></div>
+<div class="loan-section-divider">Borrower Information</div>
+<div class="loan-inline-row"><div class="loan-field-inline" style="flex:0 0 170px"><label>Category</label><select id="sk-loanType" onchange="skLoanRanks()"><option value="Soldier">Soldier</option><option value="Officer">Officer</option><option value="CIV">DCS</option></select></div><div class="loan-field-inline" style="flex:0 0 200px"><label>Rank</label><select id="sk-loanRank" style="min-width:120px"></select></div><div class="loan-field-inline" style="flex:1 1 150px"><label>Svc. No.</label><input id="sk-loanSvcNo" style="min-width:0"></div></div>
+<div class="loan-inline-row"><div class="loan-field-inline"><label>Borrower Name</label><input id="sk-borrowerName" list="sk-borrowerList" autocomplete="off" oninput="skFillBorrower()"><datalist id="sk-borrowerList"></datalist></div><div class="loan-field-inline" style="flex:0 0 200px"><label>Contact</label><input id="sk-borrowerContact"></div></div>
+<div class="loan-inline-row"><div class="loan-field-inline" style="flex:0 0 220px"><label>Unit</label><input id="sk-borrowerLocation"></div><div class="loan-field-inline" style="flex:0 0 220px"><label>Loan Date</label><input type="date" id="sk-loanDate"></div></div>
+<div class="modal-actions" style="margin-top:8px"><button type="button" class="btn btn-outline" onclick="closeModal('sk-loanModal')">Cancel</button><button type="button" class="btn btn-success" onclick="skSaveLoan()">Confirm Loan</button><button type="button" class="btn btn-outline" onclick="skPrintLoan()">Print Receipt</button></div>
+</div>
+</div>
 
     <!-- Issue Modal -->
     <div id="sk-issueModal" class="modal" role="dialog" aria-modal="true">
@@ -10370,10 +10303,10 @@
         } else {
           records.forEach(function (rec) {
             var date = skFormatDate(rec.date || "-");
-            var status = rec.status === "Returned" ? "(Returned)" : "";
+            var status = rec.status === "Returned" ? "(" + (rec.liability || "Returned") + ")" : "";
             var action =
               rec.status === "Returned"
-                ? "Returned"
+                ? rec.liability || "Returned"
                 : rec.type === "Issue"
                   ? "Issued to " + ((rec.receiver && rec.receiver.name) || "-")
                   : rec.type === "Collected"
@@ -10966,127 +10899,93 @@
      LOAN MODAL
      =================================================================== */
       function skOpenLoanFromToolbar() {
-        var items = skGetItems();
-        var itemsWithSerials = items.filter(function (i) {
-          return (i.serials || []).length > 0;
-        });
-
-        if (!itemsWithSerials.length) {
-          return showToast("No items available for loan", "warning");
-        }
-
-        sk$("sk-loanItemSelect").innerHTML =
-          '<option value="">Select...</option>' +
-          itemsWithSerials
-            .map(function (i) {
-              var idx = items.indexOf(i);
-              return (
-                '<option value="' +
-                idx +
-                '">' +
-                skEscapeHtml(i.name) +
-                " (" +
-                (i.serials || []).length +
-                " available)</option>"
-              );
-            })
-            .join("");
-
-        sk$("sk-loanDetails").style.display = "none";
-        sk$("sk-borrowerName").value = "";
-        sk$("sk-borrowerLocation").value = "";
-        sk$("sk-borrowerContact").value = "";
-        sk$("sk-loanSerialsList").innerHTML = "";
-        sk$("sk-loanSelectedCount").value = "0 selected";
-        skHideAutofill();
-        sk$("sk-loanModal").style.display = "flex";
+        if (!skGetItems().some(function (i) { return (i.serials || []).length; })) return showToast("No items available for loan", "warning");
+        window._skLoanSel = [];
+        ["sk-borrowerName", "sk-borrowerContact", "sk-borrowerLocation", "sk-loanSvcNo"].forEach(function (id) { sk$(id).value = ""; });
+        sk$("sk-loanType").value = "Soldier";
+        skLoanRanks();
+        sk$("sk-loanDate").value = skTodayISO();
+        sk$("sk-borrowerList").innerHTML = skGetPersonnel().map(function (p) { return '<option value="' + skEscapeHtml(p.name || "") + '"></option>'; }).join("");
+        skRenderLoanItems();
+        var modal = sk$("sk-loanModal");
+        document.body.appendChild(modal); // outside the Safe Keeping view, so it takes the main inventory styling
+        modal.style.zIndex = "500";
+        modal.style.display = "flex";
       }
 
-      function skUpdateLoanDetails() {
-        var idx = sk$("sk-loanItemSelect").value;
-        if (idx === "") {
-          sk$("sk-loanDetails").style.display = "none";
-          return;
-        }
-        var item = skGetItems()[idx];
-        var serials = item.serials || [];
-        sk$("sk-loanItemQty").value = serials.length;
-        sk$("sk-loanState").value = item.state;
-
-        var lc = sk$("sk-loanSerialsList");
-        lc.innerHTML = "";
-        if (!serials.length) {
-          lc.innerHTML = "<div style='color:var(--text-dim); font-size:0.8rem; text-align:center; padding:10px;'>No serials available</div>";
-        } else {
-          if (serials.length > 1) {
-            var da = document.createElement("div");
-            da.className = "checkbox-item";
-            da.style.fontFamily = "Space Grotesk, sans-serif";
-            da.style.fontWeight = "600";
-            da.innerHTML = '<label><input type="checkbox" id="sk-loanSelectAll" onchange="document.querySelectorAll(\'#sk-loanSerialsList input[name=loan_serial]\').forEach(function(cb){cb.checked=this.checked;}.bind(this)); skUpdateLoanCount();">Select All</label>';
-            lc.appendChild(da);
-          }
-          serials.forEach(function (s) {
-            var d = document.createElement("div");
-            d.className = "checkbox-item";
-            d.innerHTML = '<label><input type="checkbox" value="' + skEscapeHtml(s) + '" name="loan_serial" onchange="skUpdateLoanCount()">' + skEscapeHtml(s) + "</label>";
-            lc.appendChild(d);
-          });
-        }
-        sk$("sk-loanSelectedCount").value = "0 selected";
-        sk$("sk-loanDetails").style.display = "block";
+      function skLoanRanks() {
+        var ranks = { Soldier: ["PTE", "L/CPL", "CPL", "SGT", "S/SGT", "WO2", "WO1", "SWO2", "SWO1"], Officer: ["2LT", "LT", "CAPT", "MAJ", "LT/COL", "COL"], CIV: ["Mr", "Mrs", "Ms", "Dr", "N/A"] }[sk$("sk-loanType").value];
+        sk$("sk-loanRank").innerHTML = '<option value="">Select Rank</option>' + ranks.map(function (r) { return "<option>" + r + "</option>"; }).join("");
       }
 
-      function skUpdateLoanCount() {
-        var checked = document.querySelectorAll('#sk-loanSerialsList input[name=loan_serial]:checked').length;
-        sk$("sk-loanSelectedCount").value = checked + " selected";
+      function skFillBorrower() {
+        var name = sk$("sk-borrowerName").value.trim().toLowerCase();
+        var p = skGetPersonnel().find(function (x) { return (x.name || "").toLowerCase() === name; });
+        if (!p) return;
+        sk$("sk-borrowerLocation").value = p.location || p.issuedTo || "";
+        sk$("sk-borrowerContact").value = p.contact || p.phone || "";
+      }
+
+      function skRenderLoanItems() {
+        var items = skGetItems(), sel = window._skLoanSel;
+        sk$("sk-loanItems").innerHTML = sel.length ? sel.map(function (e, n) {
+          var item = items[e.index];
+          var tags = item.serials.map(function (serial, i) {
+            var on = e.picked.indexOf(i) > -1;
+            return '<button type="button" class="loan-item-serial-tag' + (on ? " selected" : "") + '" aria-pressed="' + on + '" onclick="skToggleLoanSerial(' + n + "," + i + ')">' + skEscapeHtml(serial) + "</button>";
+          }).join("");
+          return '<div class="loan-item-card" style="display:block;padding:10px 40px 10px 12px"><div class="loan-item-card-name">' + skEscapeHtml(item.name) + '</div><div class="loan-item-card-meta">' + item.serials.length + " avail, " + e.picked.length + ' selected</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + tags + '</div><button type="button" class="loan-item-card-remove" title="Remove item" onclick="skRemoveLoanItem(' + n + ')">&times;</button></div>';
+        }).join("") : '<div style="text-align:center;padding:20px;color:var(--text-dim)">No items added for loan.</div>';
+        sk$("sk-loanAdd").innerHTML = '<option value="">Select item to add...</option>' + items.map(function (item, i) {
+          if (!(item.serials || []).length || sel.some(function (e) { return e.index === i; })) return "";
+          return '<option value="' + i + '">' + skEscapeHtml(item.name) + " (" + item.serials.length + " available)</option>";
+        }).join("");
+      }
+
+      function skAddLoanItem(value) { if (value === "") return; window._skLoanSel.push({ index: Number(value), picked: [0] }); skRenderLoanItems(); }
+      function skRemoveLoanItem(n) { window._skLoanSel.splice(n, 1); skRenderLoanItems(); }
+      function skToggleLoanSerial(n, i) {
+        var picked = window._skLoanSel[n].picked, at = picked.indexOf(i);
+        if (at > -1) picked.splice(at, 1); else picked.push(i);
+        skRenderLoanItems();
+      }
+
+      function skReadLoanForm() {
+        var borrower = capitalizeWords(sk$("sk-borrowerName").value.trim());
+        if (!borrower) return showToast("Borrower name required", "error"), null;
+        if (!window._skLoanSel.some(function (e) { return e.picked.length; })) return showToast("Select at least one serial to loan", "error"), null;
+        return { name: borrower, rank: sk$("sk-loanRank").value, svcNo: sk$("sk-loanSvcNo").value.trim(), unit: capitalizeWords(sk$("sk-borrowerLocation").value.trim()), contact: sk$("sk-borrowerContact").value.trim(), date: sk$("sk-loanDate").value || skTodayISO() };
+      }
+
+      function skPrintLoan() {
+        var b = skReadLoanForm();
+        if (!b) return;
+        var items = skGetItems(), conditions = { Good: "Serviceable", Damaged: "U/S", "Needs Repair": "BR" };
+        window.printReceiptDoc(b, window._skLoanSel.filter(function (e) { return e.picked.length; }).map(function (e) {
+          var item = items[e.index];
+          return { name: item.name, numbers: e.picked.map(function (i) { return item.serials[i]; }), condition: conditions[item.state] || "Serviceable" };
+        }));
       }
 
       function skSaveLoan() {
-        var index = sk$("sk-loanItemSelect").value;
-        if (index === "") return showToast("Select an item", "error");
-
-        var selectedSerials = Array.from(document.querySelectorAll('#sk-loanSerialsList input[name=loan_serial]:checked')).map(function(cb){ return cb.value; });
-        if (!selectedSerials.length) return showToast("Select at least one serial to loan", "error");
-
-        var borrower = capitalizeWords(sk$("sk-borrowerName").value.trim());
-        if (!borrower) return showToast("Borrower name required", "error");
-        var borrowerLocation = capitalizeWords(sk$("sk-borrowerLocation").value.trim());
-
-        var items = skGetItems();
-        var item = items[index];
-        // Remove each selected serial from stock
-        selectedSerials.forEach(function(serial) {
-          var si = (item.serials || []).indexOf(serial);
-          if (si > -1) item.serials.splice(si, 1);
-        });
-        item.qty = item.serials.length;
-        skSaveItems(items);
-
-        var loans = skGetLoans();
-        // Save one loan record per serial (keeps return flow simple) 
-        selectedSerials.forEach(function(serial) {
-          loans.push({
-            item: item.name,
-            serial: serial,
-            borrower: borrower,
-            location: borrowerLocation,
-            contact: sk$("sk-borrowerContact").value.trim(),
-            state: sk$("sk-loanState").value,
-            date: skTodayISO(),
-            status: "Active",
-            type: "Loan",
-            qty: 1,
+        var b = skReadLoanForm();
+        if (!b) return;
+        var items = skGetItems(), loans = skGetLoans(), total = 0;
+        window._skLoanSel.forEach(function (e) {
+          var item = items[e.index];
+          e.picked.forEach(function (i) {
+            loans.push({ item: item.name, serial: item.serials[i], borrower: b.name, rank: b.rank, svcNo: b.svcNo, location: b.unit, contact: b.contact, state: item.state, date: b.date, status: "Active", type: "Loan", qty: 1 });
+            total++;
           });
+          item.serials = item.serials.filter(function (_, i) { return e.picked.indexOf(i) < 0; });
+          item.qty = item.serials.length;
         });
+        skSaveItems(items);
         skSaveLoans(loans);
-
-        // Save borrower to personnel store for autofill
-        skSavePersonnel({ name: borrower, location: borrowerLocation, contact: sk$("sk-borrowerContact").value.trim() });
-
+        skSavePersonnel({ name: b.name, location: b.unit, contact: b.contact });
         closeModal("sk-loanModal");
         skRender();
-        showToast(selectedSerials.length + " item(s) loaned out", "success");
+        showToast(total + " item(s) loaned out", "success");
       }
 
       /* ===================================================================
@@ -11925,7 +11824,7 @@
               '</td><td><span class="badge-sm ' +
               sc +
               '">' +
-              l.status +
+              (l.liability || l.status) +
               "</span></td></tr>";
           });
           h +=
@@ -12010,7 +11909,7 @@
               '</td><td><span class="badge-sm ' +
               sc +
               '">' +
-              l.status +
+              (l.liability || l.status) +
               "</span></td></tr>";
           });
           h +=
@@ -12129,7 +12028,7 @@
               '</td><td><span class="' +
               sc +
               '">' +
-              l.status +
+              (l.liability || l.status) +
               "</span></td></tr>";
           });
           html += "</tbody></table></div>";
@@ -12194,7 +12093,7 @@
               '</td><td><span class="' +
               sc +
               '">' +
-              l.status +
+              (l.liability || l.status) +
               "</span></td></tr>";
           });
           html += "</tbody></table></div>";
@@ -12417,76 +12316,6 @@
                 }
             });
 
-            // Signature Pad Variables
-            const sigCanvas = document.getElementById('signatureCanvas');
-            const sigCtx = sigCanvas.getContext('2d');
-            let sigDrawing = false;
-            let sigHasSigned = false;
-
-            function initSignaturePad() {
-                const wrapper = document.getElementById('signatureWrapper');
-                if (!wrapper) return;
-                sigCanvas.width = wrapper.offsetWidth;
-                sigCanvas.height = 120;
-                sigCtx.strokeStyle = '#1e293b';
-                sigCtx.lineWidth = 2;
-                sigCtx.lineCap = 'round';
-                sigCtx.lineJoin = 'round';
-                clearSignaturePad();
-            }
-
-            function clearSignaturePad() {
-                if (!sigCtx) return;
-                sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-                sigHasSigned = false;
-                const ph = document.getElementById('signaturePlaceholder');
-                if (ph) ph.style.opacity = '1';
-                const ind = document.getElementById('signatureSignedIndicator');
-                if (ind) ind.classList.remove('visible');
-                const wr = document.getElementById('signatureWrapper');
-                if (wr) wr.classList.remove('signing');
-            }
-
-            sigCanvas.addEventListener('mousedown', (e) => {
-                sigDrawing = true;
-                sigHasSigned = true;
-                document.getElementById('signaturePlaceholder').style.opacity = '0';
-                document.getElementById('signatureSignedIndicator').classList.add('visible');
-                document.getElementById('signatureWrapper').classList.add('signing');
-                sigCtx.beginPath();
-                sigCtx.moveTo(e.offsetX, e.offsetY);
-            });
-            sigCanvas.addEventListener('mousemove', (e) => {
-                if (!sigDrawing) return;
-                sigCtx.lineTo(e.offsetX, e.offsetY);
-                sigCtx.stroke();
-            });
-            sigCanvas.addEventListener('mouseup', () => sigDrawing = false);
-            sigCanvas.addEventListener('mouseleave', () => sigDrawing = false);
-
-            sigCanvas.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                const touch = e.touches[0];
-                const rect = sigCanvas.getBoundingClientRect();
-                sigDrawing = true;
-                sigHasSigned = true;
-                document.getElementById('signaturePlaceholder').style.opacity = '0';
-                document.getElementById('signatureSignedIndicator').classList.add('visible');
-                document.getElementById('signatureWrapper').classList.add('signing');
-                sigCtx.beginPath();
-                sigCtx.moveTo(touch.clientX - rect.left, touch.clientY - rect.top);
-            }, { passive: false });
-            sigCanvas.addEventListener('touchmove', (e) => {
-                e.preventDefault();
-                if (!sigDrawing) return;
-                const touch = e.touches[0];
-                const rect = sigCanvas.getBoundingClientRect();
-                sigCtx.lineTo(touch.clientX - rect.left, touch.clientY - rect.top);
-                sigCtx.stroke();
-            }, { passive: false });
-            sigCanvas.addEventListener('touchend', () => sigDrawing = false);
-            window.clearSignaturePad = clearSignaturePad;
-
             // Column Visibility Configuration
             const COLUMN_CONFIG = [
                 { key: 'index', label: '#', cls: 'col-index' },
@@ -12549,21 +12378,7 @@
             // an apostrophe (e.g. an item name like "Soldier's Kit"). This escapes backslashes/quotes so
             // the value survives as a valid JS string literal, while still HTML-escaping & " < > for the
             // surrounding double-quoted attribute.
-            function escJsAttr(s) {
-                if (s === null || s === undefined) return '';
-                // Escape text for a single-quoted JavaScript string embedded in an HTML attribute.
-                return String(s)
-                    .replace(/\\/g, '\\\\')
-                    .replace(/'/g, "\\'")
-                    .replace(/\r/g, '\\r')
-                    .replace(/\n/g, '\\n')
-                    .replace(/&/g, '&amp;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;');
-            }
-            // Backward-compatible alias for any older renderer that uses this capitalization.
-            function escJSAttr(s) { return escJsAttr(s); }
+            function escJsAttr(s) { if (!s) return ''; return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '\\n').replace(/\r/g, ''); }
 
             function confirmUser(message, onConfirm) {
                 const overlay = document.createElement('div');
@@ -12670,12 +12485,13 @@
                             const naturalH = img.naturalHeight || img.height || maxWidth;
                             const canvas = document.createElement('canvas');
                             let w = naturalW, h = naturalH;
-                            if (w > maxWidth) { h *= maxWidth / w; w = maxWidth; }
+                            const scale = Math.min(1, Math.min(maxWidth, 480) / Math.max(w, h));
+                            w = Math.round(w * scale); h = Math.round(h * scale);
                             canvas.width = w; canvas.height = h;
                             const ctx = canvas.getContext('2d');
                             try {
                                 ctx.drawImage(img, 0, 0, w, h);
-                                callback(canvas.toDataURL('image/jpeg', 0.7));
+                                callback(canvas.toDataURL('image/jpeg', 0.6));
                             } catch (err) {
                                 fail('Could not process that picture. Please try a different file.');
                             }
@@ -12977,7 +12793,7 @@
             function addHistoryEntry(item, entry) { if (!Array.isArray(item.history)) item.history = []; item.history.push({ date: entry.date || new Date().toISOString().split('T')[0], type: entry.type || 'received', rcvdFrom: entry.rcvdFrom || '', rcvdBy: entry.rcvdBy || '', qty: entry.qty || 0, note: entry.note || '', department: entry.department || item.department || '', transferId: entry.transferId || '', sourceDepartment: entry.sourceDepartment || '', sourceOffice: entry.sourceOffice || '', targetDepartment: entry.targetDepartment || '', targetOffice: entry.targetOffice || '' }); }
 
             function populateLoanRanks(type, selectedRank) { const rs = document.getElementById('loanRank'); rs.innerHTML = '<option value="">Select Rank</option>'; let ranks = []; if (type === 'Soldier') ranks = ['PTE', 'L/CPL', 'CPL', 'SGT', 'S/SGT', 'WO2', 'WO1', 'SWO2', 'SWO1']; else if (type === 'Officer') ranks = ['2LT', 'LT', 'CAPT', 'MAJ', 'LT/COL', 'COL']; else if (type === 'CIV') ranks = ['Mr', 'Mrs', 'Ms', 'Dr', 'N/A']; ranks.forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; if (r === selectedRank) o.selected = true; rs.appendChild(o); }); }
-            function handleLoanPersonnelTypeChange() { const type = document.getElementById('loanPersonnelType').value; const svcInput = document.getElementById('loanSvcNo'); const cv = svcInput.value; populateLoanRanks(type); if (type === 'Officer') { if (!cv.startsWith('GH/')) svcInput.value = 'GH/' + cv.replace(/^(GH\/|CIV)/, ''); } else if (type === 'CIV') { if (!cv.startsWith('CIV')) svcInput.value = 'CIV' + cv.replace(/^(GH\/|CIV)/, ''); } else { svcInput.value = cv.replace(/^(GH\/|CIV)/, ''); } }
+            function handleLoanPersonnelTypeChange() { const type = document.getElementById('loanPersonnelType').value; const svcInput = document.getElementById('loanSvcNo'); const cv = svcInput.value; populateLoanRanks(type); if (type === 'Officer') { if (!cv.startsWith('GH/')) svcInput.value = 'GH/' + cv.replace(/^(GH\/|CIV)/, ''); } else { svcInput.value = cv.replace(/^(GH\/|CIV)/, ''); } }
 
             const defaultState = { activeDept: 'DIT', activeCategory: null, activeOffice: null, searchQuery: "", invoiceCounter: 1, invoiceYear: new Date().getFullYear(), receiveInvoiceCounter: 1, borrowerMemory: {}, departments: ['DIT'], defaultDept: 'DIT', deptPasswords: {}, data: { categories: [], offices: [], items: [], transactions: [], savedDocs: [], recycleBin: [], customColumns: [] } };
             let state = JSON.parse(JSON.stringify(defaultState));
@@ -13240,12 +13056,13 @@
                 const normScope=v=>String(v||'').trim().toLocaleLowerCase();
                 const pending=()=>state.data.items.filter(i=>i&&i.recognitionStatus==='needs_review'&&normScope(i.department)===normScope(state.activeDept)&&(!state.activeOffice||normScope(i.office)===normScope(state.activeOffice)));
                 const btn=document.createElement('button');btn.type='button';btn.id='inventoryRecognitionReviewBtn';
-                btn.style.cssText='position:fixed;right:18px;bottom:132px;z-index:10980;padding:11px 16px;border:0;border-radius:14px;background:#4930a8;color:#fff;font-weight:700;box-shadow:0 8px 24px #17112f30;cursor:pointer;display:none;font-size:13px';
+                btn.style.cssText='position:fixed;right:18px;bottom:132px;z-index:10980;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#4930a8;color:#fff;font-weight:800;box-shadow:0 8px 24px #17112f30;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:14px';
+                btn.innerHTML='<span>RC</span><span data-ir-badge aria-hidden="true" style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;border-radius:12px;background:#dc2626;color:#fff;font:700 11px/1 system-ui,sans-serif;box-sizing:border-box"></span>';
                 btn.setAttribute('aria-label','Open inventory recognition review queue');
                 const overlay=document.createElement('div');overlay.id='inventoryRecognitionReviewModal';
                 overlay.style.cssText='display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.58);backdrop-filter:blur(4px);padding:24px;overflow:auto;align-items:center;justify-content:center';
                 overlay.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="irTitle" style="width:min(920px,100%);max-height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 24px 80px #0004;overflow:hidden;color:#172033">
-                  <header style="padding:22px 24px 16px;border-bottom:1px solid #e8edf3;display:flex;align-items:flex-start;justify-content:space-between;gap:16px"><div><div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#7565b4;text-transform:uppercase">Inventory data quality</div><h2 id="irTitle" style="margin:5px 0;font-size:21px">Brand & model review</h2><p id="irSummary" style="margin:0;color:#64748b;font-size:13px">Confirm suggested details or mark an item as unknown.</p><div id="irScope" style="margin-top:8px;display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border-radius:999px;background:#f1edff;color:#5743a5;font-size:11px;font-weight:800"></div></div><button type="button" data-ir-close aria-label="Close review" style="border:0;background:#f1f5f9;border-radius:10px;width:38px;height:38px;font-size:22px;cursor:pointer;color:#334155">×</button></header>
+                  <header style="padding:22px 24px 16px;border-bottom:1px solid #e8edf3;display:flex;align-items:flex-start;justify-content:space-between;gap:16px"><div><div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#7565b4;text-transform:uppercase">Inventory data quality</div><h2 id="irTitle" style="margin:5px 0;font-size:21px">Brand & type review</h2><p id="irSummary" style="margin:0;color:#64748b;font-size:13px">Confirm suggested details or mark an item as unknown.</p><div id="irScope" style="margin-top:8px;display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border-radius:999px;background:#f1edff;color:#5743a5;font-size:11px;font-weight:800"></div></div><button type="button" data-ir-close aria-label="Close review" style="border:0;background:#f1f5f9;border-radius:10px;width:38px;height:38px;font-size:22px;cursor:pointer;color:#334155">×</button></header>
                   <div style="padding:14px 24px;background:#f8fafc;border-bottom:1px solid #e8edf3;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input id="irSearch" type="search" placeholder="Search item description…" style="flex:1;min-width:220px;padding:11px 13px;border:1px solid #dbe2ea;border-radius:10px;font:inherit"><span id="irCount" style="font-size:12px;color:#64748b;font-weight:700"></span></div>
                   <div id="irRows" style="padding:8px 24px 18px;overflow:auto;min-height:120px"></div>
                   <footer style="padding:14px 24px;border-top:1px solid #e8edf3;display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:12px;color:#64748b">Changes are saved to the inventory when you confirm each row.</span><button type="button" data-ir-close style="border:1px solid #dbe2ea;background:#fff;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer">Done</button></footer>
@@ -13254,7 +13071,7 @@
                 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                 let page=0;const pageSize=15;
                 let lastScopeKey='';
-                function update(){const scopeKey=normScope(state.activeDept)+'::'+normScope(state.activeOffice||'__ALL_OFFICES__');if(scopeKey!==lastScopeKey){lastScopeKey=scopeKey;page=0;const search=overlay.querySelector('#irSearch');if(search)search.value='';}const n=pending().length;const scope=state.activeDept+(state.activeOffice?' · '+state.activeOffice:' · All offices');btn.textContent='Review recognition · '+n;btn.style.display=n?'block':'none';btn.dataset.department=state.activeDept||'';btn.dataset.office=state.activeOffice||'';overlay.querySelector('#irScope').textContent=scope+' · '+n+' pending';if(overlay.style.display==='flex')render();}
+                function update(){const scopeKey=normScope(state.activeDept)+'::'+normScope(state.activeOffice||'__ALL_OFFICES__');if(scopeKey!==lastScopeKey){lastScopeKey=scopeKey;page=0;const search=overlay.querySelector('#irSearch');if(search)search.value='';}const n=pending().length;const scope=state.activeDept+(state.activeOffice?' · '+state.activeOffice:' · All offices');btn.querySelector('[data-ir-badge]').textContent=String(n);btn.setAttribute('aria-label','Open inventory recognition review queue. '+n+' item(s) need recognition.');btn.style.display=n?'inline-flex':'none';btn.dataset.department=state.activeDept||'';btn.dataset.office=state.activeOffice||'';overlay.querySelector('#irScope').textContent=scope+' · '+n+' pending';if(overlay.style.display==='flex')render();}
                 function render(){
                     const q=(overlay.querySelector('#irSearch').value||'').trim().toLowerCase();
                     const all=pending().filter(i=>!q||String(i.name||'').toLowerCase().includes(q)||String(i.brand||'').toLowerCase().includes(q));
@@ -13262,7 +13079,7 @@
                     const rows=all.slice(page*pageSize,(page+1)*pageSize);
                     overlay.querySelector('#irCount').textContent=all.length+' awaiting review · page '+(page+1)+' of '+pages;
                     const host=overlay.querySelector('#irRows');
-                    host.innerHTML=rows.length?rows.map((item)=>{const idx=state.data.items.indexOf(item);return `<article data-ir-index="${idx}" style="display:grid;grid-template-columns:minmax(180px,1.3fr) repeat(2,minmax(130px,1fr)) auto;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #edf1f5"><div style="min-width:0"><div style="font-size:13px;font-weight:750;color:#1e293b;overflow-wrap:anywhere">${esc(item.name||'Unnamed item')}</div><div style="font-size:11px;color:#94a3b8;margin-top:4px">Suggested: ${esc(item.brand||'Brand unknown')} · ${esc(item.model||item.productType||'Model unknown')}</div></div><label style="font-size:10px;color:#64748b;font-weight:700">BRAND<input data-ir-brand value="${esc(item.brand||'')}" placeholder="Brand / manufacturer" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><label style="font-size:10px;color:#64748b;font-weight:700">MODEL / CAPACITY<input data-ir-model value="${esc(item.model||'')}" placeholder="e.g. 2.5 HP" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-ir-save style="border:0;background:#2563eb;color:#fff;padding:9px 12px;border-radius:8px;font-weight:700;cursor:pointer">Save</button><button type="button" data-ir-edit style="border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;padding:7px 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">Edit full item</button><button type="button" data-ir-unknown style="border:1px solid #dbe2ea;background:#fff;color:#64748b;padding:7px 9px;border-radius:8px;font-size:11px;cursor:pointer">Unknown</button></div></article>`;}).join(''):'<div style="padding:34px 10px;text-align:center;color:#64748b">No matching items are waiting for review.</div>';
+                    host.innerHTML=rows.length?rows.map((item)=>{const idx=state.data.items.indexOf(item);return `<article data-ir-index="${idx}" style="display:grid;grid-template-columns:minmax(180px,1.3fr) repeat(2,minmax(130px,1fr)) auto;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #edf1f5"><div style="min-width:0"><div style="font-size:13px;font-weight:750;color:#1e293b;overflow-wrap:anywhere">${esc(item.name||'Unnamed item')}</div><div style="font-size:11px;color:#94a3b8;margin-top:4px">Suggested: ${esc(item.brand||'Brand unknown')} · ${esc(item.productType||String(item.name||'').split(/\s+-\s+/)[1]||detectInventoryProductType(item.name)||'Type unknown')}</div></div><label style="font-size:10px;color:#64748b;font-weight:700">BRAND<input data-ir-brand value="${esc(item.brand||'')}" placeholder="Brand / manufacturer" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><label style="font-size:10px;color:#64748b;font-weight:700">TYPE<input data-ir-model value="${esc(item.productType||String(item.name||'').split(/\s+-\s+/)[1]||detectInventoryProductType(item.name)||'')}" placeholder="e.g. Laser, Split unit" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:9px;border:1px solid #dbe2ea;border-radius:8px;font:12px inherit"></label><div style="display:flex;flex-direction:column;gap:6px"><button type="button" data-ir-save style="border:0;background:#2563eb;color:#fff;padding:9px 12px;border-radius:8px;font-weight:700;cursor:pointer">Save</button><button type="button" data-ir-edit style="border:1px solid #c7d2fe;background:#eef2ff;color:#4338ca;padding:7px 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">Edit full item</button><button type="button" data-ir-unknown style="border:1px solid #dbe2ea;background:#fff;color:#64748b;padding:7px 9px;border-radius:8px;font-size:11px;cursor:pointer">Unknown</button></div></article>`;}).join(''):'<div style="padding:34px 10px;text-align:center;color:#64748b">No matching items are waiting for review.</div>';
                     host.querySelectorAll('[data-ir-save]').forEach(b=>b.addEventListener('click',()=>saveRow(b.closest('[data-ir-index]'),false)));
                     host.querySelectorAll('[data-ir-edit]').forEach(b=>b.addEventListener('click',()=>{
                         const row=b.closest('[data-ir-index]');
@@ -13282,8 +13099,8 @@
                     const item=state.data.items[Number(row.dataset.irIndex)];
                     if(!item||normScope(item.department)!==normScope(state.activeDept)||(state.activeOffice&&normScope(item.office)!==normScope(state.activeOffice))){showToast('The selected department or office changed. Please reopen the current review list.','error');update();return;}
                     const brand=unknown?'':row.querySelector('[data-ir-brand]').value.trim();
-                    const model=unknown?'':row.querySelector('[data-ir-model]').value.trim();
-                    const productType=unknown?'':(detectInventoryProductType(item.name)||item.productType||'');
+                    const model=unknown?'':(item.model||'');
+                    const productType=unknown?'':row.querySelector('[data-ir-model]').value.trim();
                     const recognitionStatus=unknown?'reviewed_unknown':(brand?'confirmed':'needs_review');
                     if(!unknown&&!brand){showToast('Enter any brand/manufacturer name, or mark the item Unknown.','error');return;}
                     const saveButton=row.querySelector('[data-ir-save]');
@@ -13296,7 +13113,7 @@
                         lastPersistedInventoryState=JSON.stringify(latest);
                         activitySnapshot=JSON.parse(JSON.stringify(state.data.items||[]));
                         refreshAll();
-                        showToast(unknown?'Item marked as unknown.':(model||productType?'Brand and product details saved.':'Brand saved. Model/capacity is optional and can be added later.'));
+                        showToast(unknown?'Item marked as unknown.':(model||productType?'Brand and product details saved.':'Brand saved. Type is optional and can be added later.'));
                         update();
                     }catch(err){
                         console.error('[inventory] Safe recognition update failed:',err);
@@ -13327,9 +13144,6 @@
                 } catch (error) {
                     console.error('[inventory] Startup failed:', error);
                     loader.innerHTML = '<div style="max-width:440px;padding:24px;text-align:center"><strong>Inventory could not finish loading</strong><p style="font-weight:400;color:#64748b">Your stored records have not been cleared. Check your connection and reload the page.</p><button onclick="location.reload()" style="padding:10px 16px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700">Retry</button></div>';
-                    const startupDetail = loader.querySelector('p');
-                    if (startupDetail) startupDetail.textContent = 'Your stored records have not been cleared. Startup failed: ' + String(error && error.message || error || 'Unknown error').slice(0, 220) + '. Open the browser console for the full diagnostic.';
-
                 }
             });
 
@@ -13561,6 +13375,17 @@
                 document.getElementById('exportDeptSelect').addEventListener('change', () => { updateExportOffices(); updateExportPreview(); });
                 document.getElementById('exportOfficeFilter').addEventListener('change', updateExportPreview);
                 document.getElementById('exportBtn').addEventListener('click', function (e) { e.stopPropagation(); document.getElementById('exportDropdownMenu').classList.toggle('show'); });
+                // Close the Export menu when the mouse moves away (short delay so it can cross the gap to the menu)
+                (function () {
+                    const wrap = document.getElementById('exportDropdownWrapper');
+                    let timer;
+                    wrap.addEventListener('pointerenter', () => clearTimeout(timer));
+                    wrap.addEventListener('pointerleave', e => {
+                        if (e.pointerType !== 'mouse') return; // touch screens close it by tapping outside
+                        clearTimeout(timer);
+                        timer = setTimeout(() => document.getElementById('exportDropdownMenu').classList.remove('show'), 250);
+                    });
+                })();
                 document.getElementById('exportInventoryOpt').addEventListener('click', function () { document.getElementById('exportDropdownMenu').classList.remove('show'); openModal('exportModal'); updateExportOffices(); updateExportPreview(); });
                 document.getElementById('exportDeptOpt').addEventListener('click', function () { document.getElementById('exportDropdownMenu').classList.remove('show'); openModal('exportDeptModal'); updateExportDeptPreview(); });
 
@@ -13569,15 +13394,7 @@
                 document.getElementById('loanAddItemSearch').addEventListener('input', filterLoanAddItems);
                 document.getElementById('loanAddCategoryFilter').addEventListener('change', filterLoanAddItems);
 
-                let borrowerAutoFillTimer = null;
-                document.getElementById('loanBorrowerName').addEventListener('input', function () {
-                    clearTimeout(borrowerAutoFillTimer);
-                    borrowerAutoFillTimer = setTimeout(() => {
-                        const name = this.value.trim().toLowerCase(); if (!name) return;
-                        const mem = state.borrowerMemory[name]; if (mem) { if (mem.personnelType) document.getElementById('loanPersonnelType').value = mem.personnelType; populateLoanRanks(mem.personnelType || 'Soldier', mem.rank); if (mem.svcNo) document.getElementById('loanSvcNo').value = mem.svcNo; if (mem.contact) document.getElementById('loanContact').value = mem.contact; if (mem.location) document.getElementById('loanBorrowerLocation').value = mem.location;['loanPersonnelType', 'loanRank', 'loanSvcNo', 'loanContact', 'loanBorrowerLocation'].forEach(fid => { const el = document.getElementById(fid); el.classList.remove('auto-filled'); void el.offsetWidth; el.classList.add('auto-filled'); }); return; }
-                        for (const item of state.data.items) { for (const s of (item.serials || [])) { if (s.status === 'loaned' && s.loanTo && s.loanTo.toLowerCase() === name) { if (s.loanRank) { document.getElementById('loanPersonnelType').value = s.loanRank.match(/^(2LT|LT|CAPT|MAJ|LT\/COL|COL)$/) ? 'Officer' : (s.loanRank.match(/^(Mr|Mrs|Ms|Dr)$/) ? 'CIV' : 'Soldier'); } populateLoanRanks(document.getElementById('loanPersonnelType').value, s.loanRank); if (s.loanSvcNo) document.getElementById('loanSvcNo').value = s.loanSvcNo; if (s.loanContact) document.getElementById('loanContact').value = s.loanContact; if (s.loanLocation) document.getElementById('loanBorrowerLocation').value = s.loanLocation;['loanPersonnelType', 'loanRank', 'loanSvcNo', 'loanContact', 'loanBorrowerLocation'].forEach(fid => { const el = document.getElementById(fid); el.classList.remove('auto-filled'); void el.offsetWidth; el.classList.add('auto-filled'); }); return; } } }
-                    }, 400);
-                });
+                document.getElementById('loanBorrowerName').addEventListener('input', autoFillLoanBorrower);
 
                 function buildOfficeInventoryTable(catItems, includeDescriptionHeader) {
                     if (includeDescriptionHeader === undefined) {
@@ -13687,8 +13504,7 @@
                         Rmks: rmks,
                         'D of Q': item.dofq || 'Each',
                         Class: item.itemClass || 'G',
-                        Brand: item.brand || '',
-                        Model: item.model || ''
+                        Brand: item.brand || ''
                       };
                     }).filter(row => row.Description && row.Qty > 0);
 
@@ -13743,7 +13559,7 @@
 
                     // --- Sheet 1: Inventory Offices ---
                     const inventorySheet = workbook.addWorksheet('Inventory Offices');
-                    const inventoryColumns = ['Department', 'Office', 'Category', 'Description', 'Item Picture', 'Qty', 'Loan', 'Serial No.', 'Body No.', 'Rmks', 'D of Q', 'Class', 'Brand', 'Model'];
+                    const inventoryColumns = ['Department', 'Office', 'Category', 'Description', 'Item Picture', 'Qty', 'Loan', 'Serial No.', 'Body No.', 'Rmks', 'D of Q', 'Class', 'Brand'];
                     inventorySheet.columns = inventoryColumns.map(key => ({ header: key, key, width: key === 'Item Picture' ? 18 : key === 'Serial No.' ? 28 : 16 }));
                     for (const [rowIndex, row] of inventoryRows.entries()) {
                       const imageData = row._image;
@@ -13903,7 +13719,7 @@
                       recs.forEach(rec => {
                         const who = rec.borrower || (rec.receiver && (rec.receiver.name || rec.receiver.issuedTo)) || '';
                         skLoanSheet.addRow({
-                          Department: dept, Item: rec.item || '', Type: rec.type || '', Status: rec.status || '',
+                          Department: dept, Item: rec.item || '', Type: rec.type || '', Status: rec.liability || rec.status || '',
                           'Serial No.': rec.serial || '', Qty: rec.qty || 1, 'Borrower / Receiver': who,
                           Location: rec.location || '', Contact: rec.contact || (rec.receiver && rec.receiver.phone) || '',
                           State: rec.state || '', Date: rec.date || '', 'Record Data': JSON.stringify(rec)
@@ -14022,12 +13838,39 @@
 
             function getFilteredItems() { return state.data.items.filter(item => item.department === state.activeDept && (state.activeCategory ? item.category === state.activeCategory : true) && (state.activeOffice ? item.office === state.activeOffice : true) && (item.name.toLowerCase().includes(state.searchQuery.toLowerCase()) || String(item.brand || '').toLowerCase().includes(state.searchQuery.toLowerCase()) || (item.serials && item.serials.some(s => s.no.toLowerCase().includes(state.searchQuery.toLowerCase()))))).sort((a, b) => a.category.localeCompare(b.category)); }
 
+            const INVENTORY_STATUS_CYCLE = ['us', 'ber', 'lost'];
+            let _statusCardType = 'us';
+
+            function getSerialInventoryState(serial) {
+                const savedState = String(serial.state || '').trim().toUpperCase();
+                if (savedState === 'BER' || savedState === 'LOST') return savedState;
+                if (savedState === 'U/S' || savedState === 'UNSERVICEABLE' || savedState === 'DAMAGED' || savedState === 'BR' || serial.isUs) return 'U/S';
+                return 'Serviceable';
+            }
+
+            function setSerialInventoryState(serial, status) {
+                const was = getSerialInventoryState(serial);
+                if (status === 'Serviceable' && (was === 'LOST' || was === 'BER')) {
+                    (serial.lossHistory = serial.lossHistory || []).push({ ...(serial.liability || {}), was, returned: skTodayISO(), by: currentUser || 'Unknown user' });
+                }
+                serial.state = status === 'U/S' ? 'Unserviceable' : status;
+                serial.isUs = status !== 'Serviceable';
+                if (status === 'Serviceable') delete serial.liability;
+            }
+
+            function getSerialStatusClass(status) {
+                return status === 'Serviceable' ? 'serv' : status === 'U/S' ? 'us' : status.toLowerCase();
+            }
+
             function getItemQtyInfo(item) {
                 if (item.type === 'bulk') { const total = item.qty || 0; return { total, available: item.qtyAvailable || 0, us: 0, loaned: 0, issued: 0, serv: total, wos: 0, wosAvail: 0 }; }
                 const serials = item.serials || [];
-                const us = serials.filter(s => s.isUs).length; const loaned = serials.filter(s => s.status === 'loaned').length; const issued = serials.filter(s => s.status === 'issued').length;
-                const available = serials.filter(s => s.status === 'available' && !s.isUs).length; const total = serials.length;
-                return { total, available, us, loaned, issued, serv: total - us, wos: serials.filter(s => isNaSerial(s)).length, wosAvail: serials.filter(s => isNaSerial(s) && s.status === 'available' && !s.isUs).length };
+                const us = serials.filter(s => getSerialInventoryState(s) === 'U/S').length;
+                const ber = serials.filter(s => getSerialInventoryState(s) === 'BER').length;
+                const lost = serials.filter(s => getSerialInventoryState(s) === 'LOST').length;
+                const loaned = serials.filter(s => s.status === 'loaned').length; const issued = serials.filter(s => s.status === 'issued').length;
+                const available = serials.filter(s => s.status === 'available' && getSerialInventoryState(s) === 'Serviceable').length; const total = serials.length;
+                return { total, available, us, ber, lost, loaned, issued, serv: total - us - ber - lost, wos: serials.filter(s => isNaSerial(s)).length, wosAvail: serials.filter(s => isNaSerial(s) && s.status === 'available' && getSerialInventoryState(s) === 'Serviceable').length };
             }
 
             function getBodyNoCellHtml(item) {
@@ -14041,7 +13884,10 @@
                 return '<div class="serial-cell"><div class="serial-main"><span class="bodyno-cell">' + escHtml(swb[0].bodyNo) + '</span><button class="serial-toggle" onclick="toggleSerialList(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg><span class="serial-more-count">+' + (swb.length - 1) + '</span></button></div><div class="serial-list">' + el + '</div></div>';
             }
 
-            function updateDashboard() { const items = state.data.items.filter(i => i.department === state.activeDept); let totalItems = 0, serviceable = 0, unserviceable = 0, loaned = 0; const uc = new Set(); const dOff = state.data.offices.filter(o => o.dept === state.activeDept && (o.isDefault ? state.activeDept === state.defaultDept : true)); items.forEach(item => { uc.add(item.category); const q = getItemQtyInfo(item); totalItems += q.total; serviceable += q.available; unserviceable += q.us; loaned += q.loaned; }); const skLoanCount = (typeof skGetLoans === 'function') ? skGetLoans().filter(l => l.type === 'Loan' && l.status === 'Active').length : 0; loaned += skLoanCount; document.getElementById("dash-categories").innerHTML = uc.size; document.getElementById("dash-serv").innerHTML = serviceable; document.getElementById("dash-us").innerHTML = unserviceable; document.getElementById("dash-loan").innerHTML = loaned; document.getElementById("dash-total-items").innerHTML = totalItems; document.getElementById("dash-offices").innerHTML = dOff.length; const titleEl = document.getElementById('tableTitle'); if (titleEl && state.activeDept) { const titleText = state.activeCategory ? state.activeCategory : (state.activeDept === 'DIT' ? 'DASHBOARD' : state.activeDept + ' DASHBOARD'); titleEl.textContent = titleText; } }
+            function updateDashboard() { const items = state.data.items.filter(i => i.department === state.activeDept); let totalItems = 0, serviceable = 0, unserviceable = 0, berCount = 0, lostCount = 0, loaned = 0; const uc = new Set(); const dOff = state.data.offices.filter(o => o.dept === state.activeDept && (o.isDefault ? state.activeDept === state.defaultDept : true)); items.forEach(item => { uc.add(item.category); const q = getItemQtyInfo(item); totalItems += q.total; serviceable += q.available; unserviceable += q.us; berCount += q.ber; lostCount += q.lost; loaned += q.loaned; }); const skLoanCount = (typeof skGetLoans === 'function') ? skGetLoans().filter(l => l.type === 'Loan' && l.status === 'Active').length : 0; loaned += skLoanCount; document.getElementById("dash-categories").innerHTML = uc.size; document.getElementById("dash-serv").innerHTML = serviceable; document.getElementById("dash-us").innerHTML = _statusCardType === 'ber' ? berCount : _statusCardType === 'lost' ? lostCount : unserviceable; document.getElementById('dash-status-label').textContent = _statusCardType === 'ber' ? 'BER' : _statusCardType === 'lost' ? 'LOST' : 'U/S'; document.getElementById("dash-loan").innerHTML = loaned; document.getElementById("dash-total-items").innerHTML = totalItems; document.getElementById("dash-offices").innerHTML = dOff.length; const titleEl = document.getElementById('tableTitle'); if (titleEl && state.activeDept) { const titleText = state.activeCategory ? state.activeCategory : (state.activeDept === 'DIT' ? 'DASHBOARD' : state.activeDept + ' DASHBOARD'); titleEl.textContent = titleText; } }
+
+            window.cycleStatusCard = function () { const current = INVENTORY_STATUS_CYCLE.indexOf(_statusCardType); _statusCardType = INVENTORY_STATUS_CYCLE[(current + 1) % INVENTORY_STATUS_CYCLE.length]; updateDashboard(); };
+            window.openSelectedStatusTable = function () { openStatusTable(_statusCardType); };
 
             function renderMainTable() {
                 ensureColScopeFresh();
@@ -14082,6 +13928,27 @@
                     const tr = document.createElement('tr');
                     if (_selectedItemIds.has(item.id)) tr.classList.add('selected-row');
                     tr.innerHTML = renderDefaultStoreRow(item, startIndex + idx, isStoresView);
+                    if (item.type === 'serialized') {
+                        const serials = item.serials || [];
+                        tr.querySelectorAll('.serial-label.us, .serial-label.serv').forEach(label => {
+                            let serial = null;
+                            const handler = label.getAttribute('onclick') || '';
+                            const keyMatch = /toggleSerialStatus\('[^']*','([^']*)'\)/.exec(handler);
+                            if (keyMatch) serial = findSerialByKey(item, keyMatch[1]);
+                            if (!serial && serials.length === 1) serial = serials[0];
+                            if (!serial) {
+                                const row = label.parentElement;
+                                const serialText = row && row.querySelector('.serial-first') ? row.querySelector('.serial-first').textContent.trim() : '';
+                                serial = serials.find(s => (isNaSerial(s) ? 'N/A' : s.no) === serialText);
+                            }
+                            if (serial) {
+                                const status = getSerialInventoryState(serial);
+                                label.className = 'serial-label ' + getSerialStatusClass(status);
+                                label.textContent = status === 'Serviceable' ? 'Serv' : status;
+                                label.title = 'Click to cycle status';
+                            }
+                        });
+                    }
                     tbody.appendChild(tr);
                 });
                 updateSelectAllCheckbox();
@@ -14436,33 +14303,152 @@
             window.toggleSelectAllItems = function (checked) { const items = getFilteredItems(); items.forEach(item => { if (checked) _selectedItemIds.add(item.id); else _selectedItemIds.delete(item.id); }); document.querySelectorAll('.row-select-cb[data-item-id]').forEach(cb => { cb.checked = checked; const row = cb.closest('tr'); if (row) row.classList.toggle('selected-row', checked); }); updateSelectAllCheckbox(); };
             function updateSelectAllCheckbox() { const items = getFilteredItems(); const sa = document.getElementById('selectAllItems'); if (items.length === 0) { sa.checked = false; sa.indeterminate = false; return; } const selCount = items.filter(i => _selectedItemIds.has(i.id)).length; sa.checked = selCount === items.length; sa.indeterminate = selCount > 0 && selCount < items.length; }
 
+            // Past BER/LOST items that have since come back, newest first, under the current list
+            function appendReturnHistory(was, items, tbody) {
+                const past = [];
+                const add = (name, serial, list, remove) => (list || []).forEach((h, i) => { if (h.was === was) past.push({ ...h, item: name, serial, remove: () => remove(h, i) }); });
+                items.forEach(item => (item.serials || []).forEach(s => add(dispName(item.name), isNaSerial(s) ? (s.bodyNo || 'N/A') : s.no, s.lossHistory, h => {
+                    const at = s.lossHistory.indexOf(h); if (at < 0) return;
+                    s.lossHistory.splice(at, 1); saveState();
+                })));
+                if (typeof skGetLoans === 'function') skGetLoans().forEach((l, loanIdx) => add(l.item + ' (SK)', l.serial || 'N/A', l.lossHistory, (h, i) => {
+                    const loans = skGetLoans(); const list = loans[loanIdx] && loans[loanIdx].lossHistory; if (!list || !list[i]) return;
+                    list.splice(i, 1); skSaveLoans(loans);
+                }));
+                if (!past.length) return;
+                past.sort((a, b) => b.returned.localeCompare(a.returned));
+                window._returnHistory = past;
+                const day = d => escHtml(d ? formatDateDisplay(d) : '-');
+                tbody.insertAdjacentHTML('beforeend', '<tr><td colspan="12" style="padding:0"><details style="padding:12px"><summary style="cursor:pointer;font-weight:700">Returned history (' + past.length + ')</summary><table style="width:100%;margin-top:8px"><thead><tr><th>Item Name</th><th>Serial No.</th><th>Borrower Name</th><th>Date Borrowed</th><th>Date Returned</th><th>Recorded By</th>' + (isAdminMode ? '<th></th>' : '') + '</tr></thead><tbody>' +
+                    past.map((h, n) => '<tr><td>' + escHtml(h.item) + '</td><td>' + escHtml(h.serial) + '</td><td>' + escHtml([h.rank, h.name].filter(Boolean).join(' ') || '-') + '</td><td>' + day(h.loanDate) + '</td><td>' + day(h.returned) + '</td><td>' + escHtml(h.by) + '</td>' + (isAdminMode ? '<td style="text-align:right"><button type="button" class="loan-kebab" title="Delete this record" aria-label="Delete history record for ' + escAttr(h.item) + '" onclick="deleteReturnHistory(' + n + ',\'' + was.toLowerCase() + '\')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg></button></td>' : '') + '</tr>').join('') +
+                    '</tbody></table></details></td></tr>');
+            }
+
+            window.deleteReturnHistory = function (n, type) {
+                const h = (window._returnHistory || [])[n]; if (!h) return;
+                if (!isAdminMode) { showToast('Only an admin can delete return history.', 'error'); return; }
+                confirmUser('Permanently delete the return record for ' + h.item + ' (' + h.serial + ')?', () => {
+                    h.remove(); showToast('Return record deleted.'); openStatusTable(type);
+                    const d = document.querySelector('#statusTableBody details'); if (d) d.open = true;
+                });
+            };
+
             window.openStatusTable = function (type) {
                 const items = state.data.items.filter(i => i.department === state.activeDept); const thead = document.getElementById('statusTableHead'); const tbody = document.getElementById('statusTableBody'); const titleEl = document.getElementById('statusTableTitle'); const statsEl = document.getElementById('statusTableStats'); tbody.innerHTML = ''; let titleText = '', rows = [];
-                if (type === 'serv') { titleText = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Serviceable Items'; thead.innerHTML = '<tr><th style="width:40px">#</th><th style="width:60px">Picture</th><th>Item Name</th><th>Serial No.</th><th>Body No.</th><th>Category</th><th>Location</th></tr>'; items.forEach(item => { if (item.type === 'serialized') (item.serials || []).forEach(s => { if (s.status === 'available' && !s.isUs) rows.push({ item, serial: s }); }); }); rows.forEach((r, idx) => { const tr = document.createElement('tr'); const _pic = r.serial.image || r.item.image; const imgHtml = _pic ? `<img src="${escAttr(_pic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(_pic)}', '${escJsAttr(dispName(r.item.name))}')" loading="lazy">` : '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>'; tr.innerHTML = '<td>' + (idx + 1) + '</td><td>' + imgHtml + '</td><td style="font-weight:600">' + escName(r.item.name) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + (isNaSerial(r.serial) ? 'N/A' : escHtml(r.serial.no)) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + escHtml(r.serial.bodyNo || '') + '</td><td>' + escHtml(r.item.category) + '</td><td>' + escHtml(r.item.office) + '</td>'; tbody.appendChild(tr); }); }
-                else if (type === 'us') { titleText = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Unserviceable Items'; thead.innerHTML = '<tr><th style="width:40px">#</th><th style="width:60px">Picture</th><th>Item Name</th><th>Serial No.</th><th>Body No.</th><th>Category</th><th>Location</th></tr>'; items.forEach(item => { if (item.type === 'serialized') (item.serials || []).forEach(s => { if (s.isUs) rows.push({ item, serial: s }); }); }); rows.forEach((r, idx) => { const tr = document.createElement('tr'); const _pic = r.serial.image || r.item.image; const imgHtml = _pic ? `<img src="${escAttr(_pic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(_pic)}', '${escJsAttr(dispName(r.item.name))}')" loading="lazy">` : '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>'; tr.innerHTML = '<td>' + (idx + 1) + '</td><td>' + imgHtml + '</td><td style="font-weight:600">' + escName(r.item.name) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + (isNaSerial(r.serial) ? 'N/A' : escHtml(r.serial.no)) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + escHtml(r.serial.bodyNo || '') + '</td><td>' + escHtml(r.item.category) + '</td><td>' + escHtml(r.item.office) + '</td>'; tbody.appendChild(tr); }); }
+                if (type === 'serv') { titleText = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Serviceable Items'; thead.innerHTML = '<tr><th style="width:40px">#</th><th style="width:60px">Picture</th><th>Item Name</th><th>Serial No.</th><th>Body No.</th><th>Category</th><th>Location</th></tr>'; items.forEach(item => { if (item.type === 'serialized') (item.serials || []).forEach(s => { if (s.status === 'available' && getSerialInventoryState(s) === 'Serviceable') rows.push({ item, serial: s }); }); }); rows.forEach((r, idx) => { const tr = document.createElement('tr'); const _pic = r.serial.image || r.item.image; const imgHtml = _pic ? `<img src="${escAttr(_pic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(_pic)}', '${escJsAttr(dispName(r.item.name))}')" loading="lazy">` : '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>'; tr.innerHTML = '<td>' + (idx + 1) + '</td><td>' + imgHtml + '</td><td style="font-weight:600">' + escName(r.item.name) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + (isNaSerial(r.serial) ? 'N/A' : escHtml(r.serial.no)) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + escHtml(r.serial.bodyNo || '') + '</td><td>' + escHtml(r.item.category) + '</td><td>' + escHtml(r.item.office) + '</td>'; tbody.appendChild(tr); }); }
+                else if (type === 'us' || type === 'ber' || type === 'lost') {
+                    const statusName = type === 'us' ? 'U/S' : type.toUpperCase();
+                    const statusState = type === 'us' ? 'U/S' : statusName;
+                    titleText = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> ' + statusName + ' Items';
+                    thead.innerHTML = type === 'lost' ? '<tr><th style="width:40px">#</th><th style="width:60px">Picture</th><th>Item Name</th><th>Serial No./Body No.</th><th>Status</th><th>Borrower Name</th><th>Date Borrowed</th><th>Category</th><th style="width:70px;text-align:right">Action</th></tr>' : '<tr><th style="width:40px">#</th><th style="width:60px">Picture</th><th>Item Name</th><th>Serial No.</th><th>Body No.</th><th>Status</th>' + (type === 'us' ? '' : '<th>Borrower Name</th><th>Date Borrowed</th>') + '<th>Category</th><th>Location</th></tr>';
+                    items.forEach(item => { if (item.type === 'serialized') (item.serials || []).forEach(s => { if (getSerialInventoryState(s) === statusState) rows.push({ item, serial: s }); }); });
+                    const foundMenu = (name, call) => `<td style="text-align:right"><button type="button" class="loan-kebab" title="Actions" aria-label="Actions for ${escAttr(name)}" aria-haspopup="menu" aria-expanded="false" onclick="toggleLoanMenu(this)">&#8942;</button><template><button type="button" role="menuitem" data-choice="Return" onclick="${call}">Found: return to inventory</button></template></td>`;
+                    rows.forEach((r, idx) => {
+                        const tr = document.createElement('tr');
+                        // Who had the item and when they took it, saved when it was marked BER/LOST from the Loaned Items table
+                        const lb = r.serial.liability || {};
+                        const borrowCells = type === 'us' ? '' : '<td style="font-weight:600">' + escHtml([lb.rank, lb.name].filter(Boolean).join(' ') || '-') + '</td><td style="white-space:nowrap">' + escHtml(lb.loanDate ? formatDateDisplay(lb.loanDate) : '-') + '</td>';
+                        const _pic = r.serial.image || r.item.image;
+                        const imgHtml = _pic ? `<img src="${escAttr(_pic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(_pic)}', '${escJsAttr(dispName(r.item.name))}')" loading="lazy">` : '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>';
+                        tr.innerHTML = '<td>' + (idx + 1) + '</td><td>' + imgHtml + '</td><td style="font-weight:600">' + escName(r.item.name) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + (isNaSerial(r.serial) ? 'N/A' : escHtml(r.serial.no)) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + escHtml(r.serial.bodyNo || '') + '</td><td><span class="serial-label ' + getSerialStatusClass(statusState) + '">' + statusName + '</span></td>' + borrowCells + '<td>' + escHtml(r.item.category) + '</td><td>' + escHtml(r.item.office) + '</td>';
+                        if (type === 'lost') {
+                            const c = tr.cells;
+                            c[3].textContent += ' / ' + (r.serial.bodyNo || '-');
+                            c[4].remove(); // Body No. is now shown with the serial
+                            tr.lastElementChild.remove(); // Location
+                            tr.insertAdjacentHTML('beforeend', foundMenu(dispName(r.item.name), `returnLostSerial('${escJsAttr(r.item.id)}','${escJsAttr(serialKey(r.serial))}')`));
+                        }
+                        tbody.appendChild(tr);
+                    });
+                }
                 let skLoanRows = [];
-                if (type === 'loan') { titleText = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M16 2l6 6-14 14H2v-6L16 2z"/></svg> Loaned Items'; thead.innerHTML = '<tr><th style="width:40px">#</th><th style="width:60px">Picture</th><th>Svc. No.</th><th>Rank</th><th>Borrower Name</th><th>Item Name</th><th>Serial No.</th><th>Location</th><th>Signed Date</th><th>Contact</th><th style="width:70px;text-align:right">Actions</th></tr>'; items.forEach(item => { if (item.type === 'serialized') (item.serials || []).forEach(s => { if (s.status === 'loaned') rows.push({ item, serial: s }); }); }); rows.sort((a, b) => (a.serial.loanDate || '').localeCompare(b.serial.loanDate || '')); rows.forEach((r, idx) => { const sk = serialKey(r.serial); const tr = document.createElement('tr'); tr.style.whiteSpace = 'nowrap'; const fullName = escHtml((r.serial.loanRank ? r.serial.loanRank + ' ' : '') + (r.serial.loanTo || '-')); const _pic = r.serial.image || r.item.image; const imgHtml = _pic ? `<img src="${escAttr(_pic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(_pic)}', '${escJsAttr(dispName(r.item.name))}')" loading="lazy">` : '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>'; tr.innerHTML = '<td>' + (idx + 1) + '</td><td>' + imgHtml + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + escHtml(r.serial.loanSvcNo || '-') + '</td><td>' + escHtml(r.serial.loanRank || '-') + '</td><td style="font-weight:600">' + fullName + '</td><td>' + escName(r.item.name) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + (isNaSerial(r.serial) ? 'N/A' : escHtml(r.serial.no)) + '</td><td>' + escHtml(r.serial.loanLocation || r.item.office) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + formatDateDisplay(r.serial.loanDate) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + escHtml(r.serial.loanContact || '-') + '</td><td style="text-align:right"><button class="status-action-btn mark-return" onclick="returnFromStatusTable(\'' + escAttr(r.item.id) + '\',\'' + escAttr(sk) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Return</button></td>'; tbody.appendChild(tr); });
+                // Safe Keeping loans closed as BER/LOST are listed after the inventory items
+                if ((type === 'ber' || type === 'lost') && typeof skGetLoans === 'function') {
+                    const clean = v => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                    skLoanRows = skGetLoans().map((loan, loanIdx) => ({ loan, loanIdx })).filter(r => r.loan.liability === (type === 'ber' ? 'BER' : 'Lost'));
+                    skLoanRows.forEach((r, i) => {
+                        const l = r.loan;
+                        const own = (typeof skGetItems === 'function') ? skGetItems().find(si => clean(si.name) === clean(l.item)) : null;
+                        const inv = (typeof skFindInventoryItem === 'function') ? skFindInventoryItem(l.item) : null;
+                        const pic = (own && own.image) || (inv && inv.image) || '';
+                        const imgHtml = pic ? `<img src="${escAttr(pic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(pic)}', '${escJsAttr(l.item)}')" loading="lazy">` : '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>';
+                        const mono = `font-family:'JetBrains Mono',monospace;font-size:.85rem`;
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `<td>${rows.length + i + 1}</td><td>${imgHtml}</td><td style="font-weight:600">${escHtml(l.item)} <span class="serial-label loaned" title="Loaned from Safe Keeping">SK</span></td><td style="${mono}">${escHtml(l.serial || 'N/A')}</td><td></td><td><span class="serial-label ${type}">${type.toUpperCase()}</span></td><td style="font-weight:600">${escHtml([l.rank, l.borrower].filter(Boolean).join(' ') || '-')}</td><td style="white-space:nowrap">${escHtml(l.date ? formatDateDisplay(l.date) : '-')}</td><td>-</td><td>Safe Keeping</td>`;
+                        if (type === 'lost') {
+                            tr.cells[3].textContent += ' / -';
+                            tr.cells[4].remove();
+                            tr.lastElementChild.remove();
+                            tr.insertAdjacentHTML('beforeend', foundMenu(l.item, `returnLostSkLoan(${r.loanIdx})`));
+                        }
+                        tbody.appendChild(tr);
+                    });
+                }
+                if (type === 'loan') {
+                    titleText = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M16 2l6 6-14 14H2v-6L16 2z"/></svg> Loaned Items';
+                    thead.innerHTML = '<tr><th style="width:40px">#</th><th style="width:60px">Picture</th><th>Svc. No.</th><th>Rank</th><th>Borrower Name</th><th>Item Name</th><th style="width:50px;text-align:center">Qty</th><th>Serial No.</th><th>Location</th><th>Signed Date</th><th>Contact</th><th style="width:70px;text-align:right">Actions</th></tr>';
+                    items.forEach(item => { if (item.type === 'serialized') (item.serials || []).forEach(s => { if (s.status === 'loaned') rows.push({ item, serial: s }); }); });
+                    rows.sort((a, b) => (a.serial.loanDate || '').localeCompare(b.serial.loanDate || ''));
                     // Include items out on loan from Safe Keeping so they're tracked in the same inventory loan count/list
                     const skLoansAll = (typeof skGetLoans === 'function') ? skGetLoans() : [];
                     skLoansAll.forEach((l, loanIdx) => { if (l.type === 'Loan' && l.status === 'Active') skLoanRows.push({ loan: l, loanIdx }); });
                     skLoanRows.sort((a, b) => (a.loan.date || '').localeCompare(b.loan.date || ''));
-                    skLoanRows.forEach((r, idx) => { const l = r.loan; const tr = document.createElement('tr'); tr.style.whiteSpace = 'nowrap'; const skInvItem = (typeof skFindInventoryItem === 'function') ? skFindInventoryItem(l.item) : null; const skOwnItem = (typeof skGetItems === 'function') ? skGetItems().find(function (si) { return (si.name || '').trim().toLowerCase() === (l.item || '').trim().toLowerCase(); }) : null; const skLoanPic = (skOwnItem && skOwnItem.image) || (skInvItem && skInvItem.image) || ''; const imgHtml = skLoanPic ? `<img src="${escAttr(skLoanPic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(skLoanPic)}', '${escJsAttr(l.item)}')" loading="lazy">` : '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>'; tr.innerHTML = '<td>' + (rows.length + idx + 1) + '</td><td>' + imgHtml + '</td><td>-</td><td>-</td><td style="font-weight:600">' + escHtml(l.borrower || '-') + ' <span class="serial-label loaned" style="margin-left:4px" title="Safe Keeping loan">SK</span></td><td>' + escHtml(l.item) + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + escHtml(l.serial || 'N/A') + '</td><td>' + escHtml(l.location || '-') + '</td><td style="font-family:\'JetBrains Mono\',monospace;font-size:.85rem">' + formatDateDisplay(l.date) + '</td><td>-</td><td style="text-align:right"><button class="status-action-btn mark-return" onclick="skReturnFromMainStatusTable(' + r.loanIdx + ')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Return</button></td>'; tbody.appendChild(tr); });
+
+                    const clean = v => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                    const noPic = '<div class="status-thumb-placeholder"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>';
+                    const entries = rows.map(r => ({
+                        name: r.serial.loanTo || '-', svc: r.serial.loanSvcNo || '', rank: r.serial.loanRank || '', location: r.serial.loanLocation || r.item.office, date: r.serial.loanDate, contact: r.serial.loanContact || '',
+                        item: dispName(r.item.name), serial: isNaSerial(r.serial) ? 'N/A' : r.serial.no, pic: r.serial.image || r.item.image, sk: false,
+                        action: `returnFromStatusTable('${escJsAttr(r.item.id)}','${escJsAttr(serialKey(r.serial))}')`,
+                        mark: `markLoanedSerial('${escJsAttr(r.item.id)}','${escJsAttr(serialKey(r.serial))}'`
+                    })).concat(skLoanRows.map(r => {
+                        const l = r.loan;
+                        const inv = (typeof skFindInventoryItem === 'function') ? skFindInventoryItem(l.item) : null;
+                        const own = (typeof skGetItems === 'function') ? skGetItems().find(si => clean(si.name) === clean(l.item)) : null;
+                        return { name: l.borrower || '-', svc: l.svcNo || '', rank: l.rank || '', location: l.location || '', date: l.date, contact: l.contact || '', item: l.item, serial: l.serial || 'N/A', pic: (own && own.image) || (inv && inv.image) || '', sk: true, action: `skReturnFromMainStatusTable(${r.loanIdx})`, mark: `markSkLoan(${r.loanIdx}` };
+                    }));
+
+                    // Group by borrower: same name and Svc. No. An entry with no Svc. No. (e.g. Safe Keeping) joins a namesake only if there is exactly one.
+                    const svcKey = v => clean(v).replace(/^civ/, '');
+                    const groups = new Map();
+                    entries.slice().sort((a, b) => (a.svc ? 0 : 1) - (b.svc ? 0 : 1)).forEach(e => {
+                        let key = clean(e.name) + '|' + svcKey(e.svc);
+                        if (!e.svc) { const same = [...groups.keys()].filter(k => k.startsWith(clean(e.name) + '|')); if (same.length === 1) key = same[0]; }
+                        if (!groups.has(key)) groups.set(key, []);
+                        groups.get(key).push(e);
+                    });
+
+                    const unique = (list, field, format) => [...new Set(list.map(e => e[field]).filter(Boolean))].map(v => escHtml(format ? format(v) : v)).join(', ') || '-';
+                    const mono = 'font-family:\'JetBrains Mono\',monospace;font-size:.85rem';
+                    [...groups.values()].forEach((list, idx) => {
+                        const tr = document.createElement('tr');
+                        const counts = new Map();
+                        list.forEach(e => counts.set(e.item, (counts.get(e.item) || 0) + 1));
+                        const itemNames = [...counts].map(([n, c]) => escHtml(n) + (c > 1 ? ' (' + c + ')' : '')).join(', ');
+                        const pics = list.map(e => e.pic ? `<img src="${escAttr(e.pic)}" class="status-thumb" alt="" onclick="openLightbox('${escJsAttr(e.pic)}', '${escJsAttr(e.item)}')" loading="lazy">` : noPic);
+                        const picsHtml = [...new Set(pics)].join('');
+                        const choices = list.map(e => { const btn = (label, call) => `<button type="button" role="menuitem" data-choice="${label}" onclick="${call}">${label}</button>`; return `<div class="loan-menu-head">${escHtml(e.item)} · ${escHtml(e.serial)}</div>` + btn('Return', e.action) + (e.mark ? btn('Lost', e.mark + ",'LOST')") + btn('BER', e.mark + ",'BER')") : ''); }).join('');
+                        const rank = list.map(e => e.rank).find(Boolean) || '';
+                        tr.innerHTML = `<td>${idx + 1}</td><td><div style="display:flex;flex-direction:column;gap:4px">${picsHtml}</div></td><td style="${mono}">${unique(list, 'svc')}</td><td>${unique(list, 'rank')}</td><td style="font-weight:600">${escHtml((rank ? rank + ' ' : '') + list[0].name)}</td><td>${itemNames}</td><td style="text-align:center;font-weight:700">${list.length}</td><td style="${mono}">${list.map(e => '<span style="white-space:nowrap">' + escHtml(e.serial) + (e.sk ? ' <span class="serial-label loaned" title="Loaned from Safe Keeping">SK</span>' : '') + '</span>').join(', ')}</td><td>${unique(list, 'location')}</td><td style="${mono}">${unique(list, 'date', formatDateDisplay)}</td><td style="${mono}">${unique(list, 'contact')}</td><td style="text-align:right"><button type="button" class="loan-kebab" title="Actions" aria-label="Actions for ${escAttr(list[0].name)}" aria-haspopup="menu" aria-expanded="false" onclick="toggleLoanMenu(this)">&#8942;</button><template>${choices}</template></td>`;
+                        tbody.appendChild(tr);
+                    });
                 }
                 const totalLoanRows = rows.length + skLoanRows.length;
-                titleEl.innerHTML = titleText; statsEl.innerHTML = 'Showing <b>' + totalLoanRows + '</b> ' + (type === 'serv' ? 'Serviceable' : type === 'us' ? 'Unserviceable' : 'Loaned') + ' item(s) in <b>' + escHtml(state.activeDept) + '</b>';
-                if (totalLoanRows === 0) tbody.innerHTML = '<tr><td class="empty-table-msg" colspan="11">No records found.</td></tr>';
+                titleEl.innerHTML = titleText; statsEl.innerHTML = 'Showing <b>' + totalLoanRows + '</b> ' + (type === 'serv' ? 'Serviceable' : type === 'us' ? 'U/S' : type === 'ber' ? 'BER' : type === 'lost' ? 'LOST' : 'Loaned') + ' item(s) in <b>' + escHtml(state.activeDept) + '</b>';
+                if (totalLoanRows === 0) tbody.innerHTML = '<tr><td class="empty-table-msg" colspan="12">No records found.</td></tr>';
+                if (type === 'lost' || type === 'ber') appendReturnHistory(type.toUpperCase(), items, tbody);
                 openModal('statusTableModal');
             };
 
             // Returns a Safe Keeping loan directly from the main "Loaned Items" table, keeping
             // Safe Keeping's own records and the inventory loan count/list in sync.
-            // No confirmation dialog here, to match the regular (non-SK) loaned-item return
-            // path below, which also returns immediately without prompting.
+            // Asks for confirmation first, like the regular (non-SK) loaned-item return.
             window.skReturnFromMainStatusTable = function (loanIndex) {
                 if (typeof skGetLoans !== 'function') return;
                 const loans = skGetLoans();
                 const loan = loans[loanIndex];
-                if (!loan) return;
+                if (!loan || loan.status !== 'Active') return;
+                confirmUser('Return ' + loan.item + ' (' + (loan.serial || 'N/A') + ') from ' + (loan.borrower || '-') + '?', () => {
                 loan.status = 'Returned';
                 loan.returnDate = skTodayISO();
                 skSaveLoans(loans);
@@ -14478,9 +14464,88 @@
                 if (typeof skRender === 'function') skRender();
                 showToast('Item returned successfully.');
                 openStatusTable('loan');
+                });
             };
 
-            window.returnFromStatusTable = function (itemId, sk) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s || s.status !== 'loaned') return; s.status = 'available'; delete s.loanTo; delete s.loanLocation; delete s.loanContact; delete s.loanDate; delete s.loanRank; delete s.loanSvcNo; saveState(); updateDashboard(); showToast('Item returned successfully.'); openStatusTable('loan'); };
+            // Kebab menu for the Loaned Items "Actions" column
+            (function () {
+                let menu = null, anchor = null;
+                function close() {
+                    if (!menu) return;
+                    menu.remove(); anchor.setAttribute('aria-expanded', 'false'); menu = anchor = null;
+                }
+                window.toggleLoanMenu = function (btn) {
+                    const same = anchor === btn;
+                    close();
+                    if (same) return;
+                    anchor = btn; btn.setAttribute('aria-expanded', 'true');
+                    menu = document.createElement('div');
+                    menu.className = 'loan-menu'; menu.setAttribute('role', 'menu');
+                    menu.appendChild(btn.nextElementSibling.content.cloneNode(true));
+                    menu.addEventListener('click', e => { if (e.target.closest('button')) close(); });
+                    document.body.appendChild(menu);
+                    const r = btn.getBoundingClientRect(), h = menu.offsetHeight;
+                    menu.style.top = (r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+                    menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
+                };
+                document.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target) && !anchor.contains(e.target)) close(); }, true);
+                document.addEventListener('keydown', e => { if (menu && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+                window.addEventListener('scroll', e => { if (menu && !menu.contains(e.target)) close(); }, true);
+                window.addEventListener('resize', close);
+            })();
+
+            window.markLoanedSerial = function (itemId, sk, status) {
+                const item = state.data.items.find(i => i.id === itemId); if (!item) return;
+                const s = findSerialByKey(item, sk); if (!s || s.status !== 'loaned') return;
+                const who = [s.loanRank, s.loanTo].filter(Boolean).join(' ');
+                const num = isNaSerial(s) ? (s.bodyNo || 'N/A') : s.no;
+                confirmUser('Mark ' + dispName(item.name) + ' (' + num + ') as ' + status + ' by ' + who + '?', () => {
+                    s.liability = { name: s.loanTo || '', rank: s.loanRank || '', svcNo: s.loanSvcNo || '', unit: s.loanLocation || '', contact: s.loanContact || '', loanDate: s.loanDate || '', reported: new Date().toISOString().slice(0, 10) };
+                    setSerialInventoryState(s, status); s.status = 'available';
+                    delete s.loanTo; delete s.loanLocation; delete s.loanContact; delete s.loanDate; delete s.loanRank; delete s.loanSvcNo;
+                    saveState(); refreshAll(); showToast('Item marked ' + status + ' against ' + who); openStatusTable('loan');
+                });
+            };
+            window.markSkLoan = function (index, status) {
+                const loan = skGetLoans()[index]; if (!loan || loan.status !== 'Active') return;
+                confirmUser('Mark ' + loan.item + ' (' + (loan.serial || 'N/A') + ') as ' + status + ' by ' + (loan.borrower || '-') + '?', () => {
+                    const loans = skGetLoans(); const l = loans[index]; if (!l || l.status !== 'Active') return;
+                    // Closed like a return, but the item does not go back into Safe Keeping stock
+                    l.status = 'Returned'; l.liability = status === 'LOST' ? 'Lost' : 'BER'; l.returnDate = skTodayISO();
+                    skSaveLoans(loans); showToast('Item marked ' + status + ' against ' + (l.borrower || '-')); openStatusTable('loan');
+                });
+            };
+            // A lost item that has been found goes back into stock as Serviceable
+            window.returnLostSerial = function (itemId, sk) {
+                const item = state.data.items.find(i => i.id === itemId); if (!item) return;
+                const s = findSerialByKey(item, sk); if (!s || getSerialInventoryState(s) !== 'LOST') return;
+                const num = isNaSerial(s) ? (s.bodyNo || 'N/A') : s.no;
+                confirmUser('Return found item ' + dispName(item.name) + ' (' + num + ') to inventory?', () => {
+                    setSerialInventoryState(s, 'Serviceable'); s.status = 'available';
+                    saveState(); refreshAll(); showToast('Item returned to inventory.'); openStatusTable('lost');
+                });
+            };
+            window.returnLostSkLoan = function (index) {
+                const loan = skGetLoans()[index]; if (!loan || loan.liability !== 'Lost') return;
+                confirmUser('Return found item ' + loan.item + ' (' + (loan.serial || 'N/A') + ') to Safe Keeping?', () => {
+                    const loans = skGetLoans(); const l = loans[index]; if (!l || l.liability !== 'Lost') return;
+                    (l.lossHistory = l.lossHistory || []).push({ name: l.borrower || '', rank: l.rank || '', loanDate: l.date || '', was: 'LOST', returned: skTodayISO(), by: currentUser || 'Unknown user' });
+                    delete l.liability; l.returnDate = skTodayISO();
+                    skSaveLoans(loans);
+                    const skItems = skGetItems();
+                    const found = skItems.find(i => i.name === l.item);
+                    if (found) {
+                        if (!found.serials.includes(l.serial)) found.serials.push(l.serial);
+                        found.qty = found.serials.length;
+                    } else {
+                        skItems.push({ name: l.item, serials: [l.serial], state: l.state, location: 'Returned', qty: 1, dateReceived: skTodayISO(), broughtBy: 'Returned From Loan' });
+                    }
+                    skSaveItems(skItems);
+                    if (typeof skRender === 'function') skRender();
+                    showToast('Item returned to Safe Keeping.'); openStatusTable('lost');
+                });
+            };
+            window.returnFromStatusTable = function (itemId, sk) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s || s.status !== 'loaned') return; const num = isNaSerial(s) ? (s.bodyNo || 'N/A') : s.no; confirmUser('Return ' + dispName(item.name) + ' (' + num + ') from ' + ([s.loanRank, s.loanTo].filter(Boolean).join(' ') || '-') + '?', () => { s.status = 'available'; delete s.loanTo; delete s.loanLocation; delete s.loanContact; delete s.loanDate; delete s.loanRank; delete s.loanSvcNo; saveState(); updateDashboard(); showToast('Item returned successfully.'); openStatusTable('loan'); }); };
 
             // Offline inventory recognition engine. It extracts a known manufacturer,
             // product family and model/capacity without sending inventory data externally.
@@ -14572,7 +14637,7 @@
                         const r=getInventoryRecognition(item);
                         if(r.brand && item.brand!==r.brand){item.brand=r.brand;changed=true;}
                         if(r.model && item.model!==r.model){item.model=r.model;changed=true;}
-                        if(r.productType && item.productType!==r.productType){item.productType=r.productType;changed=true;}
+                        if(r.productType && !item.productType){item.productType=r.productType;changed=true;}
                         if(!r.confident){if(item.recognitionStatus!=='needs_review'&&item.recognitionStatus!=='reviewed_unknown'){item.recognitionStatus='needs_review';changed=true;}}
                         else if(item.recognitionStatus!=='confirmed' && item.brand){item.recognitionStatus='confirmed';changed=true;}
                     }
@@ -14844,7 +14909,7 @@
             function addUpdateSerialCalc() { const n = document.querySelectorAll('#addSerialTagContainer .s-tag').length; const u = document.querySelectorAll('#addUsSerialList .s-tag').length; const wos = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; document.getElementById('addInitialAvailCalc').innerText = n + wos; document.getElementById('addUsCountBadge').innerText = u; document.getElementById('addInitialUsCalc').innerText = u; document.getElementById('addUsSection').style.display = u > 0 ? 'block' : 'none'; }
 
             document.getElementById('addItemCategory').addEventListener('change', function () { autoSetItemTypeForCategory(this.value); });
-            document.getElementById('addItemSaveBtn').addEventListener('click', async () => { const saveButton = document.getElementById('addItemSaveBtn'); const setSaving = (on) => { if (on) { saveButton.dataset.saving = '1'; saveButton.disabled = true; saveButton.dataset.previousText = saveButton.textContent; saveButton.textContent = 'Saving to Neon…'; } else { saveButton.dataset.saving = ''; saveButton.disabled = false; if (saveButton.dataset.previousText) { saveButton.textContent = saveButton.dataset.previousText; delete saveButton.dataset.previousText; } } }; if (saveButton.dataset.saving === '1') return; let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()) || existing.brand || ''; existing.model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()) || existing.model || ''; existing.productType = detectInventoryProductType(name) || existing.productType || ''; existing.recognitionStatus = existing.brand ? 'confirmed' : 'needs_review'; existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); try { setSaving(true); const persisted = await saveState(); if (!persisted) return; } finally { setSaving(false); } closeModal('addItemModal'); refreshAll(); if (window.refreshInventoryRecognitionReview) window.refreshInventoryRecognitionReview(); showToast('Item saved to Neon successfully.'); return; } const brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()); const model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()); if(!confirmInventoryRecognition(name,brand,model)) return; const recognition = getInventoryRecognition({name,brand,model}); const newItem = { id: 'itm_' + Date.now(), name, brand, model, productType: recognition.productType, recognitionStatus: brand ? 'confirmed' : 'needs_review', category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); try { setSaving(true); const persisted = await saveState(); if (!persisted) return; } finally { setSaving(false); } closeModal('addItemModal'); refreshAll(); if (window.refreshInventoryRecognitionReview) window.refreshInventoryRecognitionReview(); showToast(_mc ? 'Item saved to Neon successfully and merged with existing ' + _mc + ' duplicate(s).' : 'Item saved to Neon successfully.'); });
+            document.getElementById('addItemSaveBtn').addEventListener('click', async () => { const saveButton = document.getElementById('addItemSaveBtn'); const setSaving = (on) => { if (on) { saveButton.dataset.saving = '1'; saveButton.disabled = true; saveButton.dataset.previousText = saveButton.textContent; saveButton.textContent = 'Saving to Neon…'; } else { saveButton.dataset.saving = ''; saveButton.disabled = false; if (saveButton.dataset.previousText) { saveButton.textContent = saveButton.dataset.previousText; delete saveButton.dataset.previousText; } } }; if (saveButton.dataset.saving === '1') return; let name = document.getElementById('addItemName').value; if (!name) return showToast('Description is required', 'error'); name = capitalizeWords(name); const type = document.querySelector('input[name="addItemType"]:checked').value; const dofq = document.getElementById('addItemDofQ').value; const itemClass = document.getElementById('addItemClass').value; const receivedFrom = capitalizeWords(document.getElementById('addItemReceivedFrom').value); const dateReceived = document.getElementById('addItemDate').value; const imageUrl = (document.getElementById('addItemImageUrl') ? document.getElementById('addItemImageUrl').value.trim() : ''); const catSelect = document.getElementById('addItemCategory'); const category = catSelect.value || window._addTempCategory || "Uncategorized"; const office = document.getElementById('addItemOffice').value || getOfficeDefaultForDept(state.activeDept) || 'Uncategorized'; let serials = [], qty = 0; if (type === 'bulk') { qty = parseInt(document.getElementById('addItemQty').value) || 0; } else { document.querySelectorAll('#addSerialTagContainer .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: false, bodyNo: '', image: '' })); document.querySelectorAll('#addUsSerialList .s-tag').forEach(t => serials.push({ no: t.dataset.serial, status: 'available', isUs: true, bodyNo: '', image: '' })); const wosQty = parseInt(document.getElementById('addItemQtyWithoutSerial').value) || 0; for (let i = 0; i < wosQty; i++) serials.push(createNaSerial('')); } const existing = state.data.items.find(i => normItemName(i.name) === normItemName(name) && i.category === category && i.department === state.activeDept && i.office === office); if (existing) { if (existing.type !== type) return showToast("Cannot merge Bulk and Serialized.", "error"); if (type === 'bulk') { existing.qty += qty; existing.qtyAvailable += qty; } else { const exS = existing.serials.filter(s => !isNaSerial(s)).map(s => s.no.toLowerCase()); serials.forEach(ns => { if (isNaSerial(ns) || !exS.includes(ns.no.toLowerCase())) existing.serials.push(ns); }); } existing.brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()) || existing.brand || ''; existing.model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()) || existing.model || ''; existing.productType = existing.productType || detectInventoryProductType(name) || ''; existing.recognitionStatus = existing.brand ? 'confirmed' : 'needs_review'; existing.itemClass = itemClass; existing.receivedFrom = receivedFrom; existing.receivedBy = currentUser; existing.dateReceived = dateReceived; if (imageUrl) existing.image = imageUrl; addHistoryEntry(existing, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Additional items' }); mergeDuplicateItems(state.activeDept, category, office); try { setSaving(true); const persisted = await saveState(); if (!persisted) return; } finally { setSaving(false); } closeModal('addItemModal'); refreshAll(); if (window.refreshInventoryRecognitionReview) window.refreshInventoryRecognitionReview(); showToast('Item saved to Neon successfully.'); return; } const brand = detectInventoryBrand(name, (document.getElementById('addItemBrand')?.value || '').trim()); const model = detectInventoryModel(name, (document.getElementById('addItemModel')?.value || '').trim()); if(!confirmInventoryRecognition(name,brand,model)) return; const recognition = getInventoryRecognition({name,brand,model}); const newItem = { id: 'itm_' + Date.now(), name, brand, model, productType: recognition.productType, recognitionStatus: brand ? 'confirmed' : 'needs_review', category, department: state.activeDept, office, dofq, itemClass, receivedFrom, receivedBy: currentUser, dateReceived, type, qty, qtyAvailable: qty, serials, image: imageUrl, history: [] }; addHistoryEntry(newItem, { date: dateReceived, type: 'received', rcvdFrom: receivedFrom, rcvdBy: currentUser, qty: type === 'bulk' ? qty : serials.length, note: 'Initial entry' }); state.data.items.push(newItem); const _mc = mergeDuplicateItems(state.activeDept, category, office); try { setSaving(true); const persisted = await saveState(); if (!persisted) return; } finally { setSaving(false); } closeModal('addItemModal'); refreshAll(); if (window.refreshInventoryRecognitionReview) window.refreshInventoryRecognitionReview(); showToast(_mc ? 'Item saved to Neon successfully and merged with existing ' + _mc + ' duplicate(s).' : 'Item saved to Neon successfully.'); });
 
             function toggleEditOtherInput(select) {
                 const input = document.getElementById(select.dataset.otherInput);
@@ -14994,10 +15059,12 @@
                     bnList.style.display = 'block';
                     bnBulk.style.display = 'none';
                     bnHint.style.display = 'block';
-                    bnHint.textContent = 'Serial numbers are editable. Body No. = Prefix / Num / Yr — type each part, or use the arrows to pick a saved prefix or year.';
+                    bnHint.textContent = '';
+                    bnHint.style.display = 'none';
                     const serials = item.serials || [];
                     if (serials.length === 0) {
                         bnHint.textContent = 'No serials found.';
+                        bnHint.style.display = 'block';
                     } else {
                         serials.forEach((s, i) => {
                             const row = document.createElement('div');
@@ -15005,11 +15072,13 @@
                             let badge = '';
                             if (s.status === 'loaned') badge = '<span class="ebn-status loaned">L</span>';
                             else if (s.status === 'issued') badge = '<span class="ebn-status issued">I</span>';
-                            else if (s.isUs) badge = '<span class="ebn-status us">U/S</span>';
+                            else if (getSerialInventoryState(s) !== 'Serviceable') badge = '<span class="ebn-status us">' + getSerialInventoryState(s) + '</span>';
                             let togBtn = '';
                             if (s.status === 'available') {
                                 const sk = serialKey(s);
-                                togBtn = '<button type="button" class="btn ' + (s.isUs ? 'btn-danger' : 'btn-success') + '" style="font-size:.65rem;padding:2px 6px;white-space:nowrap" onclick="toggleEditSerialStatus(\'' + escAttr(item.id) + '\',\'' + escAttr(sk) + '\',this)">' + (s.isUs ? 'U/S' : 'Serv') + '</button>';
+                                const serialState = getSerialInventoryState(s);
+                                const stateClass = serialState === 'U/S' ? 'us' : serialState.toLowerCase();
+                                togBtn = '<select class="edit-serial-state state-' + stateClass + '" aria-label="State for serial ' + escAttr(s.no) + '" onchange="changeEditSerialStatus(\'' + escAttr(item.id) + '\',\'' + escAttr(sk) + '\',this)"><option value="Serviceable"' + (serialState === 'Serviceable' ? ' selected' : '') + '>Serv</option><option value="U/S"' + (serialState === 'U/S' ? ' selected' : '') + '>U/S</option><option value="BER"' + (serialState === 'BER' ? ' selected' : '') + '>BER</option><option value="LOST"' + (serialState === 'LOST' ? ' selected' : '') + '>LOST</option></select>';
                             }
                             const ssp = splitBodyNo(s.bodyNo);
                             const spfx = ssp.prefix;
@@ -15204,7 +15273,7 @@
                 container.innerHTML = html;
             }
 
-            window.toggleEditSerialStatus = function (itemId, sk, btnEl) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s) return; s.isUs = !s.isUs; saveState(); if (btnEl) { btnEl.textContent = s.isUs ? 'U/S' : 'Serv'; btnEl.className = 'btn ' + (s.isUs ? 'btn-danger' : 'btn-success'); btnEl.style.fontSize = '.65rem'; btnEl.style.padding = '2px 6px'; } showToast(s.isUs ? 'Marked U/S' : 'Marked Serv'); };
+            window.changeEditSerialStatus = function (itemId, sk, selectEl) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); const next = selectEl && selectEl.value; if (!s || ['Serviceable', 'U/S', 'BER', 'LOST'].indexOf(next) === -1) return; setSerialInventoryState(s, next); selectEl.className = 'edit-serial-state state-' + (next === 'U/S' ? 'us' : next.toLowerCase()); saveState(); renderMainTable(); updateDashboard(); showToast('Marked ' + (next === 'Serviceable' ? 'Serviceable' : next)); };
             function finishEditItemSave(item) {
                 const original = window._editingItemOriginal;
                 if (original) {
@@ -15269,14 +15338,14 @@
                 if (!itemClass) return showToast('Enter a class.', 'error');
                 const enteredBrand = (document.getElementById('editItemBrand')?.value || '').trim();
                 const enteredModel = (document.getElementById('editItemModel')?.value || '').trim();
-                const detectedBrand = enteredBrand || detectInventoryBrand(name, '');
-                const detectedModel = enteredModel || detectInventoryModel(name, '');
+                const detectedBrand = enteredBrand || (name === item.name ? item.brand || detectInventoryBrand(name, '') : detectInventoryBrand(name, '') || item.brand || '');
+                const detectedModel = enteredModel || item.model || detectInventoryModel(name, '');
                 const detectedProductType = detectInventoryProductType(name);
                 if(!confirmInventoryRecognition(name,detectedBrand,detectedModel)) return;
                 item.name = name;
                 item.brand = detectedBrand;
                 item.model = detectedModel;
-                item.productType = detectedProductType;
+                item.productType = item.productType || detectedProductType;
                 item.recognitionStatus = item.brand ? 'confirmed' : 'needs_review';
                 item.dofq = dofq;
                 item.itemClass = itemClass;
@@ -15478,13 +15547,64 @@
             document.getElementById('recycleBinBtn').addEventListener('click', () => { renderRecycleBin(); openModal('recycleBinModal'); });
             document.getElementById('recycleEmptyBtn').addEventListener('click', () => { if (!(state.data.recycleBin || []).length) return showToast('The recycle bin is already empty.'); confirmUser('Permanently delete everything in the recycle bin? This cannot be undone.', () => { state.data.recycleBin = []; saveState(); updateRecycleBadge(); renderRecycleBin(); }); });
 
+            // ---- Remembered loan borrowers ----
+            const borrowerKey = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+            let loanAutoFilled = {};
+
+            // Saved borrowers, plus anyone currently holding a loan who was never saved
+            function getKnownBorrowers() {
+                const known = new Map();
+                state.data.items.forEach(item => (item.serials || []).forEach(s => {
+                    if (s.status !== 'loaned' || !s.loanTo) return;
+                    const type = /^(2LT|LT|CAPT|MAJ|LT\/COL|COL)$/.test(s.loanRank) ? 'Officer' : (/^(Mr|Mrs|Ms|Dr|N\/A)$/.test(s.loanRank) ? 'CIV' : 'Soldier');
+                    known.set(borrowerKey(s.loanTo), { name: s.loanTo, personnelType: type, rank: s.loanRank, svcNo: s.loanSvcNo, contact: s.loanContact, location: s.loanLocation });
+                }));
+                Object.entries(state.borrowerMemory || {}).forEach(([key, mem]) => {
+                    const k = borrowerKey(key);
+                    known.set(k, { ...mem, name: mem.name || capitalizeWords(k) });
+                });
+                return known;
+            }
+
+            function autoFillLoanBorrower() {
+                const el = id => document.getElementById(id);
+                // Undo the last auto-fill (only fields the user has not changed since)
+                Object.entries(loanAutoFilled).forEach(([id, value]) => { if (el(id).value === value) el(id).value = ''; });
+                loanAutoFilled = {};
+                const mem = getKnownBorrowers().get(borrowerKey(el('loanBorrowerName').value));
+                if (!mem) return;
+                if (mem.personnelType) el('loanPersonnelType').value = mem.personnelType;
+                populateLoanRanks(el('loanPersonnelType').value, mem.rank);
+                const fields = { loanSvcNo: String(mem.svcNo || '').replace(/^CIV/, ''), loanContact: mem.contact, loanBorrowerLocation: mem.location };
+                Object.entries(fields).forEach(([id, value]) => { if (value) { el(id).value = value; loanAutoFilled[id] = value; } });
+                ['loanPersonnelType', 'loanRank', ...Object.keys(fields)].forEach(id => { el(id).classList.remove('auto-filled'); void el(id).offsetWidth; el(id).classList.add('auto-filled'); });
+            }
+
+            // Save or update a borrower. A field left blank keeps its earlier value.
+            function rememberLoanBorrower(name) {
+                const val = id => document.getElementById(id).value.trim();
+                const key = borrowerKey(name);
+                const entry = { ...(getKnownBorrowers().get(key) || {}), name: name.trim() };
+                const latest = { rank: val('loanRank'), svcNo: val('loanSvcNo'), contact: val('loanContact'), location: capitalizeWords(val('loanBorrowerLocation')) };
+                Object.entries(latest).forEach(([field, value]) => { if (value) entry[field] = value; });
+                entry.personnelType = val('loanPersonnelType');
+                state.borrowerMemory[key] = entry;
+            }
+
             window.openLoanModal = function (itemId) {
+                loanAutoFilled = {};
+                document.getElementById('loanBorrowerOptions').innerHTML = [...getKnownBorrowers().values()].map(b => `<option value="${escAttr(b.name)}">${escHtml([b.rank, b.svcNo].filter(Boolean).join(' '))}</option>`).join('');
                 const targets = getRowActionTargets(itemId);
-                window._loanItems = targets.map(id => ({ itemId: id, loanQty: 1, selectedSerials: [] }));
+                window._loanItems = targets.map(createLoanEntry);
                 document.getElementById('loanPersonnelType').value = "Soldier"; populateLoanRanks("Soldier"); document.getElementById('loanSvcNo').value = ''; document.getElementById('loanBorrowerName').value = ''; document.getElementById('loanContact').value = ''; document.getElementById('loanBorrowerLocation').value = ''; document.getElementById('loanSignedDate').valueAsDate = new Date(); document.getElementById('loanAddItemSearch').value = ''; document.getElementById('loanAddItemResults').style.display = 'none';
-                const catFilter = document.getElementById('loanAddCategoryFilter'); catFilter.innerHTML = '<option value="">All Categories</option>'; const cats = new Set(state.data.items.filter(i => i.department === state.activeDept && i.type === 'serialized').map(i => i.category)); cats.forEach(c => { catFilter.innerHTML += `<option value="${escAttr(c)}">${escHtml(c)}</option>`; }); renderLoanItems(); openModal('loanModal'); setTimeout(initSignaturePad, 150);
+                const catFilter = document.getElementById('loanAddCategoryFilter'); catFilter.innerHTML = '<option value="">All Categories</option>'; const cats = new Set(state.data.items.filter(i => i.department === state.activeDept && i.type === 'serialized').map(i => i.category)); cats.forEach(c => { catFilter.innerHTML += `<option value="${escAttr(c)}">${escHtml(c)}</option>`; }); renderLoanItems(); openModal('loanModal');
             };
-            window.addLoanItem = function (itemId) { if (!window._loanItems.find(i => i.itemId === itemId)) { window._loanItems.push({ itemId: itemId, loanQty: 1, selectedSerials: [] }); renderLoanItems(); } document.getElementById('loanAddItemSearch').value = ''; document.getElementById('loanAddItemResults').style.display = 'none'; };
+            function createLoanEntry(itemId) {
+                const item = state.data.items.find(i => i.id === itemId);
+                const firstAvailable = item && item.type === 'serialized' ? item.serials.find(s => s.status === 'available' && !s.isUs) : null;
+                return { itemId: itemId, loanQty: 1, selectedSerials: firstAvailable ? [serialKey(firstAvailable)] : [] };
+            }
+            window.addLoanItem = function (itemId) { if (!window._loanItems.find(i => i.itemId === itemId)) { window._loanItems.push(createLoanEntry(itemId)); renderLoanItems(); } document.getElementById('loanAddItemSearch').value = ''; document.getElementById('loanAddItemResults').style.display = 'none'; };
             window.removeLoanItem = function (itemId) { window._loanItems = window._loanItems.filter(i => i.itemId !== itemId); renderLoanItems(); };
             window.toggleLoanSerial = function (itemId, sKey) { const entry = window._loanItems.find(i => i.itemId === itemId); if (!entry) return; const idx = entry.selectedSerials.indexOf(sKey); if (idx > -1) entry.selectedSerials.splice(idx, 1); else entry.selectedSerials.push(sKey); entry.loanQty = Math.max(1, entry.selectedSerials.length); renderLoanItems(); };
             window.setLoanItemQty = function (itemId, qty) { const entry = window._loanItems.find(i => i.itemId === itemId); if (!entry) return; const item = state.data.items.find(i => i.id === itemId); if (!item) return; const q = getItemQtyInfo(item); const clampedQty = Math.max(1, Math.min(qty || 1, q.available)); entry.loanQty = clampedQty; const avail = item.serials.filter(s => s.status === 'available' && !s.isUs).map(s => serialKey(s)); entry.selectedSerials = entry.selectedSerials.filter(k => avail.includes(k)); if (entry.selectedSerials.length < clampedQty) { avail.forEach(k => { if (entry.selectedSerials.length < clampedQty && !entry.selectedSerials.includes(k)) entry.selectedSerials.push(k); }); } else if (entry.selectedSerials.length > clampedQty) { entry.selectedSerials = entry.selectedSerials.slice(0, clampedQty); } renderLoanItems(); };
@@ -15495,58 +15615,109 @@
                     container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-dim)">No items added for loan.</div>';
                     return;
                 }
+                // Remember each item's scroll position so changing serial selections does not jump to the top
+                const scrollPos = {};
+                container.querySelectorAll('.loan-item-card').forEach(c => { const r = c.querySelector('.loan-item-rows'); if (r) scrollPos[c.dataset.itemId] = r.scrollTop; });
                 container.innerHTML = '';
                 window._loanItems.forEach(entry => {
                     const item = state.data.items.find(i => i.id === entry.itemId);
                     if (!item) return;
                     const card = document.createElement('div');
                     card.className = 'loan-item-card';
-                    const imgDiv = document.createElement('div');
-                    imgDiv.className = 'loan-item-card-image';
+                    card.dataset.itemId = item.id;
                     const noImgHtml = '<div class="no-image-placeholder"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>No Image</div>';
-                    // Prefer the specific serial's own photo when exactly one serial is selected; otherwise fall back to the item's generic photo.
-                    const cardPic = (entry.selectedSerials.length === 1 ? (item.serials.find(s => serialKey(s) === entry.selectedSerials[0]) || {}).image : '') || item.image;
-                    if (cardPic) { imgDiv.innerHTML = `<img src="${escAttr(cardPic)}" alt="Item" onclick="openLightbox('${escJsAttr(cardPic)}', '${escJsAttr(dispName(item.name))}')" onerror="this.parentElement.innerHTML='${noImgHtml.replace(/"/g, '&quot;')}'">`; }
-                    else { imgDiv.innerHTML = noImgHtml; }
-                    const infoDiv = document.createElement('div');
-                    infoDiv.className = 'loan-item-card-info';
+                    const picHtml = pic => `<div class="loan-item-card-image">${pic ? `<img src="${escAttr(pic)}" alt="Item" onclick="openLightbox('${escJsAttr(pic)}', '${escJsAttr(dispName(item.name))}')" onerror="this.parentElement.innerHTML='${noImgHtml.replace(/"/g, '&quot;')}'">` : noImgHtml}</div>`;
                     const q = getItemQtyInfo(item);
+                    const descHtml = `<div class="loan-item-card-info">
+                        <div class="loan-item-card-name" title="${escAttr(dispName(item.name))}">${escName(item.name)}</div>
+                        <div class="loan-item-card-meta">${escHtml(item.category)} - ${escHtml(item.office)} - ${q.available} avail</div>
+                    </div>`;
+                    const qtyHtml = `<div class="loan-item-card-count-row">
+                        <label>Qty</label>
+                        <input type="number" class="loan-item-qty-input" min="1" max="${q.available}" value="${entry.loanQty || 1}" onchange="setLoanItemQty('${escAttr(item.id)}', parseInt(this.value)||1)">
+                    </div>`;
 
-                    // Header row with name and qty input
-                    let headerHtml = `<div class="loan-item-card-header-row">
-            <span class="loan-item-card-name">${escName(item.name)}</span>
-            <div class="loan-item-card-count-row">
-                <label>Qty</label>
-                <input type="number" class="loan-item-qty-input" min="1" max="${q.available}" value="${entry.loanQty || 1}" onchange="setLoanItemQty('${escAttr(item.id)}', parseInt(this.value)||1)">
-            </div>
-        </div>`;
-
-                    let serialsHtml = '';
+                    // One line per serial: picture, description, serial [body no.], qty.
+                    // Description and qty appear on the first line only.
                     const avail = item.serials.filter(s => s.status === 'available' && !s.isUs);
-                    if (avail.length === 0) { serialsHtml = '<div class="loan-item-serial-no-avail">No available serials</div>'; }
-                    else {
-                        // Show serials up to loanQty selected
-                        avail.forEach(s => {
+                    let rowsHtml = '';
+                    if (avail.length === 0) {
+                        rowsHtml = `<div class="loan-item-row">${picHtml(item.image)}${descHtml}<div class="loan-item-serial-no-avail">No available serials</div>${qtyHtml}</div>`;
+                    } else {
+                        avail.forEach((s, idx) => {
                             const sKey = serialKey(s);
                             const bn = s.bodyNo ? ` [${escHtml(s.bodyNo)}]` : '';
                             const disp = isNaSerial(s) ? 'N/A' + bn : escHtml(s.no) + bn;
                             const isSelected = entry.selectedSerials.includes(sKey);
-                            const sPic = s.image || item.image;
-                            const sThumb = sPic ? `<img src="${escAttr(sPic)}" class="serial-tag-thumb" alt="" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${escJsAttr(sPic)}', '${escJsAttr(dispName(item.name))}')">` : '';
-                            serialsHtml += `<label class="loan-item-serial-tag ${isSelected ? 'selected' : ''}">${sThumb}<input type="checkbox" ${isSelected ? 'checked' : ''} onchange="toggleLoanSerial('${escAttr(item.id)}', '${escAttr(sKey)}')"><span>${disp}</span></label>`;
+                            rowsHtml += `<div class="loan-item-row">
+                                ${picHtml(s.image || item.image)}
+                                ${idx === 0 ? descHtml : '<span></span>'}
+                                <button type="button" class="loan-item-serial-tag ${isSelected ? 'selected' : ''}" aria-pressed="${isSelected}" onclick="toggleLoanSerial('${escAttr(item.id)}', '${escAttr(sKey)}')">${disp}</button>
+                                ${idx === 0 ? qtyHtml : '<span></span>'}
+                            </div>`;
                         });
                     }
-                    infoDiv.innerHTML = headerHtml + `<div class="loan-item-card-meta">${escHtml(item.category)} - ${escHtml(item.office)} - ${q.available} avail</div><div class="loan-item-card-serials">${serialsHtml}</div>`;
+                    const rows = document.createElement('div');
+                    rows.className = 'loan-item-rows';
+                    rows.innerHTML = rowsHtml;
                     const removeBtn = document.createElement('button');
                     removeBtn.className = 'loan-item-card-remove';
                     removeBtn.innerHTML = '&times;';
                     removeBtn.title = "Remove item";
                     removeBtn.onclick = (e) => { e.stopPropagation(); removeLoanItem(item.id); };
-                    card.appendChild(imgDiv); card.appendChild(infoDiv); card.appendChild(removeBtn); container.appendChild(card);
+                    card.appendChild(rows); card.appendChild(removeBtn); container.appendChild(card);
+                    rows.scrollTop = scrollPos[item.id] || 0;
                 });
             }
 
             function filterLoanAddItems() { const query = document.getElementById('loanAddItemSearch').value.trim().toLowerCase(); const catFilter = document.getElementById('loanAddCategoryFilter').value; const resultsDiv = document.getElementById('loanAddItemResults'); if (!query && !catFilter) { resultsDiv.style.display = 'none'; return; } const existingIds = window._loanItems.map(i => i.itemId); let matches = state.data.items.filter(i => i.department === state.activeDept && i.type === 'serialized' && !existingIds.includes(i.id)); if (catFilter) matches = matches.filter(i => i.category === catFilter); if (query) matches = matches.filter(i => i.name.toLowerCase().includes(query) || i.category.toLowerCase().includes(query)); if (matches.length === 0) { resultsDiv.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-dim);font-size:.82rem">No items found</div>'; resultsDiv.style.display = 'block'; return; } resultsDiv.innerHTML = matches.map(item => { const q = getItemQtyInfo(item); const imgHtml = item.image ? `<img src="${escAttr(item.image)}" alt="" onclick="event.preventDefault(); event.stopPropagation(); openLightbox('${escJsAttr(item.image)}', '${escJsAttr(dispName(item.name))}')" onerror="this.outerHTML='<div class=&quot;loan-add-result-noimg&quot;>N/A</div>'">` : '<div class="loan-add-result-noimg">N/A</div>'; return `<div class="loan-add-result-item" onclick="addLoanItem('${escAttr(item.id)}')">${imgHtml}<div class="loan-add-result-info"><div class="loan-add-result-name">${escName(item.name)}</div><div class="loan-add-result-meta">${escHtml(item.category)} - ${q.available} available</div></div><button type="button" class="btn btn-primary" style="font-size:.7rem;padding:4px 8px;flex-shrink:0">Add</button></div>`; }).join(''); resultsDiv.style.display = 'block'; }
+
+            window.printReceiptDoc = function (b, list) {
+                const rows = list.map((r, i) => '<tr><td class="c">' + (i + 1) + '</td><td>' + escHtml(r.name) + '</td><td>' + r.numbers.map(escHtml).join('<br>') + '</td><td class="c">' + r.numbers.length + '</td><td class="c">' + escHtml(r.condition) + '</td></tr>');
+                buildReceipt(b, rows);
+            };
+            function printLoanReceipt() {
+                const val = id => document.getElementById(id).value.trim();
+                const bn = capitalizeWords(val('loanBorrowerName'));
+                if (!bn) return showToast('Borrower Name required', 'error');
+                const rows = [];
+                window._loanItems.forEach(entry => {
+                    const item = state.data.items.find(i => i.id === entry.itemId);
+                    if (!item) return;
+                    const picked = (item.serials || []).filter(s => entry.selectedSerials.includes(serialKey(s)));
+                    if (!picked.length) return;
+                    const nums = picked.map(s => [isNaSerial(s) ? 'N/A' : s.no, s.bodyNo ? '[' + s.bodyNo + ']' : ''].filter(Boolean).join(' '));
+                    rows.push('<tr><td class="c">' + (rows.length + 1) + '</td><td>' + escHtml(dispName(item.name)) + '</td><td>' + nums.map(escHtml).join('<br>') + '</td><td class="c">' + picked.length + '</td><td class="c">Serviceable</td></tr>');
+                });
+                if (!rows.length) return showToast('Select at least one serial across items', 'error');
+                buildReceipt({ name: bn, rank: val('loanRank'), svcNo: val('loanSvcNo'), unit: capitalizeWords(val('loanBorrowerLocation')), contact: val('loanContact'), date: val('loanSignedDate') }, rows);
+            }
+            function buildReceipt(b, rows) {
+                const issuer = (_parsedLoginUser && _parsedLoginUser.fullName) || currentUser;
+                const date = (b.date || new Date().toISOString().slice(0, 10)).split('-').reverse().join('/');
+                const line = (k, v) => '<p><b>' + k + ':</b> ' + escHtml(v || '-') + '</p>';
+                const left = line('Svc. No.', b.svcNo) + line('Rank', b.rank) + line('Name', b.name);
+                const right = line('Unit', b.unit) + line('Contact', b.contact) + '<p><b>Sign:</b> ______________________</p>';
+                const copy = '<section class="copy"><h1>GHQ DIT</h1><h2>LOAN RECEIPT</h2><div class="meta"><span><b>Date:</b> ' + escHtml(date) + '</span>'
+                    + '<span><b>Name of Issuer:</b> ' + escHtml(issuer) + '</span></div>'
+                    + '<table><thead><tr><th class="c">Srl</th><th>Description</th><th>Serial / Body No.</th><th class="c">Quantity</th><th class="c">Condition</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>'
+                    + '<div class="borrower"><h3>Borrower Information</h3><div class="cols"><div>' + left + '</div><div>' + right + '</div></div></div></section>';
+                const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Loan Receipt</title><style>'
+                    + '@page{size:A4 portrait;margin:10mm}body{font:10pt Arial,sans-serif;color:#000;margin:0}h1{text-align:center;font-size:18pt;margin:0}h2{text-align:center;font-size:12pt;margin:4px 0 0;padding-bottom:8px;border-bottom:2px solid #000}'
+                    + 'h3{font-size:11pt;margin:16px 0 6px}.borrower{margin-top:10px;break-inside:avoid}.borrower h3{margin:0 0 4px}.borrower p{margin:7px 0}.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}.copy{break-inside:avoid;box-sizing:border-box}.copy:first-child{min-height:138.5mm;padding-bottom:4mm;border-bottom:1px dashed #000}.copy + .copy{padding-top:8mm}table{width:100%;border-collapse:collapse;margin-top:6px}th,td{border:0;padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.c{text-align:center}.meta{display:flex;justify-content:space-between;gap:24px;margin:8px 0}th{border-bottom:1px solid #000}thead{display:table-header-group}tr{break-inside:avoid}'
+                    + '</style></head><body>' + copy + copy + '</body></html>';
+
+                // Printed from its own frame so the app's print styles do not affect the receipt
+                const old = document.getElementById('loanReceiptFrame');
+                if (old) old.remove();
+                const frame = document.createElement('iframe');
+                frame.id = 'loanReceiptFrame';
+                frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+                frame.onload = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
+                frame.srcdoc = html;
+                document.body.appendChild(frame);
+            }
+            document.getElementById('loanPrintBtn').addEventListener('click', printLoanReceipt);
 
             document.getElementById('loanConfirmBtn').addEventListener('click', () => {
                 const bn = capitalizeWords(document.getElementById('loanBorrowerName').value);
@@ -15580,7 +15751,7 @@
                     }
                 });
                 if (totalLoaned === 0) return showToast('Select at least one serial across items', 'error');
-                state.borrowerMemory[bn.toLowerCase()] = { personnelType: document.getElementById('loanPersonnelType').value, rank: document.getElementById('loanRank').value, svcNo: document.getElementById('loanSvcNo').value, contact: document.getElementById('loanContact').value, location: capitalizeWords(document.getElementById('loanBorrowerLocation').value) };
+                rememberLoanBorrower(bn);
                 saveState(); showToast(totalLoaned + ' serial(s) loaned to ' + bn); window._loanItems = []; closeModal('loanModal'); refreshAll();
             }
 
@@ -16107,7 +16278,7 @@
                 '<div class="receive-row-group" style="flex:2"><label>Description</label><div class="desc-input-wrap"><input type="hidden" class="rcv-item-name"><input class="desc-seg rcv-seg" placeholder="Brand" data-capitalize><span class="desc-divider">-</span><input class="desc-seg rcv-seg" placeholder="Type" data-capitalize></div></div>' +
                 '<div class="receive-row-group" style="flex:0 0 70px"><label>Qty</label><input type="number" class="rcv-qty" min="1" value="1"></div>' +
                 '<div class="receive-row-group" style="flex:2.5"><label>Serial(s)</label><input type="text" class="rcv-serials" placeholder="SN001, SN002..."></div>' +
-                '<div class="receive-row-group" style="flex:1.2"><label>State</label><select class="rcv-state"><option value="Serviceable">Serviceable</option><option value="Unserviceable">Unserviceable</option><option value="BR">BR</option><option value="BER">BER</option></select></div>' +
+                '<div class="receive-row-group" style="flex:1.2"><label>State</label><select class="rcv-state"><option value="Serviceable">Serviceable</option><option value="Unserviceable">Unserviceable</option><option value="BR">BR</option><option value="BER">BER</option><option value="LOST">LOST</option></select></div>' +
                 '<div class="receive-row-group" style="flex:0 0 80px"><label>Class</label><select class="rcv-class"><option value="G">Gen</option><option value="T">Tech</option></select></div>' +
                 '<div class="receive-delete-btn" onclick="this.parentElement.remove()" title="Remove"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg></div>';
               container.appendChild(row);
@@ -16126,14 +16297,14 @@
 
             let currentReportData = { type: '', rows: '', title: '' };
             function createReportRow(idx, desc, serial, qty, remarks) { return '<tr><td style="text-align:center">' + skLowerAlpha(idx - 1) + '.</td><td style="text-align:center">' + desc + '</td><td style="text-align:center">' + serial + '</td><td style="text-align:center">' + qty + '</td><td style="text-align:center">' + remarks + '</td></tr>'; }
-            document.getElementById('reportGenBtn').addEventListener('click', () => { const rptBodyOrSerial = s => { const b = String(s.bodyNo || '').trim(); if (b) return b; return isNaSerial(s) ? 'N/A' : (s.no || 'N/A'); }; const usedNaIds = new Set(); const rptIssuedLabel = (txn, name, sn) => { const same = state.data.items.filter(x => x.name === name && x.type === 'serialized'); if (sn === 'N/A') { for (const it of same) { const m = (it.serials || []).find(x => isNaSerial(x) && x.status === 'issued' && x.issuedTo === txn.issuedTo && x.issueDate === txn.date && !usedNaIds.has(x.naId)); if (m) { usedNaIds.add(m.naId); return String(m.bodyNo || '').trim() || 'N/A'; } } return 'N/A'; } for (const it of same) { const m = (it.serials || []).find(x => x.no === sn); if (m) return String(m.bodyNo || '').trim() || sn; } return sn || 'N/A'; }; const rptBulkBody = name => { const it = state.data.items.find(x => x.name === name && x.type === 'bulk' && String(x.bodyNo || '').trim()); return it ? String(it.bodyNo).trim() : 'N/A'; }; const type = document.getElementById('reportType').value; const ct = document.getElementById('reportResult'); const gm = {}; let count = 0, titleText = ''; switch (type) { case 'issue': titleText = 'Issued Items'; state.data.transactions.forEach(txn => { txn.items.forEach(i => { if (!gm[i.name]) gm[i.name] = { serials: [], qty: 0, remarks: [] }; if (i.type === 'bulk') { gm[i.name].serials.push(rptBulkBody(i.name)); gm[i.name].qty += i.qty; } else { gm[i.name].serials.push(...(i.serials || []).map(sn => rptIssuedLabel(txn, i.name, sn))); gm[i.name].qty += (i.serials || []).length; } gm[i.name].remarks.push(txn.issuedTo); }); }); break; case 'loan': titleText = 'Current Loans'; state.data.items.forEach(item => { if (item.type === 'serialized') item.serials.forEach(s => { if (s.status === 'loaned') { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(rptBodyOrSerial(s)); gm[item.name].qty += 1; gm[item.name].remarks.push(s.loanRank ? s.loanRank + ' ' + s.loanTo : s.loanTo); } }); }); break; case 'us': titleText = 'Unserviceable'; state.data.items.forEach(item => { if (item.type === 'serialized') item.serials.forEach(s => { if (s.isUs) { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(rptBodyOrSerial(s)); gm[item.name].qty += 1; gm[item.name].remarks.push(item.office); } }); }); break; case 'serv': titleText = 'Serviceable'; state.data.items.forEach(item => { if (item.type === 'serialized') { const ss = item.serials.filter(s => s.status === 'available' && !s.isUs); if (ss.length > 0) { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(...ss.map(s => rptBodyOrSerial(s))); gm[item.name].qty += ss.length; gm[item.name].remarks.push(item.office); } } else { if (item.qtyAvailable > 0) { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(String(item.bodyNo || '').trim() || 'N/A'); gm[item.name].qty += item.qtyAvailable; gm[item.name].remarks.push(item.office); } } }); break; } let rows = ''; let idx = 1; for (const [name, data] of Object.entries(gm)) { rows += createReportRow(idx++, escName(name), (data.serials.map(x => '<span style="white-space:nowrap">' + escHtml(x) + '</span>').join(', ') || 'N/A'), data.qty, escHtml([...new Set(data.remarks)].join(' | '))); count++; } if (count === 0) { ct.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-dim);border:1px dashed var(--border-color);border-radius:8px">No records found.</div>'; document.getElementById('printReportBtn').style.display = 'none'; document.getElementById('exportReportBtn').style.display = 'none'; } else { ct.innerHTML = '<div style="margin-bottom:10px;font-weight:600;color:var(--primary-dark)">' + escHtml(titleText) + ' (' + count + ')</div><table style="width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px"><thead style="background:var(--bg-main);color:var(--text-muted)"><tr><th style="width:8%;text-align:center">Srl</th><th style="width:30%;text-align:center">Description</th><th style="width:22%;text-align:center">Body/Serial No.</th><th style="width:8%;text-align:center">Qty</th><th style="text-align:center">Remarks</th></tr></thead><tbody>' + rows + '</tbody></table>'; currentReportData = { type, rows, title: titleText }; document.getElementById('printReportBtn').style.display = 'inline-flex'; document.getElementById('exportReportBtn').style.display = 'inline-block'; } });
+            document.getElementById('reportGenBtn').addEventListener('click', () => { const rptBodyOrSerial = s => { const b = String(s.bodyNo || '').trim(); if (b) return b; return isNaSerial(s) ? 'N/A' : (s.no || 'N/A'); }; const usedNaIds = new Set(); const rptIssuedLabel = (txn, name, sn) => { const same = state.data.items.filter(x => x.name === name && x.type === 'serialized'); if (sn === 'N/A') { for (const it of same) { const m = (it.serials || []).find(x => isNaSerial(x) && x.status === 'issued' && x.issuedTo === txn.issuedTo && x.issueDate === txn.date && !usedNaIds.has(x.naId)); if (m) { usedNaIds.add(m.naId); return String(m.bodyNo || '').trim() || 'N/A'; } } return 'N/A'; } for (const it of same) { const m = (it.serials || []).find(x => x.no === sn); if (m) return String(m.bodyNo || '').trim() || sn; } return sn || 'N/A'; }; const rptBulkBody = name => { const it = state.data.items.find(x => x.name === name && x.type === 'bulk' && String(x.bodyNo || '').trim()); return it ? String(it.bodyNo).trim() : 'N/A'; }; const type = document.getElementById('reportType').value; const ct = document.getElementById('reportResult'); const gm = {}; let count = 0, titleText = ''; switch (type) { case 'issue': titleText = 'Issued Items'; state.data.transactions.forEach(txn => { txn.items.forEach(i => { if (!gm[i.name]) gm[i.name] = { serials: [], qty: 0, remarks: [] }; if (i.type === 'bulk') { gm[i.name].serials.push(rptBulkBody(i.name)); gm[i.name].qty += i.qty; } else { gm[i.name].serials.push(...(i.serials || []).map(sn => rptIssuedLabel(txn, i.name, sn))); gm[i.name].qty += (i.serials || []).length; } gm[i.name].remarks.push(txn.issuedTo); }); }); break; case 'loan': titleText = 'Current Loans'; state.data.items.forEach(item => { if (item.type === 'serialized') item.serials.forEach(s => { if (s.status === 'loaned') { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(rptBodyOrSerial(s)); gm[item.name].qty += 1; gm[item.name].remarks.push(s.loanRank ? s.loanRank + ' ' + s.loanTo : s.loanTo); } }); }); break; case 'us': case 'ber': case 'lost': { const wanted = type === 'us' ? 'U/S' : type.toUpperCase(); titleText = type === 'us' ? 'Unserviceable' : type === 'ber' ? 'Beyond Economic Repair' : 'Lost Items'; state.data.items.forEach(item => { if (item.type === 'serialized') item.serials.forEach(s => { if (getSerialInventoryState(s) === wanted) { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(rptBodyOrSerial(s)); gm[item.name].qty += 1; const l = s.liability; gm[item.name].remarks.push(type !== 'us' && l ? rptBodyOrSerial(s) + ': ' + (type === 'lost' ? 'lost' : 'damaged') + ' by ' + [l.rank, l.name].filter(Boolean).join(' ') + (l.svcNo ? ' (' + l.svcNo + ')' : '') + (l.unit ? ', ' + l.unit : '') : item.office); } }); }); if (type !== 'us' && typeof skGetLoans === 'function') skGetLoans().forEach(l => { if (l.liability !== (type === 'lost' ? 'Lost' : 'BER')) return; if (!gm[l.item]) gm[l.item] = { serials: [], qty: 0, remarks: [] }; const num = l.serial || 'N/A'; gm[l.item].serials.push(num); gm[l.item].qty += 1; gm[l.item].remarks.push(num + ': ' + (type === 'lost' ? 'lost' : 'damaged') + ' by ' + [l.rank, l.borrower || '-'].filter(Boolean).join(' ') + (l.svcNo ? ' (' + l.svcNo + ')' : '') + (l.location ? ', ' + l.location : '') + ' (Safe Keeping)'); }); break; } case 'serv': titleText = 'Serviceable'; state.data.items.forEach(item => { if (item.type === 'serialized') { const ss = item.serials.filter(s => s.status === 'available' && !s.isUs); if (ss.length > 0) { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(...ss.map(s => rptBodyOrSerial(s))); gm[item.name].qty += ss.length; gm[item.name].remarks.push(item.office); } } else { if (item.qtyAvailable > 0) { if (!gm[item.name]) gm[item.name] = { serials: [], qty: 0, remarks: [] }; gm[item.name].serials.push(String(item.bodyNo || '').trim() || 'N/A'); gm[item.name].qty += item.qtyAvailable; gm[item.name].remarks.push(item.office); } } }); break; } let rows = ''; let idx = 1; for (const [name, data] of Object.entries(gm)) { rows += createReportRow(idx++, escName(name), (data.serials.map(x => '<span style="white-space:nowrap">' + escHtml(x) + '</span>').join(', ') || 'N/A'), data.qty, escHtml([...new Set(data.remarks)].join(' | '))); count++; } if (count === 0) { ct.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-dim);border:1px dashed var(--border-color);border-radius:8px">No records found.</div>'; document.getElementById('printReportBtn').style.display = 'none'; document.getElementById('exportReportBtn').style.display = 'none'; } else { ct.innerHTML = '<div style="margin-bottom:10px;font-weight:600;color:var(--primary-dark)">' + escHtml(titleText) + ' (' + count + ')</div><table style="width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px"><thead style="background:var(--bg-main);color:var(--text-muted)"><tr><th style="width:8%;text-align:center">Srl</th><th style="width:30%;text-align:center">Description</th><th style="width:22%;text-align:center">Body/Serial No.</th><th style="width:8%;text-align:center">Qty</th><th style="text-align:center">Remarks</th></tr></thead><tbody>' + rows + '</tbody></table>'; currentReportData = { type, rows, title: titleText }; document.getElementById('printReportBtn').style.display = 'inline-flex'; document.getElementById('exportReportBtn').style.display = 'inline-block'; } });
             document.getElementById('printReportBtn').addEventListener('click', () => { if (!currentReportData.rows) return; const pa = document.getElementById('printArea'); pa.innerHTML = '<div style="text-align:center;border-bottom:2pt solid #000;padding-bottom:8pt;margin-bottom:8pt"><h2 style="margin:0;font-size:13pt">' + escHtml(currentReportData.title) + '</h2><p style="margin:3pt 0 0 0;font-size:10pt">' + escHtml(currentUser) + '</p></div><table style="width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed"><thead><tr><th style="width:8%;border:1pt solid #000;padding:3pt 4pt;font-weight:700;text-transform:uppercase;text-align:center">Srl</th><th style="width:30%;border:1pt solid #000;padding:3pt 4pt;font-weight:700;text-transform:uppercase;text-align:center">Description</th><th style="width:25%;border:1pt solid #000;padding:3pt 4pt;font-weight:700;text-transform:uppercase;text-align:center">Body/Serial No.</th><th style="width:9%;border:1pt solid #000;padding:3pt 4pt;font-weight:700;text-transform:uppercase;text-align:center">Qty</th><th style="width:28%;border:1pt solid #000;padding:3pt 4pt;font-weight:700;text-transform:uppercase;text-align:center">Remarks</th></tr></thead><tbody>' + currentReportData.rows + '</tbody></table>'; setTimeout(() => window.print(), 250); });
             document.getElementById('exportReportBtn').addEventListener('click', () => { if (!currentReportData.rows) return; const tmp = document.createElement('div'); tmp.innerHTML = '<table><tbody>' + currentReportData.rows + '</tbody></table>'; let csv = "data:text/csv;charset=utf-8,Srl,Description,Body/Serial No.,Qty,Remarks\r\n"; Array.from(tmp.querySelectorAll('tr')).forEach(row => { csv += Array.from(row.querySelectorAll('td')).map(c => '"' + c.innerText.replace(/"/g, '""').trim() + '"').join(",") + "\r\n"; }); const link = document.createElement('a'); link.setAttribute('href', encodeURI(csv)); link.setAttribute('download', currentReportData.title.replace(/\s+/g, '_') + '_' + new Date().toISOString().split('T')[0] + '.csv'); document.body.appendChild(link); link.click(); document.body.removeChild(link); });
 
             function refreshAll() { updateRecycleBadge(); renderSidebarCategories(); renderSidebarOffices(); renderMainTable(); updateDashboard(); if (_currentOpenSheetCategory && document.getElementById('categorySheetModal').style.display === 'flex') openCategorySheet(_currentOpenSheetCategory); }
             function toggleSerialList(btn) { const list = btn.parentElement.nextElementSibling; const isOpen = list.classList.toggle('show'); btn.classList.toggle('open', isOpen); }
             window.toggleSerialList = toggleSerialList;
-            window.toggleSerialStatus = function (itemId, sk) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s || s.status !== 'available') return; s.isUs = !s.isUs; saveState(); renderMainTable(); updateDashboard(); showToast(s.isUs ? 'Marked U/S' : 'Marked Serviceable'); };
+            window.toggleSerialStatus = function (itemId, sk) { const item = state.data.items.find(i => i.id === itemId); if (!item) return; const s = findSerialByKey(item, sk); if (!s || s.status !== 'available') return; const states = ['Serviceable', 'U/S', 'BER', 'LOST']; const next = states[(states.indexOf(getSerialInventoryState(s)) + 1) % states.length]; setSerialInventoryState(s, next); saveState(); renderMainTable(); updateDashboard(); showToast('Marked ' + (next === 'Serviceable' ? 'Serviceable' : next)); };
             function showToast(msg, type) { document.querySelectorAll('.notification-toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'notification-toast' + (type === 'error' ? ' error' : ''); t.innerText = msg; document.body.appendChild(t); setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 3000); }
             function openModal(id) {
                 const modal = document.getElementById(id);
@@ -17557,6 +17728,89 @@
         </script>
     <script src="message-admin.js"></script>
     <script src="module-background.js"></script>
-    </body>
+    <style>
+  .borrower-combo { position: relative; display: flex; flex: 1; min-width: 0; }
+  .borrower-combo > input { width: 100%; padding-right: 30px !important; }
+  .borrower-arrow { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; font-size: .8rem; }
+  .borrower-list { position: fixed; z-index: 100000; max-height: 220px; overflow-y: auto; padding: 4px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+  .borrower-list div { padding: 7px 10px; border-radius: 6px; font-size: .84rem; cursor: pointer; color: var(--text-main); }
+  .borrower-list div small { margin-left: 8px; color: var(--text-dim); }
+  .borrower-list div:hover, .borrower-list div.active { background: rgba(8,145,178,.12); }
+</style>
+<script>
+// Borrower Name boxes: an always-visible arrow that opens the list of saved names
+(function () {
+  let box = null, owner = null, at = -1;
+  function close() { if (box) box.remove(); box = owner = null; at = -1; }
+  function setup(inputId, listId) {
+    const input = document.getElementById(inputId), source = document.getElementById(listId);
+    if (!input || !source) return;
+    input.removeAttribute('list'); // replaces the browser's own suggestion list
+    const wrap = document.createElement('span');
+    wrap.className = 'borrower-combo';
+    input.parentNode.insertBefore(wrap, input);
+    const arrow = document.createElement('button');
+    arrow.type = 'button'; arrow.className = 'borrower-arrow'; arrow.textContent = '\u25BC';
+    arrow.title = 'Show names'; arrow.setAttribute('aria-label', 'Show borrower names');
+    wrap.append(input, arrow);
+    const sync = () => { arrow.hidden = !source.children.length; };
+    new MutationObserver(sync).observe(source, { childList: true });
+    sync();
+
+    function open(filter) {
+      close();
+      const q = filter.trim().toLowerCase();
+      const names = Array.from(source.children).filter(o => o.value.toLowerCase().includes(q));
+      if (!names.length) return;
+      box = document.createElement('div'); box.className = 'borrower-list'; owner = wrap;
+      names.forEach(o => {
+        const row = document.createElement('div'), info = document.createElement('small');
+        row.textContent = o.value; info.textContent = o.textContent; row.appendChild(info);
+        row.addEventListener('pointerdown', e => e.preventDefault()); // keep focus in the box
+        row.addEventListener('click', () => {
+          input.value = o.value;
+          input.dispatchEvent(new Event('input', { bubbles: true })); // fills in the borrower's details
+          close();
+        });
+        box.appendChild(row);
+      });
+      document.body.appendChild(box);
+      const r = input.getBoundingClientRect();
+      box.style.width = r.width + 'px'; box.style.left = r.left + 'px';
+      const h = box.offsetHeight;
+      box.style.top = (r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4) + 'px';
+    }
+    arrow.addEventListener('click', e => {
+      e.preventDefault();
+      if (owner === wrap) return close();
+      input.focus(); open('');
+    });
+    input.addEventListener('input', e => { if (e.isTrusted) open(input.value); });
+    input.addEventListener('blur', e => { if (e.relatedTarget !== arrow) close(); });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!box) open('');
+        if (!box) return;
+        const rows = box.children;
+        at = (at + (e.key === 'ArrowDown' ? 1 : at < 0 ? 0 : -1) + rows.length) % rows.length;
+        Array.from(rows).forEach((row, i) => row.classList.toggle('active', i === at));
+        rows[at].scrollIntoView({ block: 'nearest' });
+      } else if (box && e.key === 'Enter' && at > -1) { e.preventDefault(); box.children[at].click(); }
+      else if (box && e.key === 'Escape') { e.stopPropagation(); close(); }
+      else if (e.key === 'Tab') close();
+    });
+  }
+  function init() {
+    setup('loanBorrowerName', 'loanBorrowerOptions');
+    setup('sk-borrowerName', 'sk-borrowerList');
+    document.addEventListener('pointerdown', e => { if (box && !box.contains(e.target) && !owner.contains(e.target)) close(); }, true);
+    window.addEventListener('scroll', e => { if (box && !box.contains(e.target)) close(); }, true);
+    window.addEventListener('resize', close);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+</body>
 
 </html>

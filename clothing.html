@@ -3494,6 +3494,30 @@
         text-transform: uppercase;
         letter-spacing: 0.5px;
       }
+      /* Hover picker: change a size or C/LOC straight from the table */
+      #tableBody td[data-item].qp-can, #tableBody td.cloc-col.qp-can { cursor: pointer; }
+      /* box only the current value, not the whole cell */
+      #tableBody td.qp-can > span:first-child { position: relative; display: inline-block; min-width: 1.6em; text-align: center; }
+      #tableBody td.qp-can:hover > span:first-child::after, #tableBody td.qp-open > span:first-child::after {
+        content: ""; position: absolute; inset: -4px -7px; border: 2px solid var(--accent); border-radius: 3px; pointer-events: none; }
+      .qp { position: fixed; z-index: 70; display: none; width: 240px; max-height: 320px; overflow-y: auto;
+        background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-light);
+        border-radius: 12px; padding: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.15); }
+      .qp.visible { display: block; }
+      .qp-title { font-size: .8rem; font-weight: 700; }
+      .qp-who { font-size: .72rem; color: var(--text-muted); margin-bottom: 10px; }
+      .qp-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+      .qp button { font: 600 .78rem inherit; font-family: inherit; min-width: 40px; padding: 6px 10px; border-radius: 8px;
+        border: 1px solid var(--border-color); background: var(--bg-elevated); color: var(--text-main); cursor: pointer; }
+      .qp button:hover, .qp button:focus-visible { border-color: var(--accent); color: var(--accent); }
+      .qp button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+      /* C/LOC choices: one per line, coloured like the table badge */
+      .qp-opts.qp-locs { flex-direction: column; }
+      .qp .qp-locs button { color: var(--accent); background: var(--accent-glow); border-color: transparent; font-weight: 700; text-align: left; }
+      .qp .qp-locs button:hover, .qp .qp-locs button:focus-visible { border-color: var(--accent); }
+      .qp .qp-locs button.on { background: var(--accent); color: #fff; }
+      .qp button.qp-clear { margin-top: 8px; width: 100%; color: var(--danger); }
+      @media print { .qp { display: none !important; } #tableBody td.qp-can > span:first-child::after { display: none; } }
     </style>
     <link rel="stylesheet" href="responsive.css" />
     <script defer src="/_vercel/speed-insights/script.js"></script>
@@ -3962,7 +3986,7 @@
         <div class="size-filter-badge" id="sizeFilterBadge" onclick="clearSizeFilter()"></div>
         <div style="flex: 1"></div>
         <div class="split-btn-wrapper split-btn-warning" id="clearIssuedWrapper">
-          <button class="split-btn-main" onclick="handleClearAllIssued()">
+          <button class="split-btn-main" type="button" tabindex="-1" style="pointer-events: none">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
@@ -3982,7 +4006,7 @@
           <div class="split-btn-menu" id="clearIssuedMenu"></div>
         </div>
         <div class="split-btn-wrapper split-btn-accent" id="exportDropdownWrapper">
-          <button class="split-btn-main" onclick="handleExportExcel()">
+          <button class="split-btn-main" type="button" tabindex="-1" style="pointer-events: none">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
@@ -4093,7 +4117,7 @@
           </div>
         </div>
         <div class="split-btn-wrapper split-btn-primary" id="docsDropdownWrapper">
-          <button class="split-btn-main" type="button" onclick="toggleDocsDropdown(event)">
+          <button class="split-btn-main" type="button" tabindex="-1" style="pointer-events: none">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
@@ -4142,7 +4166,7 @@
           </div>
         </div>
         <div class="split-btn-wrapper split-btn-primary" id="addDropdownWrapper">
-          <button class="split-btn-main" type="button" onclick="toggleAddDropdown(event)">
+          <button class="split-btn-main" type="button" tabindex="-1" style="pointer-events: none">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -5637,7 +5661,7 @@
             cs += renderClocCell(p);
             for (var c = 0; c < vi.length; c++) {
               var k = vi[c];
-              cs += '<td data-item="' + k + '" style="white-space:nowrap">' + renderItemValue(k, p[k], p) + "</td>";
+              cs += '<td data-item="' + k + '" style="white-space:nowrap"><span>' + renderItemValue(k, p[k], p) + "</span></td>";
             }
             cs +=
               '<td class="mono user-id-col" style="color:var(--primary);font-size:.75rem;font-weight:600">' +
@@ -6546,10 +6570,9 @@
         var menu = document.getElementById("clearIssuedMenu");
         if (!menu) return;
         var items = Object.keys(clothingConfig);
-        var html =
-          '<button class="split-btn-menu-item" onclick="clearIssuedForItem(\'__ALL__\');closeClearIssuedDropdown();" style="color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--danger)"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg> Clear All Items</button>';
-        html +=
-          '<button class="split-btn-menu-item" onclick="deleteAllPersonnel();closeClearIssuedDropdown();" style="color:var(--danger)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--danger)"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Delete All Personnel</button><div class="split-btn-separator"></div>';
+        var html = items.length
+          ? '<div style="padding:8px 14px;font-size:.75rem;font-weight:700;color:var(--text-muted)">Clear one item (all personnel)</div>'
+          : "";
         items.forEach(function (k) {
           var cfg = clothingConfig[k];
           if (!cfg) return;
@@ -6563,11 +6586,25 @@
             esc(cfg.name) +
             "</button>";
         });
+        html += '<div class="split-btn-separator"></div>';
+        html +=
+          '<button class="split-btn-menu-item" onclick="clearIssuedForSelected();closeClearIssuedDropdown();">Clear Selected Personnel</button>' +
+          '<button class="split-btn-menu-item" onclick="deleteSelectedPersonnel();closeClearIssuedDropdown();" style="color:var(--danger)">Delete Selected Personnel</button>' +
+          '<button class="split-btn-menu-item" onclick="undoLastClear();closeClearIssuedDropdown();">Undo Last Clear</button>' +
+          '<div class="split-btn-separator"></div>';
+        menu.style.maxHeight = "60vh";
+        menu.style.overflowY = "auto";
         menu.innerHTML = html;
       }
-      function clearIssuedForItem(key) {
+      function clearIssuedForItem(key, targets) {
         var count = 0;
-        personnelData.forEach(function (p) {
+        var marks = [];
+        (targets || personnelData).forEach(function (p) {
+          Object.keys(clothingConfig).forEach(function (k) {
+            if ((key === "__ALL__" || key === k) && isItemIssued(p, k)) {
+              marks.push({ svcNo: p.svcNo, name: p.name, key: k, date: p["issuedDate_" + k] });
+            }
+          });
           if (key === "__ALL__") {
             Object.keys(clothingConfig).forEach(function (k) {
               if (isItemIssued(p, k)) {
@@ -6582,35 +6619,87 @@
             }
           }
         });
+        if (marks.length) lastClear = { marks: marks, removed: [] };
         saveData();
         refresh();
         var label = key === "__ALL__" ? "all items" : clothingConfig[key] ? clothingConfig[key].name : key;
         showToast("Cleared " + count + " issued mark" + (count !== 1 ? "s" : "") + " for " + label, "success");
       }
-      function handleClearAllIssued() {
-        clearIssuedForItem("__ALL__");
+      /* Holds what the latest clear or bulk delete removed (kept until the page reloads) */
+      var lastClear = null;
+
+      function getTickedPersonnel() {
+        var ticked = personnelData.filter(function (p) {
+          return p && selectedPersonnelForPrint.has(p.svcNo);
+        });
+        if (!ticked.length) showToast("Tick at least one person first", "warning");
+        return ticked;
       }
-      function deleteAllPersonnel() {
-        if (!personnelData.length) {
-          showToast("No personnel to delete", "warning");
-          return;
-        }
-        showConfirm("Delete All Personnel", "Are you sure you want to delete ALL personnel records?", {
-          okText: "Delete All",
+
+      function clearIssuedForSelected() {
+        var ticked = getTickedPersonnel();
+        if (!ticked.length) return;
+        showConfirm("Clear Selected", "Clear all issued marks for " + ticked.length + " selected personnel?", {
+          okText: "Clear",
+          okClass: "btn-danger",
+        }).then(function (ok) {
+          if (ok) clearIssuedForItem("__ALL__", ticked);
+        });
+      }
+
+      function deleteSelectedPersonnel() {
+        var ticked = getTickedPersonnel();
+        if (!ticked.length) return;
+        showConfirm("Delete Selected", "Delete " + ticked.length + " selected personnel records?", {
+          okText: "Delete",
           okClass: "btn-danger",
         }).then(function (ok) {
           if (!ok) return;
-          personnelData = [];
+          lastClear = { marks: [], removed: ticked };
+          personnelData = personnelData.filter(function (p) {
+            return ticked.indexOf(p) === -1;
+          });
+          ticked.forEach(function (p) {
+            formRestoredSvcNos.delete(p.svcNo);
+            formPersonnelSvcNos.delete(p.svcNo);
+          });
           clearPersonnelSelection();
-          formRestoredSvcNos.clear();
-          formPersonnelSvcNos.clear();
           activeSizeFilter = null;
           updateSizeFilterBadge();
           recalculateCounters();
           saveData();
           refresh();
-          showToast("All personnel records deleted", "error");
+          showToast(ticked.length + " personnel deleted", "error");
         });
+      }
+
+      function undoLastClear() {
+        if (!lastClear) {
+          showToast("Nothing to undo", "warning");
+          return;
+        }
+        var same = function (a, b) {
+          return a.svcNo === b.svcNo && a.name === b.name;
+        };
+        lastClear.removed.forEach(function (r) {
+          var exists = personnelData.some(function (p) {
+            return same(p, r);
+          });
+          if (!exists) personnelData.push(r);
+        });
+        lastClear.marks.forEach(function (m) {
+          var person = personnelData.find(function (p) {
+            return same(p, m);
+          });
+          if (!person) return;
+          if (m.date) person["issuedDate_" + m.key] = m.date;
+          setItemIssued(person, m.key, true);
+        });
+        lastClear = null;
+        recalculateCounters();
+        saveData();
+        refresh();
+        showToast("Last clear undone", "success");
       }
 
       /* ===== CLOC COMBOBOX ===== */
@@ -8854,6 +8943,126 @@
         if (p.cloc) return '<td class="cloc-col"><span class="cloc-badge">' + esc(p.cloc) + "</span></td>";
         return '<td class="cloc-col"><span style="color:var(--text-dim);">—</span></td>';
       }
+      // ===== Hover a size or C/LOC cell to change it from the table =====
+      (function () {
+        var tbody = document.getElementById("tableBody");
+        if (!tbody) return;
+        var pop = document.createElement("div");
+        pop.className = "qp no-print";
+        pop.setAttribute("role", "dialog");
+        document.body.appendChild(pop);
+        var openTimer, closeTimer, cell = null, svcNo = null, field = null;
+
+        function targetCell(el) {
+          var td = el.closest && el.closest("td[data-item], td.cloc-col");
+          if (!td || !tbody.contains(td)) return null;
+          if (td.dataset.item && isToggleItem(td.dataset.item)) return null;
+          // only for people who can use the row's Edit button
+          var btn = td.parentElement.querySelector('[data-action="edit"]');
+          if (!btn || btn.disabled || getComputedStyle(btn).display === "none") return null;
+          return td;
+        }
+        function person() {
+          return personnelData.find(function (x) { return String(x.svcNo) === svcNo; });
+        }
+        function close() {
+          clearTimeout(openTimer);
+          clearTimeout(closeTimer);
+          pop.classList.remove("visible");
+          if (cell) cell.classList.remove("qp-open");
+          cell = null;
+        }
+        function closeSoon() {
+          clearTimeout(closeTimer);
+          closeTimer = setTimeout(function () {
+            if (!pop.contains(document.activeElement)) close();
+          }, 200);
+        }
+        function option(value, label, current) {
+          return '<button type="button" data-value="' + esc(value).replace(/"/g, "&quot;") + '"' +
+            (value === current ? ' class="on" aria-pressed="true"' : "") + ">" + esc(label) + "</button>";
+        }
+        function open(td) {
+          close();
+          if (!td.isConnected) return;
+          svcNo = String(td.parentElement.dataset.svcno);
+          field = td.dataset.item || "cloc";
+          var p = person();
+          if (!p) return;
+          var current = p[field] || "", title, opts = "", extra = "";
+          if (field === "cloc") {
+            title = "C/LOC";
+            var locs = new Set();
+            personnelData.forEach(function (x) { if (x.cloc) locs.add(x.cloc); });
+            Array.from(locs).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }); }).forEach(function (l) { opts += option(l, l, current); });
+            if (!opts) opts = '<span class="qp-who">No locations yet</span>';
+          } else {
+            var cfg = clothingConfig[field];
+            if (!cfg) return;
+            title = cfg.name + " size";
+            var labels = getDisplaySizes(field);
+            cfg.sizes.forEach(function (z, i) { opts += option(toAllCaps(z), labels[i] || z, current); });
+          }
+          // an issued item must keep a size, same rule as the edit form
+          if (current && !(field !== "cloc" && isItemIssued(p, field)))
+            extra += '<button type="button" class="qp-clear" data-value="">Clear</button>';
+          pop.innerHTML = '<div class="qp-title">' + esc(title) + '</div><div class="qp-who">' +
+            esc(p.rank) + " " + esc(p.name) + '</div><div class="qp-opts' + (field === "cloc" ? " qp-locs" : "") + '">' + opts + "</div>" + extra;
+          cell = td;
+          td.classList.add("qp-open");
+          pop.classList.add("visible");
+          var r = td.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+          var top = r.bottom + 2;
+          if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 2);
+          pop.style.top = top + "px";
+          pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+        }
+        function apply(value) {
+          var p = person(), key = field;
+          close();
+          if (!p || (p[key] || "") === value) return;
+          p[key] = value;
+          p.userId = currentLoggedInUser;
+          saveData();
+          updateClocDropdownOptions();
+          refresh();
+          var label = key === "cloc" ? "C/LOC" : clothingConfig[key].name + " size";
+          showToast(p.name + ": " + label + (value ? " set to " + value : " cleared"), "success");
+        }
+        tbody.addEventListener("mouseover", function (e) {
+          var td = targetCell(e.target);
+          if (!td) return;
+          td.classList.add("qp-can");
+          if (td === cell) { clearTimeout(closeTimer); return; }
+          if (pop.contains(document.activeElement)) return; // don't interrupt typing
+          clearTimeout(openTimer);
+          openTimer = setTimeout(function () { open(td); }, 200);
+        });
+        tbody.addEventListener("mouseout", function (e) {
+          var td = e.target.closest("td");
+          if (!td || td.contains(e.relatedTarget)) return;
+          clearTimeout(openTimer);
+          if (cell) closeSoon();
+        });
+        tbody.addEventListener("click", function (e) { // touch screens
+          var td = targetCell(e.target);
+          if (td) open(td);
+        });
+        pop.addEventListener("mouseenter", function () { clearTimeout(closeTimer); clearTimeout(openTimer); });
+        pop.addEventListener("mouseleave", closeSoon);
+        pop.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var b = e.target.closest("button");
+          if (!b) return;
+          apply(b.dataset.value);
+        });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+        document.addEventListener("pointerdown", function (e) {
+          if (cell && !pop.contains(e.target) && !cell.contains(e.target)) close();
+        });
+        window.addEventListener("scroll", function (e) { if (cell && !pop.contains(e.target)) close(); }, true);
+      })();
+
       function updateSaveFormBtnVisibility() {
         var btn = document.getElementById("saveFormBtn");
         if (!btn) return;
@@ -9665,6 +9874,12 @@
         }, 50);
       }
       // Used by the Personnel submissions panel, so the open page and storage stay in step
+      window.addClothingRecord = function (record) {
+        ensureIssuedFields(record);
+        personnelData.push(record);
+        saveData();
+        refresh();
+      };
       window.removeClothingRecord = function (svcNo, name) {
         var norm = function (v) { return String(v || "").replace(/^GH\//i, "").replace(/\s+/g, "").toUpperCase(); };
         var key = norm(svcNo);
@@ -11490,9 +11705,12 @@
         var badge=document.createElement('span');badge.setAttribute('aria-hidden','true');badge.style.cssText='position:absolute;top:-8px;right:-7px;min-width:22px;height:22px;padding:0 5px;display:none;align-items:center;justify-content:center;border:2px solid #fff;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;line-height:1;box-shadow:0 2px 8px rgba(127,29,29,.35)';btn.appendChild(badge);
         btn.onmouseenter=function(){btn.style.transform='translateY(-3px) scale(1.02)';btn.style.boxShadow='0 15px 34px rgba(15,118,110,.36)';btn.style.filter='brightness(1.06)';};btn.onmouseleave=function(){btn.style.transform='';btn.style.boxShadow='';btn.style.filter='';};
         document.body.appendChild(btn);
+        var tip=document.createElement('span');tip.id='personnelSubmissionsTip';tip.setAttribute('role','tooltip');tip.style.cssText='position:absolute;right:0;bottom:calc(100% + 12px);padding:8px 11px;border-radius:8px;background:#142235;color:#fff;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;pointer-events:none;box-shadow:0 8px 22px rgba(2,6,23,.28);opacity:0;visibility:hidden;transition:opacity .15s ease,visibility .15s ease';tip.textContent='Personnel submissions';btn.appendChild(tip);btn.setAttribute('aria-describedby',tip.id);
+        function showTip(on){tip.style.opacity=on?'1':'0';tip.style.visibility=on?'visible':'hidden';}
+        btn.addEventListener('mouseenter',function(){showTip(true);});btn.addEventListener('mouseleave',function(){showTip(false);});btn.addEventListener('focus',function(){showTip(true);});btn.addEventListener('blur',function(){showTip(false);});btn.addEventListener('click',function(){showTip(false);});document.addEventListener('keydown',function(e){if(e.key==='Escape')showTip(false);});
         var anim=document.createElement('style');anim.textContent='@keyframes personnelSubmitFloat{0%,100%{translate:0 0}50%{translate:0 -3px}}@keyframes personnelReviewIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}@media(prefers-reduced-motion:reduce){#personnelSubmissionsTrigger{animation:none!important;transition:none!important}}';document.head.appendChild(anim);btn.id='personnelSubmissionsTrigger';
         var overlay=document.createElement('div'); overlay.style.cssText='display:none;position:fixed;inset:0;z-index:12020;background:rgba(15,23,42,.66);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .2s ease';
-        var panel=document.createElement('section'); panel.style.cssText='width:min(760px,100%);max-height:85vh;overflow:auto;background:#fff;color:#172033;border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:22px;box-shadow:0 28px 90px rgba(2,6,23,.32);animation:personnelReviewIn .28s cubic-bezier(.2,.8,.2,1) both';
+        var panel=document.createElement('section'); panel.style.cssText='width:min(920px,100%);max-height:85vh;overflow:auto;background:#fff;color:#172033;border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:22px;box-shadow:0 28px 90px rgba(2,6,23,.32);animation:personnelReviewIn .28s cubic-bezier(.2,.8,.2,1) both';
         var head=document.createElement('div'); head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid #e8edf3';
         var title=document.createElement('h2'); title.textContent='Personnel submissions for Clothing';title.style.cssText='margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#142235';
         var close=document.createElement('button'); close.type='button'; close.textContent='×';close.setAttribute('aria-label','Close personnel submissions');close.style.cssText='width:40px;height:40px;display:grid;place-items:center;border:1px solid #dbe4ec;border-radius:13px;background:linear-gradient(145deg,#fff,#f1f5f9);color:#475569;font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.08);transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s ease,color .22s ease,box-shadow .22s ease,border-color .22s ease';close.onmouseenter=function(){close.style.transform='rotate(90deg) scale(1.08)';close.style.background='linear-gradient(145deg,#fff1f2,#fecdd3)';close.style.borderColor='#fda4af';close.style.color='#b91c1c';close.style.boxShadow='0 7px 18px rgba(185,28,28,.2)';};close.onmouseleave=function(){close.style.transform='';close.style.background='linear-gradient(145deg,#fff,#f1f5f9)';close.style.borderColor='#dbe4ec';close.style.color='#475569';close.style.boxShadow='0 3px 10px rgba(15,23,42,.08)';}; close.onclick=function(){overlay.style.opacity='0';setTimeout(function(){overlay.style.display='none';},190);}; head.append(title,close);
@@ -11501,24 +11719,87 @@
         var personnelNavBadge=document.getElementById('clothingPersonnelNavBadge');
         function getQueue(){try{var q=JSON.parse(storage.getItem('dit_admin_personnel_notifications')||'[]');return Array.isArray(q)?q:[];}catch(_){return[];}}
         function isPending(item){return item&&(item.type==='personnel_added'||item.type==='personnel_deleted')&&item.status!=='approved'&&item.status!=='dismissed';}
-        function updateNotificationBadge(){var count=getQueue().filter(function(item){return isPending(item)&&item.read!==true;}).length;var countLabel=count>99?'99+':String(count);badge.style.display=count?'flex':'none';badge.textContent=countLabel;personnelNavBadge.style.display=count?'inline-flex':'none';personnelNavBadge.textContent=countLabel;var label=count===1?'1 new personnel submission':count+' new personnel submissions';btn.setAttribute('aria-label',count?'Personnel submissions, '+label:'Personnel submissions');if(personnelNavLink)personnelNavLink.setAttribute('aria-label',count?'Personnel, '+label:'Personnel');badge.title=label;personnelNavBadge.title=label;}
+        function updateNotificationBadge(){var count=getQueue().filter(function(item){return isPending(item)&&item.read!==true;}).length;var countLabel=count>99?'99+':String(count);badge.style.display=count?'flex':'none';badge.textContent=countLabel;var waiting=getQueue().filter(isPending).length;tip.textContent='Personnel submissions'+(waiting?' ('+waiting+' pending)':'');personnelNavBadge.style.display=count?'inline-flex':'none';personnelNavBadge.textContent=countLabel;var label=count===1?'1 new personnel submission':count+' new personnel submissions';btn.setAttribute('aria-label',count?'Personnel submissions, '+label:'Personnel submissions');if(personnelNavLink)personnelNavLink.setAttribute('aria-label',count?'Personnel, '+label:'Personnel');personnelNavBadge.title=label;}
         function markPendingRead(){var queue=getQueue(),changed=false;queue.forEach(function(item){if(isPending(item)&&item.read!==true){item.read=true;changed=true;}});if(changed)storage.setItem('dit_admin_personnel_notifications',JSON.stringify(queue));updateNotificationBadge();}
         function refreshSubmissions(){var refresh=storage.refreshKey?storage.refreshKey('dit_admin_personnel_notifications'):Promise.resolve();refresh.then(function(){updateNotificationBadge();if(overlay.style.display==='flex')render();}).catch(function(){updateNotificationBadge();});}
         function getClothing(){try{var d=JSON.parse(storage.getItem('military_clothing_db_v6')||'{}');if(!d||typeof d!=='object')d={};if(!Array.isArray(d.records))d.records=[];return d;}catch(_){return {records:[]};}}
-        function render(){list.replaceChildren();var q=getQueue().filter(x=>x&&(x.type==='personnel_added'||x.type==='personnel_deleted')&&x.status!=='approved'&&x.status!=='dismissed');if(!q.length){var empty=document.createElement('p');empty.textContent='No pending personnel submissions.';list.append(empty);return;}
-          q.forEach(function(item){var r=item.record||{};var card=document.createElement('article');card.style.cssText='border:1px solid #dbe3eb;border-radius:9px;padding:13px';var info=document.createElement('div');info.textContent=[r.rank,r.name,r.serviceNo,r.unit,r.location,r.cell].filter(Boolean).join(' · ');var meta=document.createElement('small');meta.textContent='Submitted by '+(item.actorName||r.addedBy||'User')+' · '+new Date(item.createdAt||Date.now()).toLocaleString();var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
-            if(item.type==='personnel_deleted'){
-              info.textContent='Deleted in Personnel: '+info.textContent;info.style.cssText='font-weight:700;color:#b91c1c';
-              meta.textContent='Deleted by '+(item.actorName||'User')+' · '+new Date(item.createdAt||Date.now()).toLocaleString();
-              var settle=function(status,decision){var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status=status;found.decision=decision;found.decidedAt=new Date().toISOString();found.decidedBy=user.username||user.fullName||user.email||'Admin';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}updateNotificationBadge();render();};
-              var choice=function(label,css,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:8px 12px;border-radius:6px;cursor:pointer;'+css;b.onclick=fn;actions.append(b);};
-              choice('Delete from Clothing','border:0;background:#b91c1c;color:white',function(){if(!window.confirm('Delete '+r.name+' and their clothing record from Clothing?'))return;if(!window.removeClothingRecord(r.serviceNo,r.name))window.alert('No matching Clothing record was found. It may already be deleted.');settle('approved','deleted');});
-              choice('Keep in Clothing','border:1px solid #cbd5e1;background:#f8fafc',function(){settle('dismissed','kept');});
-              card.append(info,meta,actions);list.append(card);return;
+        var selected=new Set();
+        function adminName(){return user.username||user.fullName||user.email||'Admin';}
+        function normSvc(v){return String(v||'').replace(/^GH\//i,'').replace(/\s+/g,'').toUpperCase();}
+        function saveDecision(item,changes){var all=getQueue();var found=all.find(function(x){return x.id===item.id;});if(found){Object.assign(found,changes);storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}selected.delete(item.id);}
+        // Returns 'added', 'duplicate', or 'nosvc' (left pending).
+        function approveAddition(item){
+          var r=item.record||{},key=normSvc(r.serviceNo);if(!key)return 'nosvc';
+          var db=getClothing();var sameName=function(x){return String(x.name||'').trim().toLowerCase()===String(r.name||'').trim().toLowerCase();};
+          var existing=db.records.find(function(x){return normSvc(x.svcNo)===key&&((key!=='N/A'&&key.indexOf('N/A-')!==0)||sameName(x));});
+          if(!existing){var record={svcNo:r.serviceNo,rank:r.rank||'',name:r.name||'',unit:r.unit||'',cloc:r.location||'',sex:r.sex||'',dept:r.unit||'',userId:item.actorName||'Personnel Management'};
+            if(window.addClothingRecord)window.addClothingRecord(record);else{db.records.push(record);storage.setItem('military_clothing_db_v6',JSON.stringify(db));}}
+          saveDecision(item,{status:'approved',approvedAt:new Date().toISOString(),approvedBy:adminName()});
+          return existing?'duplicate':'added';
+        }
+        function decide(item,status,decision){saveDecision(item,{status:status,decision:decision,decidedAt:new Date().toISOString(),decidedBy:adminName()});}
+        // Returns false if there was no matching Clothing record.
+        function approveDeletion(item){var r=item.record||{};var removed=!!(window.removeClothingRecord&&window.removeClothingRecord(r.serviceNo,r.name));decide(item,'approved','deleted');return removed;}
+        function dismissItem(item){if(item.type==='personnel_deleted')decide(item,'dismissed','kept');else saveDecision(item,{status:'dismissed'});}
+        function chosen(){return getQueue().filter(function(x){return isPending(x)&&selected.has(x.id);});}
+        function approveSelected(){
+          var items=chosen();if(!items.length)return;
+          var dels=items.filter(function(x){return x.type==='personnel_deleted';}),adds=items.filter(function(x){return x.type==='personnel_added';});
+          var msg='Approve '+items.length+' selected?\n\nAdd to Clothing: '+adds.length;
+          if(dels.length)msg+='\nDELETE from Clothing: '+dels.length+'\n'+dels.map(function(x){return '- '+((x.record||{}).name||'Unnamed');}).join('\n');
+          if(!window.confirm(msg))return;
+          var n={added:0,duplicate:0,nosvc:0},deleted=0,missing=0;
+          dels.forEach(function(x){if(approveDeletion(x))deleted++;else missing++;});
+          adds.forEach(function(x){n[approveAddition(x)]++;});
+          updateNotificationBadge();render();
+          var out=['Added: '+n.added];
+          if(dels.length)out.push('Deleted: '+deleted);
+          if(n.duplicate)out.push('Already in Clothing (marked reviewed): '+n.duplicate);
+          if(n.nosvc)out.push('No service number (still pending): '+n.nosvc);
+          if(missing)out.push('No matching record to delete (marked reviewed): '+missing);
+          window.alert(out.join('\n'));
+        }
+        function dismissSelected(){
+          var items=chosen();if(!items.length)return;
+          var kept=items.filter(function(x){return x.type==='personnel_deleted';}).length;
+          if(!window.confirm('Dismiss '+items.length+' selected?'+(kept?'\n\n'+kept+' deleted in Personnel will be KEPT in Clothing.':'')))return;
+          items.forEach(dismissItem);updateNotificationBadge();render();
+        }
+        function makeButton(label,css,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:8px 12px;border-radius:6px;cursor:pointer;'+css;b.onclick=fn;return b;}
+        var green='border:0;background:#087f5b;color:white',plain='border:1px solid #cbd5e1;background:#f8fafc',red='border:0;background:#b91c1c;color:white';
+        function render(){
+          list.replaceChildren();var q=getQueue().filter(isPending);
+          var ids=new Set(q.map(function(x){return x.id;}));selected.forEach(function(id){if(!ids.has(id))selected.delete(id);});
+          if(!q.length){var empty=document.createElement('p');empty.textContent='No pending personnel submissions.';list.append(empty);return;}
+          var bar=document.createElement('div');bar.style.cssText='position:sticky;top:-22px;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;background:#fff';
+          var allLabel=document.createElement('label');allLabel.style.cssText='display:flex;align-items:center;gap:8px;margin:0 auto 0 0;font-weight:700;cursor:pointer';
+          var all=document.createElement('input');all.type='checkbox';var allText=document.createElement('span');allLabel.append(all,allText);
+          var approveBtn=makeButton('Approve selected',green,approveSelected),dismissBtn=makeButton('Dismiss selected',plain,dismissSelected),boxes=[];
+          function sync(){var n=selected.size;all.checked=n===q.length;all.indeterminate=n>0&&n<q.length;allText.textContent=n?n+' of '+q.length+' selected':'Select all ('+q.length+')';[approveBtn,dismissBtn].forEach(function(b){b.disabled=!n;b.style.opacity=n?'1':'.45';b.style.cursor=n?'pointer':'default';});}
+          all.onchange=function(){q.forEach(function(x){if(all.checked)selected.add(x.id);else selected.delete(x.id);});boxes.forEach(function(c){c.checked=all.checked;});sync();};
+          bar.append(allLabel,approveBtn,dismissBtn);list.append(bar);
+          q.forEach(function(item){
+            var r=item.record||{},isDelete=item.type==='personnel_deleted';
+            var card=document.createElement('article');card.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border:1px solid #dbe3eb;border-radius:9px;padding:9px 12px';
+            var details=document.createElement('div');details.style.cssText='flex:1 1 320px;min-width:0';
+            var row=document.createElement('label');row.style.cssText='display:flex;align-items:flex-start;gap:10px;margin:0;cursor:pointer';
+            var box=document.createElement('input');box.type='checkbox';box.checked=selected.has(item.id);box.onchange=function(){if(box.checked)selected.add(item.id);else selected.delete(item.id);sync();};boxes.push(box);
+            var info=document.createElement('span');info.textContent=(isDelete?'Deleted in Personnel: ':'')+[r.rank,r.name,r.serviceNo,r.unit,r.location,r.cell].filter(Boolean).join(' · ');if(isDelete)info.style.cssText='font-weight:700;color:#b91c1c';
+            row.append(box,info);
+            var meta=document.createElement('small');meta.style.cssText='display:block;margin-top:3px';meta.textContent=(isDelete?'Deleted by ':'Submitted by ')+(item.actorName||(!isDelete&&r.addedBy)||'User')+' · '+new Date(item.createdAt||Date.now()).toLocaleString();
+            var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-left:auto';
+            function done(){updateNotificationBadge();render();}
+            if(isDelete){
+              actions.append(makeButton('Delete from Clothing',red,function(){if(!window.confirm('Delete '+r.name+' and their clothing record from Clothing?'))return;if(!approveDeletion(item))window.alert('No matching Clothing record was found. It may already be deleted.');done();}),
+                makeButton('Keep in Clothing',plain,function(){dismissItem(item);done();}));
+            }else{
+              actions.append(makeButton('Approve and add to Clothing',green,function(){var result=approveAddition(item);if(result==='nosvc'){window.alert('This submission has no service number and cannot be safely matched.');return;}done();window.alert(result==='duplicate'?'A Clothing record with this service number already exists. It was kept and the submission marked reviewed.':'Personnel added to Clothing. It will sync to Personnel Management on next load.');}),
+                makeButton('Dismiss',plain,function(){dismissItem(item);done();}));
             }
-            var approve=document.createElement('button');approve.type='button';approve.textContent='Approve and add to Clothing';approve.style.cssText='padding:8px 12px;border:0;border-radius:6px;background:#087f5b;color:white';approve.onclick=function(){var db=getClothing();var norm=function(v){return String(v||'').replace(/^GH\//i,'').replace(/\s+/g,'').toUpperCase();};var key=norm(r.serviceNo);if(!key){window.alert('This submission has no service number and cannot be safely matched.');return;}var existing=db.records.find(x=>norm(x.svcNo)===key);if(!existing){db.records.push({svcNo:r.serviceNo,rank:r.rank||'',name:r.name||'',unit:r.unit||'',cloc:r.location||'',sex:r.sex||'',dept:r.unit||'',userId:item.actorName||'Personnel Management'});}else{window.alert('A Clothing record with this service number already exists. The existing record was kept.');}
-              storage.setItem('military_clothing_db_v6',JSON.stringify(db));var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='approved';found.approvedAt=new Date().toISOString();found.approvedBy=user.username||user.fullName||user.email||'Admin';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();window.alert(existing?'Duplicate detected; submission marked reviewed.':'Personnel added to Clothing. It will sync to Personnel Management on next load.');};
-            var dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Dismiss';dismiss.style.cssText='padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc';dismiss.onclick=function(){var all=getQueue();var found=all.find(x=>x.id===item.id);if(found){found.status='dismissed';storage.setItem('dit_admin_personnel_notifications',JSON.stringify(all));}render();};actions.append(approve,dismiss);card.append(info,meta,actions);list.append(card);});}
+            details.append(row,meta);card.append(details,actions);list.append(card);
+          });
+          sync();
+        }
         btn.onclick=function(){markPendingRead();render();overlay.style.display='flex';panel.style.animation='none';void panel.offsetWidth;panel.style.animation='personnelReviewIn .32s cubic-bezier(.2,.8,.2,1) both';requestAnimationFrame(function(){overlay.style.opacity='1';});};
         if(personnelNavLink)personnelNavLink.addEventListener('click',markPendingRead);
         updateNotificationBadge();refreshSubmissions();window.addEventListener('focus',refreshSubmissions);document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshSubmissions();});window.setInterval(refreshSubmissions,15000);

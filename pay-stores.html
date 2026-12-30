@@ -1612,6 +1612,37 @@
       .module-background { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
       .module-background canvas { width: 100%; height: 100%; display: block; }
       [data-theme="light"] .module-background { background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
+          /* Override responsive.css on this page only */
+      html:root { overflow-y: auto; }
+      #tableContainer > .table-card { overflow: visible !important; }
+      /* Scroll inside the table instead of the page */
+      .container {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+      }
+      .container > .header,
+      .container > .tab-nav { flex: 0 0 auto; }
+      #tableContainer {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .table-card {
+        flex: 0 1 auto;
+        min-height: 0;
+        flex-direction: column;
+      }
+      .table-card-header,
+      .table-actions,
+      .table-pager { flex: 0 0 auto; }
+      .table-wrapper {
+        flex: 0 1 auto;
+        min-height: 180px; /* very short screens fall back to page scroll */
+        overflow: auto;
+      }
     </style>
     <link rel="stylesheet" href="responsive.css" />
     <script src="neon-storage.js"></script>
@@ -1695,7 +1726,7 @@
           <div class="form-group" id="doqGroup">
             <label>D of Q</label>
             <select id="modalDoq" style="display: none" tabindex="-1" aria-hidden="true">
-              <option value="" disabled selected>Enter D of Q</option>
+              <option value="" disabled selected>D of Q</option>
               <option value="EACH">EACH</option>
               <option value="PCS">PCS</option>
               <option value="PAIR">PAIR</option>
@@ -1711,7 +1742,7 @@
             </select>
             <div class="dd-wrapper" id="doqDd">
               <button type="button" class="dd-toggle" id="doqToggle" aria-haspopup="listbox" aria-expanded="false">
-                <span id="doqLabel" class="dd-placeholder">Enter D of Q</span>
+                <span id="doqLabel" class="dd-placeholder">D of Q</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
               </button>
               <div class="dd-list" id="doqList" role="listbox"></div>
@@ -2622,7 +2653,7 @@
         var emptyCard = document.createElement("div");
         emptyCard.className = "table-card";
         emptyCard.id = "view_empty";
-        emptyCard.style.display = !activeTableId ? "block" : "none";
+        emptyCard.style.display = !activeTableId ? "flex" : "none";
 
         emptyCard.innerHTML =
           '<div class="table-card-header" style="background:var(--primary);"></div>' +
@@ -2655,7 +2686,7 @@
           var card = document.createElement("div");
           card.className = "table-card";
           card.id = "view_" + reg.id;
-          card.style.display = activeTableId === reg.id ? "block" : "none";
+          card.style.display = activeTableId === reg.id ? "flex" : "none";
 
           card.innerHTML =
             '<div class="table-card-header" style="background:' +
@@ -2848,7 +2879,7 @@
 
         if (tableId) {
           var view = document.getElementById("view_" + tableId);
-          if (view) view.style.display = "block";
+          if (view) view.style.display = "flex";
           var reg = getRegistry(tableId);
           document.getElementById("tableTitle").textContent = reg
             ? reg.name + " - PAY PRINTING STORES"
@@ -2856,7 +2887,7 @@
           updateTableScroll(tableId);
         } else {
           var emptyView = document.getElementById("view_empty");
-          if (emptyView) emptyView.style.display = "block";
+          if (emptyView) emptyView.style.display = "flex";
           document.getElementById("tableTitle").textContent = "PAY PRINTING STORES";
         }
 
@@ -3596,6 +3627,7 @@
                 rank: String(dataRow[3] || "").trim(),
                 name: String(dataRow[4] || "").trim(),
                 dept: String(dataRow[5] || "").trim(),
+                doq: String(dataRow[6] || "").trim().toUpperCase(),
                 qtyIn: Number(dataRow[7]) || 0,
                 qtyOut: Number(dataRow[8]) || 0,
                 remarks: String(dataRow[10] || "").trim(),
@@ -3634,8 +3666,6 @@
         var tbody = document.querySelector("#recordTable_" + tableId + " tbody");
         if (!tbody) return;
         var wrapper = tbody.closest(".table-wrapper");
-        wrapper.style.maxHeight = "none";
-        wrapper.style.overflowY = "visible";
         applyPagination(tableId);
       }
 
@@ -3961,7 +3991,7 @@
           label.textContent = sel.value;
           label.classList.remove("dd-placeholder");
         } else {
-          label.textContent = "Enter D of Q";
+          label.textContent = "D of Q";
           label.classList.add("dd-placeholder");
         }
       }

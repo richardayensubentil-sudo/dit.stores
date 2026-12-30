@@ -1,15 +1,29 @@
 {
   "version": 2,
   "functions": {
-    "api/storage.js": {
-      "memory": 256,
-      "maxDuration": 30
-    }
+    "api/storage.js":        { "memory": 256, "maxDuration": 30 },
+    "api/auth.js":           { "memory": 256, "maxDuration": 30 },
+    "api/migrate.js":        { "memory": 512, "maxDuration": 300 },
+    "api/messaging.js":      { "memory": 256, "maxDuration": 30 },
+    "api/reports.js":        { "memory": 256, "maxDuration": 60 },
+    "api/personnel.js":      { "memory": 256, "maxDuration": 30 },
+    "api/clothing.js":       { "memory": 256, "maxDuration": 30 },
+    "api/paystores.js":      { "memory": 256, "maxDuration": 30 },
+    "api/jobcards.js":       { "memory": 256, "maxDuration": 30 },
+    "api/admin/db-health.js":{ "memory": 256, "maxDuration": 30 },
+    "api/s3-storage.js":     { "memory": 256, "maxDuration": 30 }
   },
   "routes": [
-    {
-      "src": "/api/storage(.*)",
-      "dest": "/api/storage.js"
-    }
+    { "src": "/api/storage(.*)",         "dest": "/api/storage.js" },
+    { "src": "/api/auth(.*)",            "dest": "/api/auth.js" },
+    { "src": "/api/migrate(.*)",         "dest": "/api/migrate.js" },
+    { "src": "/api/messaging(.*)",       "dest": "/api/messaging.js" },
+    { "src": "/api/reports(.*)",         "dest": "/api/reports.js" },
+    { "src": "/api/personnel(.*)",       "dest": "/api/personnel.js" },
+    { "src": "/api/clothing(.*)",        "dest": "/api/clothing.js" },
+    { "src": "/api/paystores(.*)",       "dest": "/api/paystores.js" },
+    { "src": "/api/jobcards(.*)",        "dest": "/api/jobcards.js" },
+    { "src": "/api/admin/db-health(.*)", "dest": "/api/admin/db-health.js" },
+    { "src": "/api/s3-storage(.*)",      "dest": "/api/s3-storage.js" }
   ]
 }

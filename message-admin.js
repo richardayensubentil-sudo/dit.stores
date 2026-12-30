@@ -25,7 +25,7 @@
     if (!window.neonStorage || typeof window.neonStorage.setItem !== 'function') {
       throw new Error('Shared database storage is unavailable.');
     }
-    window.neonStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    return window.neonStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
   }
   function safeDate(value) {
     const date = new Date(value);
@@ -42,6 +42,7 @@
       .admin-message-panel textarea{box-sizing:border-box;width:100%;min-height:110px;resize:vertical;border:1px solid #cbd5e1;border-radius:7px;padding:11px;font:inherit;color:inherit}
       .admin-message-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}.admin-message-actions button,.admin-message-read{border:0;border-radius:6px;padding:9px 13px;font:inherit;cursor:pointer}
       .admin-message-send{background:#087f5b;color:#fff;font-weight:600}.admin-message-cancel,.admin-message-read{background:#eef2f6;color:#263244}
+      .admin-message-clear{background:#fff1f0;color:#b42318;border:1px solid #fecdca!important;font-weight:600}
       .admin-message-close{position:absolute;right:12px;top:10px;border:0;background:transparent;font-size:24px;cursor:pointer;color:#475467}
       .admin-message-list{display:grid;gap:10px}.admin-message-item{border:1px solid #e2e8f0;border-left:3px solid #94a3b8;border-radius:7px;padding:12px}.admin-message-item.is-unread{border-left-color:#087f5b;background:#f4fbf8}
       .admin-message-meta{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;color:#667085;font-size:.82rem}.admin-message-sender{color:#172033;font-weight:700}
@@ -163,8 +164,33 @@
     refreshRecipients();
     const composeInput=document.createElement('textarea');composeInput.maxLength=2000;composeInput.placeholder='Write a private message or announcement…';composeInput.setAttribute('aria-label','Admin message');
     const composeActions=node('div','admin-message-actions');const composeSend=node('button','admin-message-send','Send message');composeSend.type='button';composeActions.append(composeSend);compose.append(recipientLabel,recipient,composeInput,composeActions);
-    const list=node('div','admin-message-list');box.panel.append(compose,list);
+    const clearActions=node('div','admin-message-actions');
+    const clearIncoming=node('button','admin-message-clear','Clear messages from users');clearIncoming.type='button';clearActions.append(clearIncoming);
+    const list=node('div','admin-message-list');box.panel.append(compose,clearActions,list);
     composeSend.addEventListener('click',()=>{const message=composeInput.value.trim();if(!message)return;const target=recipient.value||'all';const all=readMessages();all.push({id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,direction:'admin_to_user',recipientId:target,sender:displayName,senderId:userId,message,createdAt:new Date().toISOString(),read:false,status:'Sent',replies:[]});try{writeMessages(all);composeInput.value='';window.alert(target==='all'?'Announcement sent to all ordinary users.':'Private message sent.');}catch(err){console.error(err);window.alert('Message could not be saved.');}});
+    clearIncoming.addEventListener('click',async()=>{
+      if(!window.confirm('Delete all messages received from users, including their replies? Messages and announcements sent by administrators will be kept.'))return;
+      try{
+        if(window.neonStorage&&typeof window.neonStorage.refreshKey==='function')await window.neonStorage.refreshKey(STORAGE_KEY);
+        const previousValue=window.neonStorage.getItem(STORAGE_KEY);
+        const all=readMessages();
+        const remaining=all.filter(m=>m.direction&&m.direction!=='user_to_admin');
+        const removedCount=all.length-remaining.length;
+        if(!removedCount){window.alert('There are no messages from users to clear.');return;}
+        try{
+          await writeMessages(remaining);
+        }catch(error){
+          if(window.neonStorage.restoreLocalItem)window.neonStorage.restoreLocalItem(STORAGE_KEY,previousValue);
+          throw error;
+        }
+        knownMessageIds=new Set(remaining.map(m=>String(m.id)));
+        render();
+        window.alert('Messages received from users have been cleared.');
+      }catch(error){
+        console.error('[messages] Unable to clear user messages:',error);
+        window.alert('Messages could not be cleared. Please try again.');
+      }
+    });
     function render(){const messages=readMessages().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));const unread=messages.filter(m=>!m.read).length;badge.textContent=unread>99?'99+':String(unread);badge.hidden=!unread;list.replaceChildren();
       if(!messages.length){list.append(node('div','admin-message-empty','No messages yet.'));return;}
       messages.forEach(m=>{const card=node('article',`admin-message-item${m.read?'':' is-unread'}`);card.append(node('div','admin-message-meta',`${m.sender||'User'} · ${safeDate(m.createdAt)}`));if(m.email)card.append(node('div','admin-message-meta',m.email));card.append(node('div','admin-message-body',m.message||''));

@@ -791,9 +791,152 @@
         .section-card-body { padding: 20px; }
         .admin-scroll-body { padding: 0 20px 20px; }
       }
+
+      /* ===== Admin panel restyle ===== */
+      #adminDashboardModal .modal-content.wide { position: relative; max-width: 1080px; height: 90vh; max-height: 90vh; border-radius: 16px; }
+      #adminDashboardModal .modal-header { position: absolute; top: 12px; right: 16px; z-index: 5; padding: 0 !important; }
+      #adminDashboardModal .admin-scroll-body {
+        flex: 1; min-height: 0; padding: 56px 24px 24px 0;
+        display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 28px; align-content: start;
+      }
+
+      /* Side rail */
+      #adminDashboardModal .admin-page-header {
+        grid-column: 1; grid-row: 1 / span 4; align-self: start; position: sticky; top: -56px;
+        height: 90vh; margin: -56px 0 -24px; padding: 32px 22px; border: 0;
+        flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 28px;
+        background: #1e1b4b; color: #fff;
+      }
+      #adminDashboardModal .admin-eyebrow { display: none; }
+      #adminDashboardModal .admin-page-title { color: #fff; font-size: 1.7rem; margin-bottom: 8px; }
+      #adminDashboardModal .admin-page-subtitle { color: #c7d2fe; font-weight: 400; line-height: 1.55; }
+      #adminDashboardModal .stat-box-group { flex-direction: column; gap: 0; width: 100%; }
+      #adminDashboardModal .stat-box {
+        flex-direction: row; align-items: baseline; justify-content: space-between;
+        padding: 12px 0; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.14);
+        border-radius: 0; box-shadow: none; transform: none;
+      }
+      #adminDashboardModal .stat-icon { display: none; }
+      #adminDashboardModal .stat-box .num { order: 2; color: #fff; font-size: 1.6rem; font-weight: 600; }
+      #adminDashboardModal .stat-box .lbl { color: #c7d2fe; font-size: .85rem; font-weight: 500; }
+
+      /* Sections */
+      #adminDashboardModal .section-card { grid-column: 2; background: var(--bg-card); border-radius: 10px; box-shadow: none; margin-bottom: 20px; }
+      #adminDashboardModal .section-card-header { background: none; border: 0; padding: 18px 20px 0; }
+      #adminDashboardModal .section-icon-box { display: none; }
+      #adminDashboardModal .section-card-header h4 { font-size: 1.05rem; }
+      #adminDashboardModal .section-card-body { padding: 16px 20px 20px; }
+      #adminDashboardModal .field-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+      #adminDashboardModal .input-group input,
+      #adminDashboardModal #newRole { background: var(--bg-surface-2) !important; border-radius: 8px !important; padding-top: 10px !important; padding-bottom: 10px !important; font-size: .88rem !important; }
+      #adminDashboardModal .input-group input:focus { background: var(--input-bg-focus) !important; box-shadow: 0 0 0 3px var(--accent-glow); }
+
+      /* Access controls as an aligned list */
+      #adminDashboardModal .module-access-label { text-transform: none; letter-spacing: 0; font-size: .82rem; color: var(--text-main); }
+      #adminDashboardModal .module-priv-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+      #adminDashboardModal .module-priv-block { display: flex; justify-content: space-between; flex-wrap: wrap; border-left-width: 1px; background: var(--bg-surface-2); padding: 7px 10px; }
+      #adminDashboardModal .module-priv-block.granted { background: var(--accent-light); border-color: var(--accent); }
+      #adminDashboardModal .module-priv-block.granted .module-priv-name::before { background: var(--accent); box-shadow: none; }
+      #adminDashboardModal .admin-full-access-note { justify-content: flex-start; text-align: left; border: 0; border-radius: 8px; margin-top: 8px; }
+
+      /* Accounts */
+      #adminDashboardModal .accounts-header { grid-column: 2; margin: 8px 0 12px; }
+      #adminDashboardModal .accounts-header h3 { font-size: 1.25rem; }
+      #adminDashboardModal .account-card { padding: 20px; }
+      #adminDashboardModal .account-card::before { display: none; }
+      #adminDashboardModal .account-card:hover { background: none; }
+      #adminDashboardModal .account-card.is-you,
+      #adminDashboardModal .account-card.is-you:hover { background: var(--bg-surface-2); }
+      #adminDashboardModal .avatar-circle { border-radius: 50%; box-shadow: none; background: var(--accent-light); color: var(--accent); }
+      #adminDashboardModal .account-card.is-admin .avatar-circle { background: var(--warning-light); color: var(--warning); }
+      #adminDashboardModal .badge { text-transform: none; font-size: .72rem; border-radius: 6px; }
+
+      /* Buttons: one solid primary, quieter secondary actions */
+      #adminDashboardModal .modal-btn:hover { transform: none; box-shadow: none; }
+      #adminDashboardModal .account-footer .modal-btn:first-child { background: transparent; color: var(--text-main); border: 1px solid var(--border-hover); margin-right: auto; }
+      #adminDashboardModal .account-footer .modal-btn:first-child:hover { background: var(--bg-surface-3); }
+      #adminDashboardModal .account-footer .modal-btn.danger { background: transparent; border-color: transparent; }
+      #adminDashboardModal .account-footer .modal-btn.danger:hover { background: var(--danger); color: #fff; }
+      #adminDashboardModal :is(button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      @media (max-width: 768px) {
+        #adminDashboardModal { padding: 8px; }
+        #adminDashboardModal .modal-content.wide { width: 100%; }
+        #adminDashboardModal .admin-scroll-body { display: block; padding: 0 14px 18px; }
+        #adminDashboardModal .admin-page-header { position: static; height: auto; margin: 0 -14px 18px; padding: 22px 18px 6px; gap: 14px; }
+        #adminDashboardModal .admin-page-header > div:first-child { padding-right: 40px; }
+        #adminDashboardModal .stat-box-group { flex-direction: row; gap: 14px; }
+        #adminDashboardModal .stat-box { flex-direction: column-reverse; align-items: flex-start; }
+      }
+
+      /* Keep responsive.css from breaking the admin panel */
+      @media (max-width: 768px) {
+        #adminDashboardModal .modal-content.wide { margin: 0 auto; height: calc(100vh - 16px); max-height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); padding: 0 !important; }
+        #adminDashboardModal { padding: 8px !important; }
+        #adminDashboardModal .section-card { width: 100% !important; max-width: 100% !important; margin: 0 0 16px; }
+        #adminDashboardModal :is(input, select, #newRole) { font-size: 16px !important; }
+      }
+
+      /* Departments in the side rail */
+      #adminDashboardModal .admin-scroll-body { grid-template-columns: 290px minmax(0, 1fr); }
+      #adminDashboardModal .admin-page-header { overflow-y: auto; grid-row: 1 / span 3; gap: 22px; }
+      #adminDashboardModal .admin-page-header > * { flex-shrink: 0; }
+      #adminDashboardModal .rail-departments { width: 100%; text-align: left; border-top: 1px solid rgba(255,255,255,.14); padding-top: 18px; }
+      #adminDashboardModal .rail-departments .section-card-header { background: none; border: 0; padding: 0 0 14px; }
+      #adminDashboardModal .rail-departments .section-icon-box { display: none; }
+      #adminDashboardModal .rail-departments h4 { color: #fff; font-size: 1rem; margin-bottom: 4px; }
+      #adminDashboardModal .rail-departments .section-card-header span,
+      #adminDashboardModal .rail-departments label { color: #c7d2fe; }
+      #adminDashboardModal .rail-departments .section-card-body { padding: 0; }
+      #adminDashboardModal #createDepartmentForm { flex-direction: column; align-items: stretch !important; gap: 10px !important; }
+      #adminDashboardModal #createDepartmentForm .input-group { flex: none !important; min-width: 0 !important; }
+      #adminDashboardModal #createDepartmentForm .modal-btn { justify-content: center; background: #fff; color: #1e1b4b; }
+      #adminDashboardModal #departmentList { flex-direction: column; gap: 6px !important; }
+      #adminDashboardModal #departmentList .dept-chip { justify-content: space-between; border-radius: 8px; background: rgba(255,255,255,.1); }
+      #adminDashboardModal #departmentList .count-pill { flex: 1; text-align: left; white-space: normal; color: #fff; padding: 8px 12px; }
+      #adminDashboardModal #departmentList .dept-delete { color: #fca5a5; padding: 6px 12px; border-radius: 0 8px 8px 0; }
+      #adminDashboardModal #departmentMsg { color: #86efac; }
+      #adminDashboardModal #departmentError { color: #fca5a5; }
+      #adminDashboardModal .rail-departments :is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      @media (max-width: 768px) {
+        #adminDashboardModal .admin-scroll-body { display: block; }
+        #adminDashboardModal .admin-page-header { overflow: visible; padding-bottom: 18px; }
+      }
+
+      /* Rows size to their content, so cards are never clipped */
+      #adminDashboardModal .admin-scroll-body { grid-auto-rows: max-content; }
+      #adminDashboardModal .section-card { overflow: visible; min-height: max-content; }
+
+      /* Right access panel */
+      #adminDashboardModal .modal-content.wide { max-width: 1320px; }
+      #adminDashboardModal .admin-scroll-body { grid-template-columns: 260px minmax(0, 1fr) 300px; column-gap: 20px; }
+      #adminDashboardModal .access-panel {
+        grid-column: 3; grid-row: 1 / span 3; align-self: start; position: sticky; top: 0;
+        max-height: calc(90vh - 80px); overflow-y: auto; padding: 18px; text-align: left;
+        background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      }
+      #adminDashboardModal .access-panel > label { display: block; font-weight: 700; margin-bottom: 6px; }
+      #adminDashboardModal #accessUserSelect {
+        width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; border: 1px solid var(--accent);
+        background: var(--bg-surface-2); color: var(--text-main); font: 600 .9rem "Outfit", sans-serif;
+      }
+      #adminDashboardModal .access-panel [hidden] { display: none; }
+      #adminDashboardModal .access-panel .module-priv-group { grid-template-columns: 1fr; }
+      #adminDashboardModal .access-panel .module-access-wrapper + .module-access-wrapper,
+      #adminDashboardModal #accessNewPane > .module-access-wrapper { margin-top: 16px !important; }
+      #adminDashboardModal .access-save { margin-top: 16px; }
+      @media (max-width: 1100px) {
+        #adminDashboardModal .admin-scroll-body { grid-template-columns: 250px minmax(0, 1fr); }
+        #adminDashboardModal .admin-page-header { grid-row: 1 / span 4; }
+        #adminDashboardModal .access-panel { grid-column: 2; grid-row: auto; position: static; max-height: none; margin-bottom: 20px; }
+      }
+      @media (max-width: 768px) {
+        #adminDashboardModal .admin-scroll-body { display: block; }
+      }
     </style>
     <link rel="stylesheet" href="responsive.css" />
     <script src="neon-storage.js"></script>
+    <script src="dit-auth.js"></script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
   <body>
@@ -958,6 +1101,34 @@
                 <span class="lbl">Modules</span>
               </div>
             </div>
+            <div class="rail-departments">
+            <div class="section-card-header">
+              <div class="section-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 21h18"></path><path d="M5 21V5l7-3 7 3v16"></path><path d="M9 9h1"></path><path d="M14 9h1"></path><path d="M9 13h1"></path><path d="M14 13h1"></path>
+                </svg>
+              </div>
+              <div>
+                <h4>Departments</h4>
+                <span>Create, rename or delete departments here. Inventory tabs and stores update automatically.</span>
+              </div>
+            </div>
+            <div class="section-card-body">
+              <form id="createDepartmentForm" onsubmit="handleCreateDepartment(event)" style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
+                <div class="input-group" style="margin-bottom:0;flex:1;min-width:220px">
+                  <label for="newDepartmentName">Department name</label>
+                  <input type="text" id="newDepartmentName" placeholder="e.g. LOGISTICS" maxlength="100" required style="padding-right:16px" />
+                </div>
+                <button type="submit" class="modal-btn auto">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span id="departmentSubmitLabel">Create department</span>
+                </button>
+              </form>
+              <div id="departmentMsg" class="success-msg">Department created successfully!</div>
+              <div id="departmentError" class="error-msg"></div>
+              <div id="departmentList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"></div>
+            </div>
+          </div>
           </div>
 
           <div class="section-card">
@@ -1015,24 +1186,6 @@
                   </div>
                 </div>
 
-                <div class="toggle-row">
-                  <div class="module-access-wrapper" id="newUserModulesWrapper">
-                    <span class="module-access-label">Module access &amp; privileges</span>
-                    <div class="module-priv-group" id="newUserModules"></div>
-                  </div>
-                  <div class="admin-full-access-note" id="newUserAdminNote" style="display: none">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                    </svg>
-                    Admins have full access to all modules by default.
-                  </div>
-                </div>
-
-                <div class="module-access-wrapper" style="margin-top: 18px">
-                  <span class="module-access-label">Department access &amp; privileges</span>
-                  <div class="module-priv-group" id="newUserDepartments"></div>
-                </div>
-
                 <div id="createMsg" class="success-msg">User created successfully!</div>
                 <div id="createError" class="error-msg">A user with that email already exists.</div>
 
@@ -1049,34 +1202,31 @@
             </div>
           </div>
 
-          <div class="section-card">
-            <div class="section-card-header">
-              <div class="section-icon-box">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 21h18"></path><path d="M5 21V5l7-3 7 3v16"></path><path d="M9 9h1"></path><path d="M14 9h1"></path><path d="M9 13h1"></path><path d="M14 13h1"></path>
-                </svg>
-              </div>
-              <div>
-                <h4>Departments</h4>
-                <span>Create, rename or delete departments here. Inventory tabs and stores update automatically.</span>
-              </div>
-            </div>
-            <div class="section-card-body">
-              <form id="createDepartmentForm" onsubmit="handleCreateDepartment(event)" style="display:flex;align-items:end;gap:12px;flex-wrap:wrap">
-                <div class="input-group" style="margin-bottom:0;flex:1;min-width:220px">
-                  <label for="newDepartmentName">Department name</label>
-                  <input type="text" id="newDepartmentName" placeholder="e.g. LOGISTICS" maxlength="100" required style="padding-right:16px" />
+          <aside class="access-panel" aria-label="Access and privileges">
+            <label for="accessUserSelect">Give access to</label>
+            <select id="accessUserSelect" onchange="showAccessPane()">
+              <option value="new">New user (being added)</option>
+            </select>
+            <div id="accessNewPane">
+<div class="toggle-row">
+                  <div class="module-access-wrapper" id="newUserModulesWrapper">
+                    <span class="module-access-label">Module access &amp; privileges</span>
+                    <div class="module-priv-group" id="newUserModules"></div>
+                  </div>
+                  <div class="admin-full-access-note" id="newUserAdminNote" style="display: none">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    Admins have full access to all modules by default.
+                  </div>
                 </div>
-                <button type="submit" class="modal-btn auto">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  <span id="departmentSubmitLabel">Create department</span>
-                </button>
-              </form>
-              <div id="departmentMsg" class="success-msg">Department created successfully!</div>
-              <div id="departmentError" class="error-msg"></div>
-              <div id="departmentList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"></div>
+<div class="module-access-wrapper" style="margin-top: 18px">
+                  <span class="module-access-label">Department access &amp; privileges</span>
+                  <div class="module-priv-group" id="newUserDepartments"></div>
+                </div>
             </div>
-          </div>
+            <div id="accessUserPanes"></div>
+          </aside>
 
           <div class="accounts-header">
             <div>
@@ -1535,6 +1685,36 @@
         const emailInput = document.getElementById("adminEmailInput").value.trim().toLowerCase();
         const passInput = document.getElementById("adminPasswordInput").value;
         const errorDiv = document.getElementById("adminAuthError");
+
+        // ── Server-side admin verification ────────────────────────────────
+        if (window.DIT_AUTH) {
+          try {
+            const result = await DIT_AUTH.login(emailInput, passInput);
+            if (!/^(admin|administrator)$/i.test(String(result.user.role || ''))) {
+              errorDiv.textContent = "This account does not have administrator access.";
+              errorDiv.style.display = "block";
+              return;
+            }
+            sessionStorage.setItem("isAdminSession", "true");
+            sessionStorage.setItem("loggedInUser", JSON.stringify(result.user));
+            closeModal("adminAuthModal");
+            await loadAdminDashboard();
+            openModal("adminDashboardModal");
+            document.getElementById("adminAuthForm").reset();
+            errorDiv.style.display = "none";
+            return;
+          } catch (serverErr) {
+            if (!serverErr.message.includes('Incorrect') && !serverErr.message.includes('Too many')) {
+              console.warn('[admin auth] server unavailable, falling back:', serverErr.message);
+            } else {
+              errorDiv.textContent = serverErr.message || "Incorrect email or password.";
+              errorDiv.style.display = "block";
+              return;
+            }
+          }
+        }
+
+        // ── Legacy fallback ───────────────────────────────────────────────
         try {
           const users = await getUsers();
           const adminUser = users.find(
@@ -1577,6 +1757,11 @@
 
         const list = document.getElementById("userAccountsList");
         list.innerHTML = "";
+        const accessSelect = document.getElementById("accessUserSelect");
+        const panes = document.getElementById("accessUserPanes");
+        const previous = accessSelect.value;
+        accessSelect.length = 1;
+        panes.innerHTML = "";
 
         users.forEach((user, index) => {
           const isYou = currentSession && currentSession.email === user.email;
@@ -1694,11 +1879,40 @@
           const accPassInput = card.querySelector(`#acc-pass-${index}`);
           if (accPassInput) accPassInput.value = user.password || "";
           list.appendChild(card);
+
+          const pane = document.createElement("div");
+          pane.dataset.user = user.email;
+          card.querySelectorAll(":scope > .toggle-row, :scope > .admin-full-access-note").forEach((el) => pane.appendChild(el));
+          if (!isAdmin) {
+            const save = document.createElement("button");
+            save.type = "button";
+            save.className = "modal-btn access-save";
+            save.textContent = "Save access";
+            save.onclick = async () => {
+              await saveAccount(index);
+              if (save.isConnected) return; // not saved
+              const fresh = panes.querySelector(":scope > div:not([hidden]) .access-save");
+              if (fresh) fresh.textContent = "Saved";
+            };
+            pane.appendChild(save);
+          }
+          panes.appendChild(pane);
+          accessSelect.add(new Option(`${user.fullName || user.email} (${user.role})`, user.email));
         });
+        accessSelect.value = [...accessSelect.options].some((o) => o.value === previous) ? previous : "new";
+        showAccessPane();
+      }
+
+      function showAccessPane() {
+        const chosen = document.getElementById("accessUserSelect").value;
+        document.getElementById("accessNewPane").hidden = chosen !== "new";
+        document.querySelectorAll("#accessUserPanes > div").forEach((pane) => (pane.hidden = pane.dataset.user !== chosen));
       }
 
       // --- Create User ---
       function updateCreateRoleAccess() {
+        document.getElementById("accessUserSelect").value = "new";
+        showAccessPane();
         const isAdmin = document.getElementById("newRole").value === "Admin";
         document.getElementById("newUserModulesWrapper").style.display = isAdmin ? "none" : "block";
         document.getElementById("newUserAdminNote").style.display = isAdmin ? "flex" : "none";
@@ -1986,6 +2200,35 @@
         const identifier = document.getElementById("loginUser").value.trim().toLowerCase();
         const password = document.getElementById("loginPass").value;
         const errorDiv = document.getElementById("loginError");
+        const btn = document.querySelector('#loginForm button[type="submit"]');
+
+        // ── Try server-side auth first (new secure path) ──────────────────
+        if (window.DIT_AUTH) {
+          try {
+            if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+            const result = await DIT_AUTH.login(identifier, password);
+            sessionStorage.setItem("loggedInUser", JSON.stringify(result.user));
+            sessionStorage.setItem("username", result.user.username || result.user.fullName || result.user.email);
+            if (/^(admin|administrator)$/i.test(String(result.user.role || ''))) sessionStorage.setItem("isAdminSession", "true");
+            window.location.href = "dashboard.html";
+            return;
+          } catch (serverErr) {
+            // If the new auth API is unreachable (e.g. pre-deploy), fall through
+            // to the legacy path below so the app keeps working.
+            if (!serverErr.message.includes('Incorrect') && !serverErr.message.includes('Too many')) {
+              console.warn('[login] server auth unavailable, falling back to legacy:', serverErr.message);
+            } else {
+              if (btn) { btn.disabled = false; btn.textContent = 'Login'; }
+              errorDiv.textContent = serverErr.message || 'Incorrect username or password.';
+              errorDiv.style.display = "block";
+              return;
+            }
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Login'; }
+          }
+        }
+
+        // ── Legacy fallback: browser-side comparison ───────────────────────
         const users = await getUsers();
         const user = users.find(
           (u) =>

@@ -383,6 +383,9 @@
     .module-background canvas { width: 100%; height: 100%; display: block; }
     [data-theme="light"] .module-background { background: radial-gradient(circle at 0% 0%, #e0e7ff 0%, #f8fafc 50%); }
 
+    /* No forced page scrollbar from responsive.css */
+    @media screen { html:root { overflow-y: auto; } }
+
     /* ===== Records table: only the rows scroll ===== */
     @media screen {
         body .table-scroll-wrapper { overflow: auto; max-height: 65vh; }

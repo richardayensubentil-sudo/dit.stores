@@ -94,6 +94,8 @@
     .summary-total:hover { color: var(--accent); }
     .summary-breakdown { display: grid; grid-template-columns: repeat(5, minmax(76px, 1fr)); gap: .75rem; flex: 1 1 760px; align-items: stretch; }
     .breakdown-item { text-align: center; cursor: pointer; transition: opacity 0.2s; padding: .65rem .45rem; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-secondary, transparent); min-width: 0; }
+    .arm-add-btn { align-self:center; flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:1px dashed var(--muted); background:transparent; color:var(--fg); font-size:1.4rem; line-height:1; cursor:pointer; }
+    .arm-add-btn:hover, .arm-add-btn:focus-visible { border-color:var(--accent); color:var(--accent); }
     .breakdown-item:hover { opacity: 0.7; }
     .breakdown-title { font-size: 0.68rem; font-weight: 700; color:var(--muted); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.035em; line-height: 1.25; }
     .breakdown-emoji { display:block; font-size:1.25rem; line-height:1.2; margin-bottom:.2rem; }
@@ -162,6 +164,12 @@
     #personnel .table-scroll-wrapper .data-table { min-width: 1500px; width: max-content; }
     /* Keep the Actions column reachable while the roster is horizontally scrolled. */
     #personnel .table-scroll-wrapper { overflow-x: auto !important; overflow-y: visible; position: relative; }
+    @media screen {
+      #personnel .table-scroll-wrapper { overflow: auto !important; max-height: max(320px, calc(100vh - 260px)); }
+      #personnel .table-scroll-wrapper::-webkit-scrollbar { width: 12px; height: 12px; }
+      #personnel .table-scroll-wrapper thead th { position: sticky; top: 0; z-index: 4; }
+      #personnel .table-scroll-wrapper thead th:last-child { z-index: 6; }
+    }
     #personnel .data-table th:last-child,
     #personnel .data-table td:last-child {
       position: sticky; right: 0; z-index: 3; min-width: 88px; width: 88px; max-width: 88px;
@@ -262,6 +270,24 @@
     .filter-bar { display: none; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding: 0.75rem 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; animation: fadeIn 0.2s ease; }
     .filter-bar.visible { display: flex; }
     .filter-tag { background: var(--accent-light); color: var(--accent); padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; }
+
+    /* --- ARM/SVC manager --- */
+    #armManagerModal { align-items: center; }
+    .modal.arm-modal { max-width: 440px; max-height: 85vh; margin: 0; overflow: hidden; color: var(--fg); border: 1px solid var(--border); }
+    .arm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+    .arm-head h3 { font-size: 1.15rem; font-weight: 600; }
+    .arm-head p { font-size: .84rem; color: var(--muted); margin-top: .2rem; }
+    .arm-add { display: flex; gap: .5rem; padding: 1.25rem 1.5rem .75rem; }
+    .arm-add .form-input { flex: 1; min-width: 0; }
+    .arm-list { list-style: none; padding: 0 1.5rem; overflow-y: auto; min-height: 0; flex: 1; }
+    .arm-row { display: flex; align-items: center; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--border); }
+    .arm-row:last-child { border-bottom: 0; }
+    .arm-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: .92rem; }
+    .arm-count { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+    .arm-delete { min-width: 72px; padding: .35rem .7rem; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: #dc2626; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+    .arm-delete:hover:not(:disabled), .arm-delete:focus-visible { border-color: #dc2626; background: rgba(220,38,38,.08); }
+    .arm-delete:disabled { color: var(--muted); opacity: .5; cursor: not-allowed; }
+    .arm-foot { display: flex; justify-content: flex-end; padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
 
     /* --- Modal --- */
     .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 200; display: flex; align-items: flex-start; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; padding: 1rem; overflow-y: auto; }
@@ -423,6 +449,53 @@
     .btn.btn-export:hover { background: #1d4ed8; border-color: transparent; }
     .save-split-wrap .btn.btn-save-main:hover, .save-split-wrap .btn.btn-save-arrow:hover { transform: none; }
 
+    /* ===== Pers & Duties split control ===== */
+    .pers-split-wrap { position: relative; display: inline-flex; flex-shrink: 0; color: #fff; font-weight: 600; }
+    .pers-label { display: inline-flex; align-items: center; padding: .6rem .85rem; background: #4f46e5; border-radius: 8px 0 0 8px; font-size: .9rem; white-space: nowrap; cursor: default; user-select: none; }
+    .pers-arrow { display: inline-flex; align-items: center; padding: .6rem .5rem; background: #4338ca; color: #fff; border: 0; border-left: 1px solid rgba(255,255,255,.35); border-radius: 0 8px 8px 0; cursor: pointer; }
+    .pers-arrow:hover { background: #3730a3; }
+    .pers-arrow svg { transition: transform .2s; }
+    .pers-split-wrap.open .pers-arrow svg { transform: rotate(180deg); }
+    .pers-menu { display: none; position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; padding: .25rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 32px rgba(15,23,42,.14); z-index: 10060; }
+    .pers-split-wrap.open .pers-menu { display: block; }
+    .pers-menu .dropdown-item { width: 100%; border: 0; background: none; text-align: left; font: inherit; font-size: .9rem; font-weight: 500; color: var(--fg); white-space: nowrap; }
+    .pers-menu .dropdown-item:hover { background: var(--bg-secondary); }
+
+    /* ===== Duties ===== */
+    .duty-field { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--muted); }
+    .duty-editor .table-header { background: var(--accent-light); }
+    .duty-title-main { font-size: 1.25rem; font-weight: 700; color: var(--fg); }
+    .duty-range { font-size: .85rem; color: var(--muted); }
+    #dutySlots { padding: 1.25rem 1.5rem 1.5rem; background: var(--bg-secondary); }
+    .duty-group { font-size: .95rem; font-weight: 700; color: var(--fg); margin: 1.25rem 0 .6rem; }
+    .duty-group:first-child { margin-top: 0; }
+    .duty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: .75rem; }
+    .duty-card { display: flex; flex-direction: column; gap: .5rem; padding: .85rem; background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 10px; min-width: 0; }
+    .duty-card.empty { border-top-color: var(--muted); }
+    .duty-card-head { display: flex; justify-content: space-between; gap: .5rem; font-size: .85rem; font-weight: 700; color: var(--fg); }
+    .duty-card-head small { font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .duty-person { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem .5rem; background: var(--accent-light); border-radius: 8px; color: var(--fg); font-size: .85rem; }
+    .duty-person small { display: block; color: var(--muted); }
+    .duty-person button { border: 0; background: none; cursor: pointer; color: var(--danger); font-size: 1.2rem; line-height: 1; padding: .2rem .4rem; }
+    .duty-card select { width: 100%; margin-top: auto; }
+    .duty-preview-title { font-size: .95rem; font-weight: 700; color: var(--fg); margin: 1.5rem 0 0; text-align: center; }
+    .duty-sheet { max-width: fit-content; margin: .75rem auto 1.5rem; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(15,23,42,.1); padding: 2rem; background: #fff; color: #000; font-family: "Times New Roman", "Liberation Serif", serif; font-size: 11pt; line-height: 1.25; overflow-x: auto; }
+    .duty-sheet h2 { font-size: 11pt; font-weight: 700; margin: 0 0 3mm; }
+    .duty-sheet h3 { font-size: 11pt; font-weight: 400; text-decoration: underline; margin: 3mm 0 2.5mm; break-after: avoid; }
+    .duty-line { display: grid; grid-template-columns: 36mm 10mm 37mm 11mm 62mm 24mm; width: 180mm; }
+    .duty-line > span { min-width: 0; }
+    .duty-line > span:nth-child(-n+4) { white-space: nowrap; }
+    .duty-line .duty-title { grid-column: 1 / 4; }
+    .duty-block { margin-bottom: 3mm; break-inside: avoid; }
+    .duty-block.weekly { margin-bottom: 0; }
+    .duty-line.standby { grid-template-columns: 12mm 60mm 30mm; padding-left: 11mm; margin-bottom: .5mm; }
+    .duty-sheet .duty-standby-title { margin-top: 2mm; }
+    @media print {
+      body.printing-duties #duties { display: block !important; }
+      body.printing-duties #parade, body.printing-duties .duty-preview-title { display: none !important; }
+      body.printing-duties .duty-sheet { max-width: none; margin: 0; border: 0; box-shadow: none; padding: 0; overflow: visible; }
+    }
+
     /* ===== Save Split Button ===== */
     .save-split-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
     .save-split-wrap .btn-save-main {
@@ -455,7 +528,7 @@
       font-size: .78rem; font-weight: 600; color: var(--muted);
       display: flex; align-items: center; justify-content: space-between;
     }
-    .saved-states-dd-list { max-height: 320px; overflow-y: auto; }
+    .saved-states-dd-list { max-height: 200px; overflow-y: auto; }
     .saved-states-dd-list::-webkit-scrollbar { width: 4px; }
     .saved-states-dd-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     .saved-states-dd-item {
@@ -601,8 +674,24 @@
         gap: .75rem !important;
       }
     }
-
-</style>
+    @media screen {
+      .content-area:has(> #duties.active), .content-area:has(#duties.active) { overflow: hidden; display: flex; flex-direction: column; }
+      #duties.active { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .duty-editor { flex: 1; min-height: 0; }
+      .duty-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+    }
+    @media print {
+      body.printing-duties .duty-editor { display: block !important; border: 0; background: none; box-shadow: none; overflow: visible; }
+      body.printing-duties .duty-editor .table-header, body.printing-duties #dutySlots { display: none !important; }
+      body.printing-duties .duty-scroll { overflow: visible; }
+    }
+    #dutySaveBtn { animation: dutySaveBlink 1.2s ease-in-out infinite; }
+    #dutySaveBtn:hover, #dutySaveBtn:focus-visible { animation: none; }
+    @keyframes dutySaveBlink {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); opacity: 1; }
+      50% { box-shadow: 0 0 0 5px rgba(22, 163, 74, .45); opacity: .6; }
+    }
+  </style>
   <link rel="stylesheet" href="responsive.css" />
   <script src="neon-storage.js"></script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
@@ -638,7 +727,7 @@
       <div style="display:flex; align-items:center; gap:0.75rem;">
       <div>
           <div style="font-size:2rem; font-weight:700; color:#ffffff; line-height:1.2;">Personnel Management</div>
-          <div style="font-size:1.5rem; color:rgba(255,255,255,0.85);">Manage personnel records &amp; parade state</div>
+          <div style="font-size:1.5rem; color:rgba(255,255,255,0.85);">Manage personnel , parade state &amp; duty roster</div>
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:0.75rem;">
@@ -684,7 +773,7 @@
       <!-- Total Personnel summary — pinned between header and scrollable content -->
       <div id="personnelSummaryBar" class="horizontal-summary" style="border-radius:0; border-left:0; border-right:0; border-top:0; margin-bottom:0; flex-shrink:0;">
         <div class="summary-total-block">
-          <div style="font-size:0.75rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.25rem;">Total Personnel</div>
+          <div style="font-size:0.75rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.25rem;" id="totalLabel">Total Personnel</div>
           <div class="summary-total" onclick="clearFilter()" id="totalCount">0</div>
         </div>
         <div class="summary-breakdown">
@@ -694,6 +783,7 @@
           <div class="breakdown-item" title="National Service personnel" onclick="filterCategory('nationalservice')"><div class="breakdown-title">National Service</div><div class="breakdown-value" id="countNationalService">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span id="countNationalServiceMale">0</span></span><span class="sex-count sex-count-female">Female <span id="countNationalServiceFemale">0</span></span></div></div>
           <div class="breakdown-item" title="Internship personnel" onclick="filterCategory('intern')"><div class="breakdown-title">Internship</div><div class="breakdown-value" id="countInterns">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span id="countInternsMale">0</span></span><span class="sex-count sex-count-female">Female <span id="countInternsFemale">0</span></span></div></div>
         </div>
+        <button type="button" class="arm-add-btn" id="armAddBtn" onclick="openArmManager()" title="Manage ARM/SVC and categories" aria-label="Manage ARM/SVC and categories" style="display:none">+</button>
       </div>
       <div class="content-area">
         
@@ -727,20 +817,26 @@
                 </div>
                 
                 <div class="roster-filters" aria-label="Roster filters">
-                  <div class="roster-filter-wrap"><select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by ARM/SVC" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All ARM/SVC</option><option>Army</option><option>Navy</option><option>Air Force</option><option value="DCS">Def.Civ.Est</option><option value="Intern">Internship</option><option value="National Service">National Service</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelUnitFilter')" title="Clear ARM/SVC filter" aria-label="Clear ARM/SVC filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+                  <div class="roster-filter-wrap"><select id="personnelUnitFilter" class="form-select roster-filter" aria-label="Filter by ARM/SVC" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All ARM/SVC</option><option value="Military">Military only</option><option>Army</option><option>Navy</option><option>Air Force</option><option value="DCS">Def.Civ.Est</option><option value="Intern">Internship</option><option value="National Service">National Service</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelUnitFilter')" title="Clear ARM/SVC filter" aria-label="Clear ARM/SVC filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
                   <div class="roster-filter-wrap"><select id="personnelSexFilter" class="form-select roster-filter" aria-label="Filter by sex" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All Sex</option><option value="M">Male</option><option value="F">Female</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelSexFilter')" title="Clear sex filter" aria-label="Clear sex filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
                   <div class="roster-filter-wrap"><select id="personnelCellFilter" class="form-select roster-filter" aria-label="Filter by cell" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All Cells</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelCellFilter')" title="Clear cell filter" aria-label="Clear cell filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
                   <div class="roster-filter-wrap"><select id="personnelLocFilter" class="form-select roster-filter" aria-label="Filter by location" onchange="renderTable(); updateRosterFilterClearButtons()"><option value="">All Locations</option></select><button type="button" class="roster-filter-clear" onclick="clearRosterFilter('personnelLocFilter')" title="Clear location filter" aria-label="Clear location filter"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
                 </div>
                 <div class="roster-actions">
-                <!-- Parade State Button -->
-                <button class="btn btn-ghost btn-parade" onclick="switchView('parade')">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                  Parade State
-                </button>
+                <!-- Pers & Duties: static label + dropdown arrow -->
+                <div class="pers-split-wrap" id="persSplitWrap">
+                  <span class="pers-label">Pers &amp; Duties</span>
+                  <button type="button" class="pers-arrow" id="persArrow" onclick="togglePersMenu(event)" aria-label="Show Pers &amp; Duties options" aria-expanded="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="pers-menu" id="persMenu">
+                    <button type="button" class="dropdown-item" onclick="closePersMenu(); switchView('parade')">Parade State</button>
+                    <button type="button" class="dropdown-item" onclick="closePersMenu(); switchView('duties')">Duties</button>
+                  </div>
+                </div>
                 <!-- Save Parade State -->
                 <div class="save-split-wrap" id="saveSplitWrap">
-                  <button class="btn btn-ghost btn-save-color btn-save-main" onclick="saveParadeState()" title="Save current parade state (up to 31 saves; oldest removed automatically)">
+                  <button class="btn btn-ghost btn-save-color btn-save-main" onclick="saveParadeState()" title="Save current parade state (up to 14 saves; oldest removed automatically)">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                     Save
                   </button>
@@ -755,6 +851,8 @@
                     <div class="saved-states-dd-list" id="savedStatesDdList">
                       <div class="saved-states-dd-empty">No saved parade states yet.</div>
                     </div>
+                    <div class="saved-states-dd-header"><span>Saved Duties</span><span style="font-weight:400;font-size:.72rem;">Click a row to open</span></div>
+                    <div class="saved-states-dd-list" id="savedDutiesDdList"></div>
                   </div>
                 </div>
                 <!-- Import / Export -->
@@ -774,7 +872,7 @@
                 </div>
               </div>
             </div>
-            <div class="table-scroll-wrapper" role="region" aria-label="Personnel roster table; scroll horizontally to see all columns" tabindex="0">
+            <div class="table-scroll-wrapper" role="region" aria-label="Personnel roster table; scroll to see all rows and columns" tabindex="0">
             <table class="data-table">
               <thead>
                 <tr>
@@ -797,6 +895,26 @@
                 <!-- Rows injected via JS -->
               </tbody>
             </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW: DUTIES -->
+        <div id="duties" class="view-section">
+          <div class="table-container duty-editor">
+            <div class="table-header">
+              <div><div class="duty-title-main">Duties</div><div class="duty-range" id="dutyRange"></div></div>
+              <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
+                <label class="duty-field">Week starting <input type="date" id="dutyWeek" class="form-select" onchange="renderDuties()"></label>
+                <button type="button" class="btn btn-ghost btn-save-color" id="dutySaveBtn" onclick="saveDutyWeek()">Save</button>
+                <button type="button" class="btn btn-ghost" onclick="window.print()">Print</button>
+                <button type="button" class="btn btn-primary" onclick="switchView('personnel')">Back</button>
+              </div>
+            </div>
+            <div class="duty-scroll">
+              <div id="dutySlots"></div>
+              <div class="duty-preview-title">Print preview</div>
+              <div id="dutySheet" class="duty-sheet"></div>
             </div>
           </div>
         </div>
@@ -881,13 +999,14 @@
         <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:1rem;">
           <div>
             <label class="form-label">Category</label>
-            <select id="inputCategory" class="form-select" onchange="checkPrefixLogic()" required>
+            <select id="inputCategory" class="form-select" onchange="handleCategoryChange()" required>
               <option value="">Select Category</option>
               <option value="Officer">Officer</option>
               <option value="Soldier">Soldier</option>
               <option value="DCS">DCS</option>
               <option value="National Service">National Service</option>
               <option value="Intern">Internship</option>
+              <option value="__add__">+ Add category…</option>
             </select>
           </div>
           <div>
@@ -980,6 +1099,28 @@
     </div>
   </div>
 
+  <!-- Admin ARM/SVC manager -->
+  <div class="modal-overlay" id="armManagerModal" style="z-index:1200;display:none;" onclick="if(event.target===this)closeArmManager()" onkeydown="if(event.key==='Escape')closeArmManager()">
+    <div class="modal arm-modal" role="dialog" aria-modal="true" aria-labelledby="armManagerTitle">
+      <div class="arm-head">
+        <div>
+          <h3 id="armManagerTitle">Manage ARM/SVC &amp; categories</h3>
+          <p>Add a new one, or delete one with no personnel.</p>
+        </div>
+        <button type="button" class="action-btn" onclick="closeArmManager()" aria-label="Close">✕</button>
+      </div>
+      <div class="arm-add">
+        <input id="newArmName" class="form-input" type="text" maxlength="40" placeholder="New ARM/SVC name" aria-label="New ARM/SVC name" onkeydown="if(event.key==='Enter')addCustomArm()">
+        <button type="button" class="btn btn-primary" onclick="addCustomArm()">Add</button>
+      </div>
+      <ul id="armManagerList" class="arm-list"></ul>
+      <h4 style="margin:1rem 1.25rem .25rem; font-size:.95rem;">Added categories</h4>
+      <ul id="categoryManagerList" class="arm-list"></ul>
+      <div class="arm-foot"><button type="button" class="btn btn-ghost" onclick="closeArmManager()">Done</button></div>
+    </div>
+  </div>
+  </div>
+
   <!-- Floating Context Menu -->
   <div class="floating-dropdown" id="actionDropdown"></div>
 
@@ -1033,6 +1174,7 @@
       if (category === 'Officer') return OFFICER_RANKS;
       if (category === 'Soldier') return SOLDIER_RANKS;
       if (category === 'DCS') return DCS_RANKS;
+      if (getCustomCategories().includes(category)) return [...OFFICER_RANKS, ...SOLDIER_RANKS];
       return category ? ['N/A'] : [];
     }
     
@@ -1115,6 +1257,9 @@
         document.querySelectorAll('[onclick*="deletePersonnel"], [onclick*="confirmDelete"]').forEach(function(el){ el.style.display = 'none'; });
       }
       loadData();
+      refreshCustomArms();
+      refreshCustomCategories();
+      if (isPersonnelAdmin()) document.getElementById('armAddBtn').style.display = '';
       populatePersonnelCellSelect();
       populatePersonnelRosterFilters();
       initRankSelect();
@@ -1360,10 +1505,158 @@
       select.value='';updateRosterFilterClearButtons();renderTable();
     }
     function refreshParadeCellOptions() { populatePersonnelRosterFilters(); }
-    function openCellManager() {
-      if(!isPersonnelAdmin())return;renderPersonnelCellDirectory();const modal=document.getElementById('cellManagerModal');if(modal)modal.style.display='flex';
+    // --- Custom ARM/SVC ---
+    function getCustomArms() {
+      try { const v = JSON.parse(window.neonStorage?.getItem('dit_custom_arms') || '[]'); return Array.isArray(v) ? v.filter(Boolean).map(String) : []; }
+      catch (e) { return []; }
     }
-    function closeCellManager() { const modal=document.getElementById('cellManagerModal');if(modal)modal.style.display='none'; }
+    function saveCustomArms(arms) {
+      if (!isPersonnelAdmin()) { showToast('error', 'Only administrators can manage ARM/SVC.'); return false; }
+      try { window.neonStorage.setItem('dit_custom_arms', JSON.stringify(arms)); return true; }
+      catch (e) { console.error('ARM/SVC save failed', e); showToast('error', 'Could not save ARM/SVC. Check the connection.'); return false; }
+    }
+    const BUILTIN_ARMS = ['Army', 'Navy', 'Air Force'];
+    function getRemovedArms() {
+      try { const v = JSON.parse(window.neonStorage?.getItem('dit_removed_arms') || '[]'); return Array.isArray(v) ? v : []; }
+      catch (e) { return []; }
+    }
+    function saveRemovedArms(arms) {
+      if (!isPersonnelAdmin()) { showToast('error', 'Only administrators can manage ARM/SVC.'); return false; }
+      try { window.neonStorage.setItem('dit_removed_arms', JSON.stringify(arms)); return true; }
+      catch (e) { console.error('ARM/SVC save failed', e); showToast('error', 'Could not save ARM/SVC. Check the connection.'); return false; }
+    }
+    // Internship and National Service can be turned off; they stay visible while anyone is in them
+    const OPTIONAL_ARMS = ['Intern', 'National Service'];
+    function peopleInArm(name) {
+      return personnel.filter(p => normalizePersonnelUnit(p.arm) === name || (OPTIONAL_ARMS.includes(name) && getPersonnelEngagementType(p) === name));
+    }
+    function isArmHidden(name) { return getRemovedArms().includes(name) && !peopleInArm(name).length; }
+    function applyOptionalArms() {
+      OPTIONAL_ARMS.forEach(name => {
+        const hidden = isArmHidden(name);
+        ['personnelUnitFilter', 'inputArm', 'inputCategory'].forEach(id => {
+          const select = document.getElementById(id);
+          [...select.options].filter(o => o.value === name).forEach(o => { o.hidden = o.disabled = hidden; });
+          if (hidden && select.value === name) select.value = '';
+        });
+        const countId = name === 'Intern' ? 'countInterns' : 'countNationalService';
+        document.getElementById(countId).closest('.breakdown-item').style.display = hidden ? 'none' : '';
+      });
+    }
+    function refreshCustomArms() {
+      const arms = getCustomArms();
+      const removed = getRemovedArms();
+      ['personnelUnitFilter', 'inputArm'].forEach(id => {
+        [...(document.getElementById(id)?.options || [])].forEach(o => {
+          if (BUILTIN_ARMS.includes(o.value)) o.hidden = o.disabled = removed.includes(o.value);
+        });
+      });
+      ['personnelUnitFilter', 'inputArm'].forEach(id => {
+        const select = document.getElementById(id); if (!select) return;
+        const old = select.value;
+        select.querySelectorAll('[data-custom]').forEach(o => o.remove());
+        arms.forEach(name => { const o = new Option(name, name); o.dataset.custom = '1'; select.add(o); });
+        select.value = [...select.options].some(o => o.value === old) ? old : '';
+      });
+      const grid = document.querySelector('.summary-breakdown');
+      grid.querySelectorAll('[data-custom]').forEach(t => t.remove());
+      arms.forEach(name => {
+        const tile = document.createElement('div');
+        tile.className = 'breakdown-item';
+        tile.dataset.custom = name;
+        tile.innerHTML = '<div class="breakdown-title"></div><div class="breakdown-value">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span>0</span></span><span class="sex-count sex-count-female">Female <span>0</span></span></div>';
+        tile.firstChild.textContent = 'ARM/SVC: ' + name;
+        tile.onclick = () => {
+          const select = document.getElementById('personnelUnitFilter');
+          select.value = select.value === name ? '' : name;
+          updateRosterFilterClearButtons(); renderTable();
+        };
+        grid.appendChild(tile);
+      });
+    }
+    function renderArmManager() {
+      const host = document.getElementById('armManagerList'); host.innerHTML = '';
+      const fixed = ['DCS'];
+      const listed = [...BUILTIN_ARMS.filter(a => !getRemovedArms().includes(a)), ...getCustomArms(), ...fixed, ...OPTIONAL_ARMS.filter(a => !isArmHidden(a))];
+      const fromRecords = [...new Set(personnel.map(p => normalizePersonnelUnit(p.arm)).filter(a => a && !listed.includes(a)))];
+      [...listed, ...fromRecords].forEach(name => {
+        const shown = getPersonnelDisplayUnit({ arm: name });
+        const used = peopleInArm(name).length;
+        const row = document.createElement('li'); row.className = 'arm-row';
+        const label = document.createElement('span'); label.className = 'arm-name'; label.textContent = shown;
+        const count = document.createElement('span'); count.className = 'arm-count'; count.textContent = describeUse(peopleInArm(name));
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'arm-delete'; del.textContent = 'Delete';
+        const locked = fixed.includes(name);
+        if (locked) del.textContent = 'Fixed';
+        del.disabled = locked || used > 0; del.title = locked ? 'Used by Category, so it cannot be deleted' : used ? 'Move its personnel first' : 'Delete ' + shown;
+        del.setAttribute('aria-label', locked ? shown + ' cannot be deleted' : 'Delete ' + shown);
+        del.onclick = () => removeCustomArm(name);
+        row.append(label, count, del); host.appendChild(row);
+      });
+      renderCategoryManager();
+    }
+    function describeUse(people) {
+      const posted = people.filter(p => p.status === 'Posted').length;
+      return people.length + ' personnel' + (posted ? ` (${posted} posted)` : '');
+    }
+    function renderCategoryManager() {
+      const host = document.getElementById('categoryManagerList'); host.innerHTML = '';
+      const names = getCustomCategories();
+      if (!names.length) host.innerHTML = '<li class="arm-row"><span class="arm-count">No added categories.</span></li>';
+      names.forEach(name => {
+        const people = personnel.filter(p => p.category === name);
+        const row = document.createElement('li'); row.className = 'arm-row';
+        const label = document.createElement('span'); label.className = 'arm-name'; label.textContent = name;
+        const count = document.createElement('span'); count.className = 'arm-count'; count.textContent = describeUse(people);
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'arm-delete'; del.textContent = 'Delete';
+        del.disabled = people.length > 0; del.title = people.length ? 'Move its personnel first' : 'Delete ' + name;
+        del.setAttribute('aria-label', 'Delete category ' + name);
+        del.onclick = () => removeCustomCategory(name);
+        row.append(label, count, del); host.appendChild(row);
+      });
+    }
+    function removeCustomCategory(name) {
+      if (!isPersonnelAdmin()) return;
+      if (personnel.some(p => p.category === name)) { showToast('error', name + ' has personnel. Move them before removing it.'); return; }
+      if (!confirm('Delete the category ' + name + '?')) return;
+      try {
+        window.neonStorage.setItem('dit_custom_categories', JSON.stringify(getCustomCategories().filter(c => c !== name)))
+          ?.catch(() => showToast('error', 'The category was not deleted on the server. Check the connection.'));
+      } catch (e) { console.error('Category delete failed', e); showToast('error', 'Could not delete the category.'); return; }
+      if (currentFilter?.value === 'custom:' + name) currentFilter = null;
+      refreshCustomCategories(); renderArmManager(); renderTable();
+    }
+    function openArmManager() {
+      if (!isPersonnelAdmin()) return;
+      renderArmManager();
+      document.getElementById('armManagerModal').style.display = 'flex'; document.getElementById('armManagerModal').classList.add('active');
+      document.getElementById('newArmName').focus();
+    }
+    function closeArmManager() { document.getElementById('armManagerModal').style.display = 'none'; document.getElementById('armManagerModal').classList.remove('active'); }
+    function addCustomArm() {
+      const input = document.getElementById('newArmName');
+      const name = input.value.trim().replace(/\s+/g, ' ');
+      if (!name) { showToast('error', 'Enter an ARM/SVC name first.'); return; }
+      const key = normalizePersonnelUnit(name).toLowerCase();
+      const taken = [...document.getElementById('inputArm').options].some(o => o.value && !o.disabled && (o.value.toLowerCase() === key || o.text.toLowerCase() === key));
+      if (taken) { showToast('info', 'That ARM/SVC already exists.'); return; }
+      const builtin = [...BUILTIN_ARMS, ...OPTIONAL_ARMS].find(a => a.toLowerCase() === key);
+      if (builtin ? !saveRemovedArms(getRemovedArms().filter(a => a !== builtin)) : !saveCustomArms([...getCustomArms(), name])) return;
+      input.value = ''; refreshCustomArms(); renderArmManager(); renderTable();
+      showToast('success', name + ' added.');
+    }
+    function removeCustomArm(name) {
+      if (peopleInArm(name).length) { showToast('error', name + ' has personnel. Move them before removing it.'); return; }
+      if (!confirm('Delete ' + name + ' from ARM/SVC?')) return;
+      if (BUILTIN_ARMS.includes(name) || OPTIONAL_ARMS.includes(name) ? !saveRemovedArms([...getRemovedArms(), name]) : !saveCustomArms(getCustomArms().filter(a => a !== name))) return;
+      refreshCustomArms(); renderArmManager(); renderTable();
+    }
+    function openCellManager() {
+      if(!isPersonnelAdmin())return;renderPersonnelCellDirectory();const modal=document.getElementById('cellManagerModal');if(modal){modal.style.display='flex';modal.classList.add('active');}
+    }
+    function closeCellManager() { const modal=document.getElementById('cellManagerModal');if(modal){modal.style.display='none';modal.classList.remove('active');} }
     function renderPersonnelCellDirectory() {
       const host=document.getElementById('personnelCellDirectoryList');if(!host)return;host.innerHTML='';
       getPersonnelCellDirectory().forEach(cell=>{const tag=document.createElement('span');tag.textContent=cell;tag.style.cssText='padding:.45rem .7rem;border:1px solid var(--border);border-radius:999px;background:var(--bg-secondary);font-size:.82rem';host.appendChild(tag);});
@@ -1380,8 +1673,50 @@
         const existing = JSON.parse(window.neonStorage.getItem('dit_admin_personnel_notifications') || '[]');
         const actor = (() => { try { return JSON.parse(sessionStorage.getItem('loggedInUser') || '{}'); } catch(e) { return {}; } })();
         existing.unshift({id:'personnel-'+Date.now()+'-'+Math.random().toString(36).slice(2,7), type, module:'Personnel Management', record, actorName:actor.username || actor.fullName || actor.email || record.addedBy, createdAt:new Date().toISOString(), read:false});
-        window.neonStorage.setItem('dit_admin_personnel_notifications', JSON.stringify(existing.slice(0,300)));
+        window.neonStorage.setItem('dit_admin_personnel_notifications', JSON.stringify(trimQueue(existing)));
       } catch(e) { console.warn('Admin notification could not be saved', e); }
+    }
+
+    function wasDismissed(p) {
+      try {
+        const key = removalKey(p.no, p.name);
+        return JSON.parse(window.neonStorage.getItem('dit_admin_personnel_notifications') || '[]')
+          .some(item => item.type === 'personnel_added' && item.status === 'dismissed' && removalKey(item.record.serviceNo, item.record.name) === key);
+      } catch (e) { return false; }
+    }
+
+    // Sends imported people to Clothing's submissions panel in a single write.
+    // Skips anyone already in Clothing or already waiting for approval.
+    function submitImportedToClothing(people) {
+      try {
+        if (!window.neonStorage) return;
+        const queue = JSON.parse(window.neonStorage.getItem('dit_admin_personnel_notifications') || '[]');
+        const records = JSON.parse(window.neonStorage.getItem('military_clothing_db_v6') || '{}').records || [];
+        const actor = (() => { try { return JSON.parse(sessionStorage.getItem('loggedInUser') || '{}'); } catch(e) { return {}; } })();
+        const seen = new Set(records.filter(Boolean).map(r => removalKey(r.svcNo, r.name)));
+        queue.forEach(item => {
+          if (item.type === 'personnel_added' && item.status !== 'approved' && item.status !== 'dismissed') seen.add(removalKey(item.record.serviceNo, item.record.name));
+        });
+        const fresh = [];
+        people.forEach(p => {
+          const key = removalKey(p.no, p.name);
+          if (seen.has(key)) return;
+          seen.add(key);
+          fresh.push({ id: 'personnel-' + Date.now() + '-' + Math.random().toString(36).slice(2,7), type: 'personnel_added', module: 'Personnel Management',
+            record: { name: p.name, rank: p.rank, serviceNo: p.no, unit: getPersonnelDisplayUnit(p), sex: p.sex, contactNo: p.contactNo, location: p.loc, cell: p.cell, addedBy: getCurrentUserId() },
+            actorName: actor.username || actor.fullName || actor.email || getCurrentUserId(), createdAt: new Date().toISOString(), read: false });
+        });
+        if (fresh.length) window.neonStorage.setItem('dit_admin_personnel_notifications', JSON.stringify(trimQueue(fresh.concat(queue))));
+      } catch (e) {
+        console.warn('Imported personnel could not be submitted to Clothing', e);
+        showToast('error', 'Imported, but not sent to Clothing. Import the file again.');
+      }
+    }
+
+    // Keep every pending submission; only old, settled ones are dropped past 300.
+    function trimQueue(queue) {
+      let room = 300;
+      return queue.filter(item => (item.status !== 'approved' && item.status !== 'dismissed') || room-- > 0);
     }
 
     // Table groups: 1 Officer, 2 Soldier, 3 DCS, 4 National Service, 5 Internship
@@ -1412,6 +1747,49 @@
       const serviceDifference = aNo.localeCompare(bNo, undefined, { numeric: true });
       if (serviceDifference !== 0) return serviceDifference;
       return String(a.name || '').localeCompare(String(b.name || ''));
+    }
+
+    // --- Custom categories ---
+    function getCustomCategories() {
+      try { const v = JSON.parse(window.neonStorage?.getItem('dit_custom_categories') || '[]'); return Array.isArray(v) ? v.filter(Boolean).map(String) : []; }
+      catch (e) { return []; }
+    }
+    function refreshCustomCategories() {
+      const names = getCustomCategories();
+      const select = document.getElementById('inputCategory');
+      select.querySelectorAll('[data-custom]').forEach(o => o.remove());
+      const grid = document.querySelector('.summary-breakdown');
+      grid.querySelectorAll('[data-custom-cat]').forEach(t => t.remove());
+      names.forEach(name => {
+        const o = new Option(name, name); o.dataset.custom = '1';
+        select.insertBefore(o, select.querySelector('[value="__add__"]'));
+        const tile = document.createElement('div');
+        tile.className = 'breakdown-item';
+        tile.dataset.customCat = name;
+        tile.innerHTML = '<div class="breakdown-title"></div><div class="breakdown-value">0</div><div class="breakdown-sex-count"><span class="sex-count sex-count-male">Male <span>0</span></span><span class="sex-count sex-count-female">Female <span>0</span></span></div>';
+        tile.firstChild.textContent = name;
+        tile.onclick = () => filterCategory('custom:' + name);
+        grid.appendChild(tile);
+      });
+    }
+    function handleCategoryChange() {
+      const select = document.getElementById('inputCategory');
+      if (select.value === '__add__') {
+        select.value = '';
+        const name = (prompt('New category name') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+        if (name) {
+          const existing = [...select.options].find(o => o.value !== '__add__' && (o.value.toLowerCase() === name.toLowerCase() || o.text.toLowerCase() === name.toLowerCase()));
+          if (existing) select.value = existing.value;
+          else {
+            try {
+              window.neonStorage.setItem('dit_custom_categories', JSON.stringify([...getCustomCategories(), name]));
+              refreshCustomCategories(); select.value = name; renderTable();
+              showToast('success', name + ' added.');
+            } catch (e) { console.error('Category save failed', e); showToast('error', 'Could not save the category. Check the connection.'); }
+          }
+        }
+      }
+      checkPrefixLogic();
     }
 
     function initRankSelect() {
@@ -1508,16 +1886,12 @@
         if (currentFilter) {
           if (currentFilter.type === 'status') matchesFilter = (effectiveStatus === currentFilter.value);
           if (currentFilter.type === 'category') {
-            if (currentFilter.value === 'officer') matchesFilter = OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS';
-            if (currentFilter.value === 'soldier') matchesFilter = !OFFICER_RANKS.includes(p.rank) && p.arm !== 'DCS';
-            if (currentFilter.value === 'dcs') matchesFilter = normalizePersonnelUnit(p.arm) === 'DCS';
-            if (currentFilter.value === 'intern') matchesFilter = getPersonnelEngagementType(p) === 'Intern';
-            if (currentFilter.value === 'nationalservice') matchesFilter = getPersonnelEngagementType(p) === 'National Service';
+            matchesFilter = effectiveStatus !== 'Posted' && getCategoryKey(p) === currentFilter.value;
           }
         }
 
         const uf=document.getElementById('personnelUnitFilter')?.value||'', sf=document.getElementById('personnelSexFilter')?.value||'', cf=document.getElementById('personnelCellFilter')?.value||'';
-        if(uf && normalizePersonnelUnit(p.arm)!==uf)matchesFilter=false;
+        if(!matchesUnitFilter(p, uf))matchesFilter=false;
         if(sf && normalizePersonnelSex(p.sex)!==sf)matchesFilter=false;
         if(cf && normalizePersonnelCell(p.cell)!==normalizePersonnelCell(cf))matchesFilter=false;
         const lf=document.getElementById('personnelLocFilter')?.value||'';
@@ -1604,9 +1978,23 @@
       return '';
     }
 
+    function getCategoryKey(p) {
+      if (p.category && getCustomCategories().includes(p.category)) return 'custom:' + p.category;
+      if (normalizePersonnelUnit(p.arm) === 'DCS') return 'dcs';
+      const type = getPersonnelEngagementType(p);
+      if (type === 'Intern') return 'intern';
+      if (type === 'National Service') return 'nationalservice';
+      return OFFICER_RANKS.includes(p.rank) ? 'officer' : 'soldier';
+    }
+
     function updateStats() {
+      applyOptionalArms();
       // Total Personnel counts should exclude 'Posted' personnel
-      const activePersonnel = personnel.filter(p => p.status !== 'Posted');
+      // The summary bar also follows the ARM/SVC dropdown
+      const unitSelect = document.getElementById('personnelUnitFilter');
+      const unit = unitSelect?.value || '';
+      const activePersonnel = personnel.filter(p => p.status !== 'Posted' && matchesUnitFilter(p, unit));
+      document.getElementById('totalLabel').textContent = unit ? `Total ${unit === 'Military' ? 'Military' : unitSelect.selectedOptions[0].text}` : 'Total Personnel';
       
       document.getElementById('totalCount').innerText = activePersonnel.length;
       
@@ -1619,13 +2007,13 @@
       });
 
       // Update Category Breakdown
-      const regularPersonnel = activePersonnel.filter(p => !['DCS','Intern','National Service'].includes(normalizePersonnelUnit(p.arm)));
+      const inCategory = key => activePersonnel.filter(p => getCategoryKey(p) === key);
       const categoryPersonnel = {
-        Officers: regularPersonnel.filter(p => OFFICER_RANKS.includes(p.rank)),
-        Soldiers: regularPersonnel.filter(p => !OFFICER_RANKS.includes(p.rank)),
-        DCS: activePersonnel.filter(p => normalizePersonnelUnit(p.arm) === 'DCS'),
-        Interns: activePersonnel.filter(p => getPersonnelEngagementType(p) === 'Intern'),
-        NationalService: activePersonnel.filter(p => getPersonnelEngagementType(p) === 'National Service')
+        Officers: inCategory('officer'),
+        Soldiers: inCategory('soldier'),
+        DCS: inCategory('dcs'),
+        Interns: inCategory('intern'),
+        NationalService: inCategory('nationalservice')
       };
       const countCategory = (category, countId) => {
         const people = categoryPersonnel[category];
@@ -1638,6 +2026,19 @@
       countCategory('DCS', 'countDCS');
       countCategory('Interns', 'countInterns');
       countCategory('NationalService', 'countNationalService');
+
+      document.querySelectorAll('.breakdown-item[data-custom-cat]').forEach(tile => {
+        const people = inCategory('custom:' + tile.dataset.customCat);
+        tile.querySelector('.breakdown-value').textContent = people.length;
+        tile.querySelector('.sex-count-male span').textContent = people.filter(p => normalizePersonnelSex(p.sex) === 'M').length;
+        tile.querySelector('.sex-count-female span').textContent = people.filter(p => normalizePersonnelSex(p.sex) === 'F').length;
+      });
+      document.querySelectorAll('.breakdown-item[data-custom]').forEach(tile => {
+        const people = activePersonnel.filter(p => normalizePersonnelUnit(p.arm) === tile.dataset.custom);
+        tile.querySelector('.breakdown-value').textContent = people.length;
+        tile.querySelector('.sex-count-male span').textContent = people.filter(p => normalizePersonnelSex(p.sex) === 'M').length;
+        tile.querySelector('.sex-count-female span').textContent = people.filter(p => normalizePersonnelSex(p.sex) === 'F').length;
+      });
     }
 
     function updateFilterBar(count) {
@@ -1647,7 +2048,7 @@
       document.querySelectorAll('.status-card').forEach(c => c.classList.remove('active-filter'));
       if (currentFilter) {
         bar.classList.add('visible');
-        tag.innerText = `Filter: ${currentFilter.value === 'dcs' ? 'Def.Civ.Est' : currentFilter.value}`;
+        tag.innerText = `Filter: ${currentFilter.value === 'dcs' ? 'Def.Civ.Est' : currentFilter.value.replace(/^custom:/, '')}`;
         countSpan.innerText = count;
         if(currentFilter.type === 'status') {
            const card = document.getElementById(`card-${currentFilter.value}`);
@@ -1683,6 +2084,8 @@
       if (v === 'navy') return 'Navy';
       if (v === 'air force' || v === 'airforce') return 'Air Force';
       if (v === 'dcs' || v === 'dce' || v.replace(/[^a-z]/g, '') === 'defcivest') return 'DCS';
+      const custom = getCustomArms().find(a => a.toLowerCase().replace(/\s+/g, ' ') === v);
+      if (custom) return custom;
       return String(value || '').trim();
     }
     function getPersonnelDisplaySex(person) {
@@ -1702,6 +2105,13 @@
 
     // Returns the filtered, sorted list of personnel currently shown in the parade table.
     // All parade-related functions use this so the saved snapshot matches the screen exactly.
+    // "Military only" covers the three services; other values match one ARM/SVC
+    function matchesUnitFilter(person, filter) {
+      if (!filter) return true;
+      const unit = normalizePersonnelUnit(person.arm);
+      return filter === 'Military' ? ['Army', 'Navy', 'Air Force'].includes(unit) : unit === filter;
+    }
+
     function getActiveParadeData() {
       // A saved parade state is loaded: use exactly the people and statuses that were saved
       if (snapshotOverlay) {
@@ -1718,7 +2128,7 @@
         .sort(comparePersonnelTableOrder)
         .filter(p =>
           p.status !== 'Posted' &&
-          (!unitFilter || normalizePersonnelUnit(p.arm) === unitFilter) &&
+          matchesUnitFilter(p, unitFilter) &&
           (!sexFilter  || normalizePersonnelSex(p.sex)  === sexFilter) &&
           (!cellFilter || normalizePersonnelCell(p.cell) === normalizePersonnelCell(cellFilter)) &&
           (!locFilter  || String(p.loc || '').trim().toLowerCase() === locFilter)
@@ -1788,7 +2198,7 @@
       document.getElementById('printDateDisplay').innerText = 'Date: ' + printDate;
       const summary = document.getElementById('paradeSelectionSummary');
       if (snapshotOverlay && summary) summary.textContent = 'Saved state filters: ' + (snapshotOverlay.filterLabel || '');
-      else if (summary) summary.textContent = 'Filters: ' + (unitFilter || 'All units') + ' · ' + (sexFilter === 'M' ? 'Male' : sexFilter === 'F' ? 'Female' : 'All sex') + ' · ' + (cellFilter || 'All cells') + ' · ' + locName;
+      else if (summary) summary.textContent = 'Filters: ' + (unitFilter === 'Military' ? 'Military only' : unitFilter || 'All units') + ' · ' + (sexFilter === 'M' ? 'Male' : sexFilter === 'F' ? 'Female' : 'All sex') + ' · ' + (cellFilter || 'All cells') + ' · ' + locName;
       const activeData = getActiveParadeData();
       const counts = {};
       PARADE_COLUMNS.forEach(s => counts[s.value] = 0);
@@ -1995,7 +2405,8 @@
           if (idx.no < 0 || idx.name < 0) throw new Error('Missing SVC NO. or NAME column');
 
           const validStatuses = STATUS_CONFIG.map(s => s.value);
-          let added = 0, updated = 0;
+          const known = new Map(personnel.map(p => [removalKey(p.no, p.name), p]));
+          const fresh = [], existing = new Map(), queued = new Set();
           rows.slice(1).forEach((r, i) => {
             const get = k => idx[k] >= 0 ? String(r[idx[k]] ?? '').trim() : '';
             const no = get('no'), name = get('name');
@@ -2005,17 +2416,32 @@
             const status = validStatuses.find(v => v.toLowerCase() === get('status').toLowerCase()) || 'Present';
             const importedArm = get('arm') || 'Army';
             const rec = { no, rank: get('rank'), name, sex, arm: importedArm === 'DCE' ? 'DCS' : normalizePersonnelUnit(importedArm), loc: get('loc'), cell: get('cell'), contactNo: get('contactNo'), status, sourceModule: 'personnel' };
-            restorePersonnel(no, name);
-            const existing = personnel.find(p => p.no === no);
-            if (existing) { Object.assign(existing, rec); updated++; }
-            else { personnel.push({ id: Date.now() + i, ...rec }); added++; }
+            const key = removalKey(no, name);
+            if (known.has(key)) existing.set(key, known.get(key));
+            else if (!queued.has(key)) { queued.add(key); fresh.push({ id: Date.now() + i, ...rec }); }
           });
-          saveData();
+          // People already on record who never reached Clothing are still submitted, using their stored details.
+          const unsent = [...existing.values()].filter(p => p.sourceModule === 'personnel' && !wasDismissed(p));
+          if (existing.size) {
+            const list = [...existing.values()];
+            const lines = list.slice(0, 15).map(p => `• ${[p.rank, p.name].filter(Boolean).join(' ')} (${p.no})`);
+            if (list.length > 15) lines.push(`…and ${list.length - 15} more`);
+            const heading = `${list.length} already in Personnel (will not be changed):\n\n${lines.join('\n')}\n\n`;
+            if (!fresh.length) {
+              window.alert(heading + 'There is no one new to import.');
+              submitImportedToClothing(unsent);
+              return;
+            }
+            if (!window.confirm(heading + `Import the ${fresh.length} new personnel?`)) return;
+          }
+          fresh.forEach(p => { restorePersonnel(p.no, p.name); personnel.push(p); });
+          if (!saveData()) return;
+          submitImportedToClothing(fresh.concat(unsent));
           refreshPersonnelDatalists();
           refreshParadeCellOptions();
           renderTable();
           renderStatusGrid();
-          showToast('success', `Import complete: ${added} added, ${updated} updated`);
+          showToast('success', `Import complete: ${fresh.length} added, ${existing.size} already existed`);
         } catch (err) {
           showToast('error', 'Import failed: check the CSV or Excel format');
         }
@@ -2182,6 +2608,7 @@
         const normalizedRank = String(data.rank || '').trim().toUpperCase();
         const normalizedSex = normalizePersonnelSex(data.sex);
         let category = ['Intern','National Service'].includes(normalizedArm) ? normalizedArm : (normalizedArm === 'DCS' ? 'DCS' : (OFFICER_RANKS.includes(normalizedRank) ? 'Officer' : 'Soldier'));
+        if (getCustomCategories().includes(data.category)) category = data.category;
         document.getElementById('inputCategory').value = category;
         document.getElementById('inputNo').value = String(data.no || '').replace(/^GH\//i, '');
         document.getElementById('inputArm').value = normalizedArm;
@@ -2204,7 +2631,7 @@
         const rankSelect = document.getElementById('inputRank');
         const normalizedArm = normalizePersonnelUnit(data.arm);
         const normalizedRank = String(data.rank || '').trim().toUpperCase();
-        const availableRanks = isNoRankCategory(normalizedArm) ? ['N/A'] : (normalizedArm === 'DCS' ? DCS_RANKS : (OFFICER_RANKS.includes(normalizedRank) ? OFFICER_RANKS : SOLDIER_RANKS));
+        const availableRanks = getCustomCategories().includes(data.category) ? getRankOptionsForCategory(data.category) : isNoRankCategory(normalizedArm) ? ['N/A'] : (normalizedArm === 'DCS' ? DCS_RANKS : (OFFICER_RANKS.includes(normalizedRank) ? OFFICER_RANKS : SOLDIER_RANKS));
         const matchedRank = availableRanks.find(r => r.toUpperCase() === normalizedRank);
         if (matchedRank) {
           rankSelect.value = matchedRank;
@@ -2334,11 +2761,11 @@
       if (editId) {
         const index = personnel.findIndex(p => p.id == editId);
         if (index !== -1) {
-          personnel[index] = { ...personnel[index], no: finalNo, rank, arm, name, sex, loc, cell, contactNo, personnelType: engagementType || personnel[index].personnelType || '', userId: currentUserId };
+          personnel[index] = { ...personnel[index], no: finalNo, rank, arm, category: getCustomCategories().includes(category) ? category : '', name, sex, loc, cell, contactNo, personnelType: engagementType || personnel[index].personnelType || '', userId: currentUserId };
           logActivity('Personnel updated', rank + ' ' + name + ' (' + finalNo + ') — ' + getPersonnelDisplayUnit({ arm }) + ', ' + loc);
         }
       } else {
-        personnel.push({ id: Date.now(), no: finalNo, rank, arm, name, sex, loc, cell, contactNo, personnelType: engagementType, status: 'Present', userId: currentUserId, sourceModule: 'personnel' });
+        personnel.push({ id: Date.now(), no: finalNo, rank, arm, category: getCustomCategories().includes(category) ? category : '', name, sex, loc, cell, contactNo, personnelType: engagementType, status: 'Present', userId: currentUserId, sourceModule: 'personnel' });
         logActivity('Personnel added', rank + ' ' + name + ' (' + finalNo + ') — ' + getPersonnelDisplayUnit({ arm }) + ', ' + loc);
       }
       if (!saveData()) return;
@@ -2363,7 +2790,7 @@
       
       if(viewId === 'personnel' && navTabs[0]) navTabs[0].classList.add('active');
       if(viewId === 'jobs' && navTabs[1]) navTabs[1].classList.add('active');
-      if(viewId === 'parade' && navTabs[0]) navTabs[0].classList.add('active');
+      if((viewId === 'parade' || viewId === 'duties') && navTabs[0]) navTabs[0].classList.add('active');
 
       // Show/hide the pinned summary bar — only relevant on the personnel view
       const summaryBar = document.getElementById('personnelSummaryBar');
@@ -2373,6 +2800,14 @@
       if(viewId !== 'personnel' && viewId !== 'parade' && snapshotOverlay) { snapshotOverlay = null; activeSnapshotIndex = null; }
 
       if(viewId === 'parade') { renderParadeTable(); }
+      if(viewId === 'duties') {
+        renderDuties();
+        // Pick up changes saved by other users before editing
+        window.neonStorage?.flush?.()
+          .then(() => window.neonStorage.refreshKey?.(DUTY_KEY))
+          .then(renderDuties)
+          .catch(e => console.warn('Could not refresh duties:', e));
+      }
     }
 
     // --- Toast ---
@@ -2419,7 +2854,8 @@
 
     // ===== SAVED PARADE STATE =====
     const PARADE_SAVE_KEY = 'dit_saved_parade_states_v1';
-    const PARADE_MAX_SAVES = 31;
+    const PARADE_MAX_SAVES = 14;
+    const DUTY_MAX_SAVES = 14;
     let activeSnapshotIndex = null; // index into the saved list currently loaded, null = live
 
     function getSavedParadeStates() {
@@ -2452,7 +2888,7 @@
       const locFilter  = locSelect?.value || '';
       const locName    = locFilter ? (locSelect.selectedOptions[0]?.text || locFilter) : '';
       const filterLabel = [
-        unitFilter || 'All units',
+        unitFilter === 'Military' ? 'Military only' : unitFilter || 'All units',
         sexFilter === 'M' ? 'Male' : sexFilter === 'F' ? 'Female' : 'All sex',
         cellFilter || 'All cells',
         locName    || 'All locations'
@@ -2626,6 +3062,235 @@
         : `<span class="saved-filter-active">${esc(part)}</span>`).join(' · ');
     }
 
+    // ===== PERS & DUTIES DROPDOWN =====
+    function setPersMenu(open) {
+      document.getElementById('persSplitWrap').classList.toggle('open', open);
+      document.getElementById('persArrow').setAttribute('aria-expanded', String(open));
+    }
+    function closePersMenu() { setPersMenu(false); }
+    function togglePersMenu(event) {
+      const open = !document.getElementById('persSplitWrap').classList.contains('open');
+      closeActionMenu();
+      closeSavedStatesDropdown();
+      setPersMenu(open);
+    }
+    // Capture phase, so clicks on other menu buttons also close this one
+    document.addEventListener('click', e => { if (!e.target.closest('#persSplitWrap')) closePersMenu(); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePersMenu(); });
+
+    // ===== DUTIES =====
+    const DUTY_KEY = 'dit_duty_rosters_v1';
+    const DUTY_ROLES = [
+      ['officer', 'Field Officer'],
+      ['fsnco', 'Field Senior Non-Commission Officer'],
+      ['orderly', 'Weekly Orderly / Personal Assistant'],
+      ['driver', 'Weekly Duty Driver']
+    ];
+    function getDutyStore() {
+      const raw = window.neonStorage ? window.neonStorage.getItem(DUTY_KEY) : null;
+      const data = raw ? JSON.parse(raw) : {};
+      if (!data.weeks) data.weeks = {};
+      return data;
+    }
+    function setDutyStore(data) {
+      try {
+        window.neonStorage.setItem(DUTY_KEY, JSON.stringify(data))?.catch(() =>
+          showToast('error', 'Duties were NOT saved to the server. Check the connection and make the change again.'));
+        return true;
+      }
+      catch (e) { console.error(e); showToast('error', 'Duties could not be saved. Check the connection.'); return false; }
+    }
+    function canEditDuties() {
+      try {
+        const u = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null');
+        return isPersonnelAdmin() || !!u?.modules?.personnel?.edit;
+      } catch (e) { return false; }
+    }
+    function dutyDate(start, offset) {
+      const [y, m, d] = start.split('-').map(Number);
+      const date = new Date(y, m - 1, d + offset);
+      const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+      const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      return `${days[date.getDay()]} ${String(date.getDate()).padStart(2,'0')} ${months[date.getMonth()]} ${String(date.getFullYear()).slice(2)}`;
+    }
+    function dutyEsc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    }
+    function dutyWeekStart() {
+      const input = document.getElementById('dutyWeek');
+      if (!input.value) {
+        const d = new Date();
+        d.setDate(d.getDate() + ((8 - d.getDay()) % 7));
+        input.value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      }
+      return input.value;
+    }
+    function dutySlot(week, key) { return week[key] || []; }
+    // Fills duty technician days from saved weeks that cover the same date.
+    // Only untouched days are filled, so names you remove stay removed.
+    function carryDutyTechs(data, start) {
+      const dayNo = v => { const [y, m, d] = v.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+      const saved = data.saved || {};
+      const others = Object.keys(saved).filter(s => s !== start)
+        .sort((a, b) => saved[b].savedAt.localeCompare(saved[a].savedAt)); // newest save wins
+      const week = data.weeks[start] || {};
+      for (let i = 0; i <= 7; i++) {
+        if (week['tech' + i]) continue;
+        for (const other of others) {
+          const j = dayNo(start) + i - dayNo(other);
+          const list = j >= 0 && j <= 7 ? data.weeks[other]?.['tech' + j] : null;
+          if (list?.length) {
+            week['tech' + i] = list.map(x => ({ ...x }));
+            data.weeks[start] = week;
+            break;
+          }
+        }
+      }
+    }
+    function changeDuty(key, addId, removeIndex) {
+      if (!canEditDuties()) return;
+      const start = dutyWeekStart();
+      const data = getDutyStore();
+      carryDutyTechs(data, start);
+      const week = data.weeks[start] || (data.weeks[start] = {});
+      const list = week[key] || (week[key] = []);
+      if (addId) {
+        const p = personnel.find(x => String(x.id) === addId);
+        if (!p || list.some(x => x.id === addId)) return;
+        list.push({ id: addId, no: p.no || '', rank: p.rank || '', name: p.name || '', contact: p.contactNo || '' });
+      } else {
+        list.splice(removeIndex, 1);
+      }
+      if (setDutyStore(data)) {
+        logActivity('duties', `Updated duties for week starting ${start}`);
+        renderDuties();
+      }
+    }
+    // Saved duties are listed by week in the Save button's dropdown
+    function saveDutyWeek() {
+      if (!canEditDuties()) return;
+      const start = dutyWeekStart();
+      const data = getDutyStore();
+      carryDutyTechs(data, start);
+      if (!Object.values(data.weeks[start] || {}).some(list => list.length)) {
+        showToast('error', 'Add at least one person before saving.');
+        return;
+      }
+      data.saved = data.saved || {};
+      data.saved[start] = { savedAt: new Date().toISOString(), by: getCurrentUserId() };
+      // Keep the most recently saved weeks in the list; rosters themselves are not deleted
+      Object.keys(data.saved)
+        .sort((a, b) => data.saved[b].savedAt.localeCompare(data.saved[a].savedAt))
+        .slice(DUTY_MAX_SAVES)
+        .forEach(old => delete data.saved[old]);
+      if (setDutyStore(data)) {
+        logActivity('duties', `Saved duties for week starting ${start}`);
+        showToast('success', `Duties saved — ${Object.keys(data.saved).length}/${DUTY_MAX_SAVES} slots used`);
+      }
+    }
+    function renderSavedDutiesDdList() {
+      const list = document.getElementById('savedDutiesDdList');
+      let saved;
+      try { saved = getDutyStore().saved || {}; }
+      catch (e) { list.innerHTML = '<div class="saved-states-dd-empty">Saved duties could not be read.</div>'; return; }
+      const weeks = Object.keys(saved).sort().reverse();
+      list.innerHTML = weeks.length ? '' : '<div class="saved-states-dd-empty">No saved duties yet.</div>';
+      weeks.forEach(start => {
+        const item = document.createElement('div');
+        item.className = 'saved-states-dd-item';
+        item.innerHTML = `<div class="saved-states-dd-item-info"><div class="saved-states-dd-item-date">${dutyDate(start, 0)} to ${dutyDate(start, 7)}</div><div class="saved-states-dd-item-meta">Saved ${new Date(saved[start].savedAt).toLocaleDateString('en-GB')} by ${dutyEsc(saved[start].by)}</div></div>`;
+        item.onclick = () => {
+          closeSavedStatesDropdown();
+          document.getElementById('dutyWeek').value = start;
+          switchView('duties');
+        };
+        if (canEditDuties()) {
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = '\u00d7';
+          remove.title = 'Remove from saved list';
+          remove.setAttribute('aria-label', 'Remove from saved list');
+          remove.style.cssText = 'border:0;background:none;cursor:pointer;color:var(--danger);font-size:1.2rem;';
+          remove.onclick = event => {
+            event.stopPropagation();
+            const data = getDutyStore();
+            delete data.saved[start];
+            if (setDutyStore(data)) renderSavedDutiesDdList();
+          };
+          item.appendChild(remove);
+        }
+        list.appendChild(item);
+      });
+    }
+
+    function renderDuties() {
+      const start = dutyWeekStart();
+      let data;
+      try { data = getDutyStore(); }
+      catch (e) { showToast('error', 'Saved duties could not be read.'); return; }
+      carryDutyTechs(data, start);
+      const week = data.weeks[start] || {};
+      const edit = canEditDuties();
+      document.getElementById('dutySaveBtn').style.display = edit ? '' : 'none';
+
+      // Editor
+      const people = [...personnel].sort(comparePersonnelTableOrder);
+      const card = (key, label, title, note) => {
+        const list = dutySlot(week, key);
+        const names = list.map((x, i) => `<div class="duty-person"><span>${dutyEsc(x.rank)} ${dutyEsc(x.name)}<small>${dutyEsc(x.no)}</small></span>${edit ? `<button type="button" onclick="changeDuty('${key}', null, ${i})" aria-label="Remove ${dutyEsc(x.name)}">&times;</button>` : ''}</div>`).join('');
+        const options = people.filter(p => !list.some(x => x.id === String(p.id)))
+          .map(p => `<option value="${dutyEsc(p.id)}">${dutyEsc(p.rank)} ${dutyEsc(p.name)} (${dutyEsc(p.no)})</option>`).join('');
+        const picker = edit ? `<select class="form-select" aria-label="Add to ${dutyEsc(label)}" onchange="changeDuty('${key}', this.value)"><option value="">+ Add personnel</option>${options}</select>` : '';
+        const status = list.length ? (note || '') : 'Not assigned';
+        return `<div class="duty-card${list.length ? '' : ' empty'}"><div class="duty-card-head"><span>${dutyEsc(title || label)}</span><small>${status}</small></div>${names}${picker}</div>`;
+      };
+      const techDays = [0,1,2,3,4,5,6,7];
+      document.getElementById('dutyRange').textContent = `${dutyDate(start, 0)} to ${dutyDate(start, 7)}, 0700 hrs`;
+      document.getElementById('dutySlots').innerHTML =
+        '<div class="duty-group">Weekly posts</div><div class="duty-grid">' +
+        DUTY_ROLES.map(([k, label]) => card(k, label)).join('') +
+        '</div><div class="duty-group">Duty technicians</div><div class="duty-grid">' +
+        techDays.map(i => card('tech' + i, `Duty Technicians: ${dutyDate(start, i)}`, dutyDate(start, i))).join('') +
+        '</div><div class="duty-group">Standby</div><div class="duty-grid">' +
+        card('standby', 'Standby', '', `${dutySlot(week, 'standby').length} listed`) + '</div>';
+
+      // Printable sheet
+      const phone = x => x && x.contact ? `(${dutyEsc(x.contact)})` : '';
+      const who = (x, officer) => {
+        if (!x) return '';
+        if (!officer) return `${dutyEsc(x.no)} ${dutyEsc(x.rank)} ${dutyEsc(x.name)}`;
+        const no = /^GH\//i.test(x.no) || !x.no || x.no === 'N/A' ? x.no : 'GH/' + x.no;
+        return `${dutyEsc(x.rank)} ${dutyEsc(x.name)}${no ? ` (${dutyEsc(no)})` : ''}`;
+      };
+      // One block per duty; dates sit on the first line, further names stack beneath
+      const block = (from, to, list, cls = '') => `<div class="duty-block ${cls}">` + (list.length ? list : [null]).map((x, i) =>
+        `<div class="duty-line"><span>${i ? '' : from}</span><span>${i || !from ? '' : '-'}</span><span>${i ? '' : to}</span><span>${i || !to || cls ? '' : '-'}</span><span>${who(x)}</span><span>${phone(x)}</span></div>`).join('') + '</div>';
+      const officers = dutySlot(week, 'officer');
+      let html = '<h2><u>DUTIES</u></h2>' + (officers.length ? officers : [null]).map((x, i) =>
+        `<div class="duty-line"><span class="duty-title">${i ? '' : '<u>FIELD OFFICER</u>'}</span><span>${i ? '' : '-'}</span><span>${who(x, true)}</span><span>${phone(x)}</span></div>`).join('');
+      DUTY_ROLES.slice(1).forEach(([k, label]) => {
+        const title = k === 'fsnco' ? 'FIELD SENIOR NON \u2013 COMMISSION OFFICER' : label.toUpperCase();
+        html += `<h3>${dutyEsc(title)}</h3>` + block(dutyDate(start, 0), `${dutyDate(start, 7)} 0700 HRS -`, dutySlot(week, k), 'weekly');
+      });
+      html += '<h3>DUTY TECHNICIANS</h3>' + techDays.map(i =>
+        block(dutyDate(start, i), dutyDate(start, i + 1), dutySlot(week, 'tech' + i))).join('');
+      html += '<h2 class="duty-standby-title"><u>STANDBY</u></h2>' + dutySlot(week, 'standby').map((x, i) =>
+        `<div class="duty-line standby"><span>(${String.fromCharCode(97 + (i % 26))})</span><span>${who(x)}</span><span>${phone(x)}</span></div>`).join('');
+      document.getElementById('dutySheet').innerHTML = html;
+    }
+    // Duties print on A4 portrait; Parade State keeps its own landscape setting
+    const dutyPageStyle = document.createElement('style');
+    dutyPageStyle.textContent = '@page { size: A4 portrait; margin: 15mm; }';
+    window.addEventListener('beforeprint', () => {
+      const printing = document.getElementById('duties').classList.contains('active');
+      document.body.classList.toggle('printing-duties', printing);
+      if (printing) document.head.appendChild(dutyPageStyle);
+    });
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('printing-duties');
+      dutyPageStyle.remove();
+    });
+
     // ===== SAVED STATES TOOLBAR DROPDOWN =====
     function toggleSavedStatesDropdown(event) {
       event.stopPropagation();
@@ -2639,6 +3304,7 @@
         dd.classList.remove('open');
       } else {
         renderSavedStatesDdList();
+        renderSavedDutiesDdList();
         wrap.classList.add('open');
         dd.classList.add('open');
       }
