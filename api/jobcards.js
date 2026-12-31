@@ -9,9 +9,9 @@
 // GET    /api/jobcards/counter      - get next job number
 'use strict';
 
-const { getJobCardsSql } = require('./db/connections');
-const { ensureSchema }   = require('./db/schema');
-const { requireAuth, canAccess } = require('./db/session');
+const { getJobCardsSql } = require('../lib/db/connections');
+const { ensureSchema }   = require('../lib/db/schema');
+const { requireAuth, canAccess } = require('../lib/db/session');
 
 function sendJson(res, status, body) {
   res.setHeader('Content-Type', 'application/json');
