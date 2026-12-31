@@ -36,10 +36,8 @@ async function checkModule(module) {
   const start = Date.now();
   try {
     // Health checks are read-only: never create or alter schemas from a dashboard GET.
-    // Clothing currently persists through the shared legacy storage API,
-    // which is backed by the inventory Neon database.
-    const backingModule = module === 'clothing' ? 'inventory' : module;
-    const sql = getSql(backingModule);
+    // Each module card reads from that module's own database connection.
+    const sql = getSql(module);
     await sql`SELECT 1`;
     let details = {};
 
@@ -111,7 +109,7 @@ async function checkModule(module) {
     return {
       module,
       label: MODULE_LABELS[module] || module,
-      database: sanitizeUrl(DB_URLS[backingModule]),
+      database: sanitizeUrl(DB_URLS[module]),
       status: 'healthy',
       latencyMs: Date.now() - start,
       details,
@@ -120,7 +118,7 @@ async function checkModule(module) {
     return {
       module,
       label: MODULE_LABELS[module] || module,
-      database: sanitizeUrl(DB_URLS[backingModule]),
+      database: sanitizeUrl(DB_URLS[module]),
       status: 'error',
       latencyMs: Date.now() - start,
       error: String(err.message || err).slice(0, 300),
