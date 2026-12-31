@@ -106,8 +106,14 @@ module.exports = async function route(req, res) {
         VALUES (${canonical}, ${String(b.action || '').slice(0, 200)}, ${String(b.detail || '').slice(0, 2000)},
                 ${String(b.office || '').slice(0, 200)}, ${String(b.itemName || '').slice(0, 300)},
                 ${req2.user.id}, ${req2.user.username})
+        ON CONFLICT DO NOTHING
         RETURNING id, module, action, detail, office, item_name, username, created_at
       `;
+      if (!rows.length) {
+        // An identical audit entry already exists (deduplicated by the natural-key
+        // unique index). Report success with the pre-existing shape.
+        return sendJson(res2, 200, { ok: true, deduplicated: true });
+      }
       return sendJson(res2, 201, rows[0]);
     }
 
