@@ -11,9 +11,9 @@
 // PATCH  /api/personnel/notifications/:id - admin: update notification status
 'use strict';
 
-const { getPersonnelSql } = require('./db/connections');
-const { ensureSchema }    = require('./db/schema');
-const { requireAuth, canAccess, isAdmin } = require('./db/session');
+const { getPersonnelSql } = require('../lib/db/connections');
+const { ensureSchema }    = require('../lib/db/schema');
+const { requireAuth, canAccess, isAdmin } = require('../lib/db/session');
 
 function sendJson(res, status, body) {
   res.setHeader('Content-Type', 'application/json');
