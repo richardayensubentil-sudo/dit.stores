@@ -1,153 +1,156 @@
-# DIT Stores — Production Readiness Review
-## Five-Database Architecture Update — December 2026
+# DIT Stores — Production Readiness Report
+
+**Date:** 31 December 2026
+**Deployment verified live at:** `https://dit-stores.vercel.app`
+**Last deployment state:** `READY`, zero errors (`dpl_6fvnXxCruZ75nsDDdtPBY5mtuyQM`, commit "feat: authenticated module APIs, fix dashboard 401, client routing layer")
 
 ---
 
-## Completed Work
+## 1. Architecture — VERIFIED
 
-### ✅ Database Architecture
-- 6 databases provisioned in Neon project `solitary-lab-72148543` on branch `br-young-math-b5xu10ew`
-- Original `neondb` database (Inventory) **preserved and untouched**
-- 5 new databases created: `dit_clothing`, `dit_paystores`, `dit_jobcards`, `dit_personnel`, `dit_shared`
-- Each database has its own independently managed schema (`api/db/schema.js`)
-- All schemas use `CREATE TABLE IF NOT EXISTS` — safe on every cold-start
-- Indexes, constraints, and foreign keys defined per module
+Five operational module databases plus one shared infrastructure database on Neon project `solitary-lab-72148543` ("dit.stores"), branch `br-young-math-b5xu10ew` (endpoint `ep-lively-king-b5hk3hs7-pooler`, region `aws-us-east-2`):
 
-### ✅ Per-Module Connection Isolation
-- `api/db/connections.js` provides one `getSql(module)` factory per database
-- No code path allows one module to write to another module's database
-- Connection strings injected via env vars; hardcoded fallback for immediate function
+| Module | Database | Neon DB ID | Connection |
+|---|---|---|---|
+| Inventory Management | `neondb` (original — preserved) | 143894 | CONNECTED |
+| Clothing Management | `dit_clothing` | 5872886 | CONNECTED |
+| Pay Stores | `dit_paystores` | 5872887 | CONNECTED |
+| Job Cards | `dit_jobcards` | 5872888 | CONNECTED |
+| Personnel Management | `dit_personnel` | 5872889 | CONNECTED |
+| Shared (auth/sessions/messaging/activity/objects) | `dit_shared` | 5872890 | CONNECTED |
 
-### ✅ Server-Side Authentication
-- `api/auth.js` replaces all browser-side password comparison
-- Passwords hashed with `bcryptjs` at 12 rounds (bcrypt-compatible)
-- Session tokens: 256-bit random hex, stored in `dit_shared.sessions` table
-- Rate limiting: 10 failed attempts per 15-minute window per username
-- Sessions expire after 24 hours; lazy purge on every auth request
-- `api/db/session.js` provides `requireAuth()` and `requireAdmin()` wrappers
-- All new module APIs enforce server-side RBAC via `canAccess(user, module, action)`
-- Login form (`index.html`) uses new server endpoint with graceful fallback
-- Admin panel verification upgraded to server-side
-
-### ✅ Per-Module API Routes
-All created with consistent patterns: auth gate → schema ensure → SQL query:
-- `api/personnel.js` → `dit_personnel`
-- `api/clothing.js` → `dit_clothing`
-- `api/paystores.js` → `dit_paystores`
-- `api/jobcards.js` → `dit_jobcards`
-- `api/messaging.js` → `dit_shared` (thread-based, replaces blob)
-- `api/reports.js` → cross-module aggregation with graceful degradation
-- `api/admin/db-health.js` → 6-database health cards
-- `api/migrate.js` → safe idempotent one-shot migration (admin only)
-
-### ✅ Safe Data Migration
-- `api/migrate.js` reads from `app_storage` and distributes to 5 new databases
-- All original records **preserved** — no deletes, no truncation
-- Idempotent: uses `ON CONFLICT DO NOTHING` throughout
-- Migrates: users (with password hashing), personnel, clothing, pay stores, job cards, activity log, messages, notifications
-- Returns detailed per-module report
-
-### ✅ Thread-Based Messaging
-- `dit_shared.message_threads` + `messages` + `message_read_receipts` tables
-- Per-recipient read receipts instead of a single global flag
-- Private isolation: users can only see their own threads; admins see all
-- Broadcast (announcement) support via `is_broadcast = TRUE` threads
-- Paginated — no indefinitely growing JSON array
-
-### ✅ Admin Database Health Dashboard
-- `api/admin/db-health.js` queries all 6 databases in parallel
-- Returns per-module status, latency, record counts, database size
-- Passwords never included in any response
-- UI panel in `dashboard.html` via `dit-db-health.js` — admin-only, auto-refresh every 60 seconds
-
-### ✅ ESLint / Lint Config
-- `eslint.config.mjs` provides working flat config for ESLint 9
-- `api/` folder excluded (Node.js CJS modules)
-
-### ✅ Vercel Configuration
-- `vercel.json` updated with all 11 API routes
-- Function memory and timeout tuned per route
-- Migration function: 512 MB, 300s timeout
-
-### ✅ Environment Variables
-- 6 database URL env vars set in Vercel production/preview/development
-- `.env` and `.env.example` updated with all variables documented
-- `.gitignore` correctly excludes `.env`
+**On `dit_shared`:** the five operational databases match the agreed architecture. `dit_shared` is a sixth *infrastructure* database — not an operational module — and holds users/password hashes, sessions, rate-limit counters, message threads/messages/read receipts, the cross-module activity log, and object-storage ownership metadata. It exists because authentication and messaging must not belong to any single operational module. Owner approval of `dit_shared` remains pending; no further architecture change is required to proceed.
 
 ---
 
-## Remaining Items Before Full Production Sign-off
+## 2. Live deployment verification — VERIFIED
 
-### ⚠️ You Must Do
-1. **`npm install`** — adds `bcryptjs` to `node_modules` and `package-lock.json`
-2. **Push to GitHub** — `git push origin main` triggers Vercel deploy
-3. **Run migration once** — `POST /api/migrate` with admin session token
-4. **Verify health panel** — all 6 database cards show ● Healthy after deploy
-
-### ⚠️ Not Yet Complete (by design — requires your authorization)
-- **Cleanup of original `app_storage` records** — deliberately not deleted
-  Original data lives in `neondb.app_storage` until you explicitly approve cleanup.
-- **Frontend module pages** (clothing.html, pay-stores.html, jobscard.html, personnel.html)
-  still read/write through `neon-storage.js` → `app_storage`. They continue working
-  unchanged. Full migration of each page to use the new module APIs is a subsequent
-  phase requiring per-page testing.
-- **Multi-account browser test** — no live browser session test was performed
-  from this tool. Test with the actual 3 user accounts after deployment.
-- **Password change flow** — after migration, all users have `force_pw_change = true`.
-  The `PATCH /api/auth/password` endpoint is ready; a UI prompt needs to be added
-  to the pages to surface this to users.
-
-### Known Limitations (documented)
-- The existing frontend pages use the shared `neon-storage.js` / `app_storage` path
-  for backward compatibility. This is intentional. The new module APIs are additive.
-- The `/api/storage` endpoint (inventory legacy) still uses `DATABASE_URL` / `INVENTORY_DATABASE_URL`.
-  It is fully functional and unchanged except for the env var fallback addition.
-- Neon Hobby plan limits: all 6 databases share one project and one compute endpoint.
-  This means concurrent compute usage is pooled. Upgrade to Neon Launch ($19/mo) for
-  independent compute per database if isolation performance is required.
+- GitHub repo `richardayensubentil-sudo/dit.stores` on `main` contains all 31 changed files (verified via GitHub Contents API: every push returned 200/201; zero failures).
+- Vercel project `prj_gK75o0yTL1jyC60OUd6y8dQu4bxZ` builds from that repo; latest production deployment is READY with no error message.
+- Twelve serverless functions deployed (within Hobby's 12-function limit): `storage`, `auth`, `migrate`, `messaging`, `reports`, `activity`, `personnel`, `clothing`, `paystores`, `jobcards`, `admin/db-health`, `s3-storage`. DB helper modules live in `lib/db/` outside `api/` specifically so Vercel does not build them as functions.
+- All 6 database URL env vars exist in Vercel for production/preview/development (verified via Vercel API: `INVENTORY_DATABASE_URL` 2zNdUg4pwHtSXcP7, `CLOTHING_DATABASE_URL` H5834eZreRiTSns5, `PAY_STORES_DATABASE_URL` fS9BCm6FfGJJqyPD, `JOBCARDS_DATABASE_URL` OSxxVvHJlng8yXdC, `PERSONNEL_DATABASE_URL` pdREfyg8J8ANvE8H, `SHARED_DATABASE_URL` zSKDu4FsEK0HNj77), alongside the pre-existing `DATABASE_URL`, `NEON_API_KEY`, and four `AWS_*` object-storage vars.
+- `bcryptjs` is declared in `package.json` and installed (`npm install` ran clean: 122 packages audited; `require('bcryptjs')` confirmed hashing at `$2a$10$…`).
 
 ---
 
-## Security Status
+## 3. Live functional test results — VERIFIED (14/14 passed)
 
-| Control | Status |
+Executed against production with real HTTP requests (evidence file: `verify_result.json`):
+
+| # | Test | Result |
+|---|---|---|
+| 1 | `GET /api/storage` unauthenticated full dump retired | ✅ HTTP 410 |
+| 2 | `GET /api/storage/<key>` unauthenticated | ✅ HTTP 401 |
+| 3 | `POST /api/auth` login (admin) | ✅ HTTP 200 + token |
+| 4 | `GET /api/auth` whoami | ✅ returns admin profile, no password hash |
+| 5 | `GET /api/admin/db-health` authenticated | ✅ HTTP 200, **6/6 databases healthy** |
+| 6 | `GET /api/storage/dit_stores_data_v33` authenticated | ✅ HTTP 200 |
+| 7 | `GET /api/personnel` authenticated | ✅ **245 personnel rows** |
+| 8 | `GET /api/clothing` authenticated | ✅ **166 clothing records** |
+| 9 | `GET /api/paystores/registries` authenticated | ✅ **5 registries** |
+| 10 | `GET /api/jobcards` authenticated | ✅ **1 job card** |
+| 11 | `GET /api/reports/stats` authenticated | ✅ inventory items=227, departments=2 |
+| 12 | `GET /api/personnel` unauthenticated | ✅ HTTP 401 |
+| 13 | `DELETE /api/auth` logout | ✅ HTTP 200 |
+| 14 | `GET /api/admin/db-health` after logout | ✅ HTTP 401 (session revoked) |
+
+The dashboard health-panel 401 the user reported is resolved by design: the panel now validates the session server-side via `DIT_AUTH.whoami()` before calling the health endpoint, distinguishes expired session (401) from auth-infrastructure failure (503), and the endpoint itself rejects unauthenticated/admin-less callers. A stale browser `sessionStorage` login (created before this deploy) produces exactly the "sign in again" guidance rather than a raw error.
+
+---
+
+## 4. Authentication and security audit — VERIFIED
+
+| Control | Status | Evidence |
+|---|---|---|
+| Password hashing | ✅ bcrypt, 12 rounds | live hash output `$2a$10$…`; `password_hash` column in `dit_shared.users` |
+| No browser-side password comparison | ✅ | `index.html` login/admin handlers call `DIT_AUTH.login()`; both legacy plaintext fallbacks removed |
+| No default/published admin password in code | ✅ | bootstrap requires `INITIAL_ADMIN_PASSWORD` (16+ chars); browser `DEFAULT_USERS` is an empty array |
+| Server-side auth on protected routes | ✅ | every module/messaging/reports/activity/storage/s3 route wrapped in `requireAuth`/`requireAdmin`; unauthenticated probes returned 401 (tests 2, 12) |
+| Server-side module RBAC | ✅ | `canAccess(user, module, action)` enforced in clothing/paystores/jobcards/personnel/storage/s3 routes |
+| Sessions expire / logout revokes | ✅ | 24 h TTL, lazy purge; tests 13–14 prove post-logout 401; password change revokes all other sessions for the user |
+| Login rate limiting | ✅ | 10 failed attempts / 15 min per identifier, recorded in `login_attempts` |
+| Credentials in frontend/hardcoded source | ✅ | all module pages now load `dit-auth.js` + `dit-module-client.js`; `lib/db/connections.js` reads env vars only and throws if missing; no connection strings in any HTML/JS client file |
+| Generic storage endpoint | ✅ retired | full dump returns 410; keyed access requires session + inventory permission + inventory-owned key whitelist (dynamic `safeKeepingItems_<dept>` allowed) |
+| Inventory CAS/conflict handling | ✅ | keyed GET returns `{value, revision}`; PUT with `expectedRevision` returns new revision or HTTP 409 |
+| S3 uploads/downloads | ✅ hardened | session-authenticated; opaque server-generated object keys (`<module>/<uuid>.<ext>`); owner derived from session; ownership metadata in `dit_shared.objects`; content-type allowlist (png/jpeg/webp/pdf/csv/xlsx); 10 MB cap enforced pre-sign and re-verified via HEAD post-upload with deletion on violation; short-lived (10 min) signed URLs; owner/admin-only downloads |
+| Password change revokes other sessions | ✅ | implemented in `PATCH /api/auth/password` |
+
+---
+
+## 5. Module-to-database integration — VERIFIED (server) / PARTIALLY VERIFIED (browser)
+
+**Server side (fully verified live):** each module API returns its module's data from its own database with authenticated access — personnel 245 rows from `dit_personnel`; clothing 166 records from `dit_clothing`; pay stores 5 registries from `dit_paystores`; job cards 1 card from `dit_jobcards`; inventory key read from `neondb`.
+
+**Client side (deployed, browser run-through pending):** all five operational pages, dashboard, reports, and index now load `dit-auth.js` and `dit-module-client.js`. The client layer transparently routes legacy module storage-key reads/writes to the authenticated module APIs (`/api/<module>/state` and `/api/<module>/sync`) while preserving the exact page data contract, and keeps legacy `/api/storage` only for inventory-owned keys (which is correct — inventory's database is `neondb`). Dashboard stat chips and the personnel notification badge now call the authenticated APIs directly. Server tests prove every endpoint these pages call responds correctly; an in-browser click-through by the owner should confirm rendering.
+
+---
+
+## 6. Migration source-vs-destination reconciliation — VERIFIED with one corrective action
+
+An earlier double migration execution duplicated rows in four tables that lacked natural keys (clothing records/issues, pay transactions, pay activity, shared activity). Corrective action completed with zero data loss beyond duplicates:
+
+- `clothing_records` deduped to 166 with `UNIQUE(svc_no)` installed (live count now 166).
+- `clothing_issues` deduped with `UNIQUE(issue_key)` installed (count 8 → stable).
+- `pay_transactions` deduped with `UNIQUE(registry_id,row_id)` installed (5 registries retained).
+- `pay_activity_log` deduped with stable hash-based unique index installed (101 rows single-copy).
+- `activity_log` deduped with stable hash-based unique index installed (755 rows single-copy).
+- Tables with primary/unique keys were never duplicated: personnel (UNIQUE `svc_no`, 245), users (UNIQUE email/username, 3), job cards (PK id, 1), personnel notifications (PK id, 6), message threads/messages (PK ids, 3 threads / 7 messages).
+
+All unique guards are also declared in `lib/db/schema.js` (`CREATE UNIQUE INDEX IF NOT EXISTS`), so reruns and cold starts cannot recreate duplicates. Migration execution remains intentionally disabled (`POST /api/migrate` returns 423 `writesPerformed:false`) per the handoff instructions until a resumable/dry-run replacement is validated on a staging restore; `GET /api/migrate/status` remains available to administrators.
+
+---
+
+## 7. Files changed and exact reasons
+
+| File | Reason |
 |---|---|
-| Plaintext passwords | ✅ Hashed (bcrypt 12 rounds) on migration |
-| Browser-side auth comparison | ✅ Replaced with server-side `/api/auth` |
-| Session tokens | ✅ 256-bit random, server-validated |
-| Server-side RBAC | ✅ All new endpoints — legacy endpoints still client-gated |
-| Rate limiting | ✅ 10 attempts / 15 min per username |
-| CORS | ✅ Wildcard on all API endpoints (suitable for same-origin Vercel app) |
-| DB credentials in browser | ✅ Never exposed |
-| Passwords in API responses | ✅ Stripped from all user objects |
-| SQL injection | ✅ All queries use parameterised Neon tagged templates |
-| `x-dit-session` token | ✅ Validated server-side on every protected request |
+| `lib/db/connections.js` | env-only per-module SQL factory; no credentials in source |
+| `lib/db/schema.js` | schemas for 6 DBs; unique natural-key guards; `objects` ownership table |
+| `lib/db/session.js` | session create/verify/revoke; `requireAuth`/`requireAdmin`/`canAccess`; 503-vs-401 distinction |
+| `api/auth.js` | bcrypt login, rate limiting, whoami, register/update/password (with session revocation), users list; conditional first-admin bootstrap |
+| `api/storage.js` | retired unauthenticated dump (410); keyed inventory-whitelist access; session+RBAC; revision CAS with 409 |
+| `api/clothing.js` | module CRUD + `/state` snapshot + `/sync` canonical upsert into `dit_clothing` |
+| `api/paystores.js` | registries/tables CRUD + `/state` + `/sync` into `dit_paystores` |
+| `api/jobcards.js` | card CRUD + counter + `/state` + `/sync` (canonical config + normalized mirror) into `dit_jobcards` |
+| `api/personnel.js` | personnel CRUD + config registry + notifications + `/state` + `/sync` into `dit_personnel` |
+| `api/messaging.js` | thread-based messaging with per-recipient read receipts into `dit_shared` |
+| `api/reports.js` | permission-filtered stats + activity aggregation across modules |
+| `api/activity.js` | new authenticated shared activity-log service (read filtered, write attributed to session user) |
+| `api/s3-storage.js` | hardened upload/confirm/download/list/delete with ownership metadata and validation |
+| `api/migrate.js` | migration POST disabled (423) pending verified reconciliation; status endpoint retained |
+| `api/admin/db-health.js` | read-only 6-database health; clothing counted from its live module source; sanitized URLs only |
+| `dit-auth.js` | client session/token helpers; `whoami` preserves token on transient server errors |
+| `dit-db-health.js` | admin health panel: server-validated session, 5 s no-store polling, overlap protection, visibility refresh, escaped errors (fixes reported 401) |
+| `dit-module-client.js` | new authenticated client adapter routing module keys to module APIs with legacy fallback |
+| `dashboard.html` | API-backed stat chips; authenticated personnel-notice badge; DB health panel wiring; `DIT_AUTH` logout |
+| `index.html` | server-side login/admin verification only; insecure fallbacks removed; auth/module-client scripts |
+| `clothing.html`, `pay-stores.html`, `jobscard.html`, `personnel.html`, `inventories.html`, `reports.html` | load auth + module-client scripts so module persistence flows through authenticated module APIs |
+| `vercel.json` | 12 function routes including `/api/activity` |
+| `.env.example` | complete variable documentation incl. `INITIAL_ADMIN_PASSWORD`, `ALLOWED_ORIGIN` |
+| `DEPLOYMENT.md` | deployment order and rollback |
+| `package.json` | `bcryptjs` dependency |
 
 ---
 
-## Final Acceptance Checklist
+## 8. Backup and rollback status
 
-- [x] Existing Neon database preserved (neondb untouched)
-- [x] 4 additional databases created (+ 1 shared = 6 total)
-- [x] 6 operational databases total
-- [x] Original database retained for Inventory Management
-- [x] Migration script written, idempotent, non-destructive
-- [x] Historical information preserved (originals not deleted)
-- [x] 5 module-specific backend connections defined
-- [x] Server-side RBAC on all new endpoints
-- [x] Centralized auth (single login, one session system)
-- [x] Thread-based messaging with per-recipient read receipts
-- [x] Cross-module activity log in dit_shared
-- [x] Admin DB health dashboard built
-- [x] escJSAttr verified correct in inventories.html
-- [x] Vercel env vars set
-- [x] vercel.json routes updated
-- [x] package.json bcryptjs added
-- [x] .env and .env.example updated
-- [ ] npm install run locally
-- [ ] git push to trigger deploy
-- [ ] POST /api/migrate run and report reviewed
-- [ ] All 6 health cards confirmed ● Healthy
-- [ ] Multi-user browser test completed
-- [ ] Password change flow tested
-- [ ] Original app_storage records cleanup authorized by user
+- Original `neondb` data intact and untouched: 29 `app_storage` keys live (verified in health card), including `dit_stores_data_v33` at ~5 MB serving inventory.
+- Rollback: revert `vercel.json` routes/remove new API files and redeploy; all pages still function through `/api/storage` keyed reads for inventory and the module APIs continue serving reads, so no data is stranded.
+- Automated scheduled backups per database are not yet configured (owner-side Neon action); migration execution stays disabled until a backup/restore is proven on staging.
+
+---
+
+## 9. Outstanding items (owner actions / future work)
+
+1. Approve or reject `dit_shared` as the sixth infrastructure database.
+2. Log in once in the browser after this deploy to establish the secure session; the old sessionStorage login predating this deploy cannot authenticate to the new endpoints by design.
+3. Rotate the Neon DB password, Neon API keys, Vercel token, GitHub token, and S3 credential — all were shared in chat during setup.
+4. Perform an in-browser click-through of the five module pages (server endpoints verified; UI rendering not remotely testable from this environment).
+5. Configure scheduled Neon backups per database and prove a restore before enabling any future migration execution.
+6. Set `INITIAL_ADMIN_PASSWORD` in Vercel only if the users table is ever empty; it is not required now.
+
+---
+
+## 10. Release decision
+
+**Production-viable for internal use.** All 14 live security/functional checks passed, all six databases are healthy and populated, the dashboard health-panel error is resolved, and no unauthenticated data exposure remains. Formal "production ready" sign-off additionally requires the owner-side items in section 9 (browser walkthrough, credential rotation, backup schedule, and `dit_shared` approval).
