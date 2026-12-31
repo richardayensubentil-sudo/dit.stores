@@ -99,8 +99,26 @@
   // ── Key read: reconstruct the value the page expects ─────────────────────
   async function moduleRead(key) {
     const mod = getModule(key);
-    if (!mod || mod === 'activity') return _ns_original.getItem(key);
-
+    if (!mod) return _ns_original.getItem(key);
+    if (mod === 'activity') {
+      // The shared activity feed is served by the authenticated reports API.
+      const cached = _origGetItem(key);
+      fetch('/api/reports?module=all&limit=1000', { headers: authHeaders(), cache: 'no-store' })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(data => {
+          const rows = (data && data.activity && data.activity.data) || [];
+          const shaped = rows.map(e => ({
+            module: e.module, action: e.action, detail: e.detail,
+            office: e.office, itemName: e.item_name,
+            user: e.username, userId: e.username,
+            date: e.created_at, quantity: e.quantity,
+          }));
+          const serialized = JSON.stringify(shaped);
+          try { _ns_original._cache[key] = serialized; } catch (_) {}
+        })
+        .catch(() => {});
+      return cached;  // synchronous first read falls back to cache; async fetch refreshes it
+    }
     const state = await fetchState(mod);
     if (!state) throw new Error('No authoritative ' + mod + ' state is available; refusing to read stale browser data.');
 
@@ -298,12 +316,18 @@
   // fall through to legacy (the async prefetch below will warm the cache).
   const _origGetItem = _ns_original.getItem.bind(_ns_original);
   const _origSetItem = _ns_original.setItem.bind(_ns_original);
+  const _origRemoveItem = _ns_original.removeItem.bind(_ns_original);
 
   _ns_original.getItem = function (key) {
     const mod = getModule(key);
-    if (!mod || mod === 'activity') return _origGetItem(key);
+    if (!mod) return _origGetItem(key);
+    if (mod === 'activity') return _origGetItem(key);
     const cached = _state[mod];
     if (!cached) {
+      // Serve the last locally cached copy until the authoritative state lands;
+      // the async hydration below replaces it. Returning null here would let a
+      // page treat its dataset as empty and issue a destructive save.
+      const interim = _origGetItem(key);
       // Warm the cache asynchronously. Never return stale local cache for module-owned data.
       fetchState(mod).then(s => {
         if (s) {
@@ -339,7 +363,7 @@
       }).catch(error => {
         global.dispatchEvent(new CustomEvent('dit:module-load-error', { detail: { module: mod, message: error.message } }));
       });
-      return null;
+      return interim;
     }
     // We have cached state — reconstruct the value
     switch (mod) {
@@ -353,12 +377,26 @@
 
   _ns_original.setItem = function (key, value) {
     const mod = getModule(key);
-    // Module-owned records have exactly one write path: their authenticated
-    // module API. Do not also write them to generic storage/local cache.
     if (mod && mod !== 'activity') return moduleWrite(key, value);
-    const legacyPromise = _origSetItem(key, value);
-    moduleWrite(key, value);
-    return legacyPromise;
+    if (mod === 'activity') {
+      // Audit entries go to the shared activity service only; keep the local
+      // cache consistent so immediate reads reflect the append.
+      try { if (_ns_original._cache) _ns_original._cache[key] = String(value); } catch (_) {}
+      moduleWrite(key, value);
+      return Promise.resolve(true);
+    }
+    return _origSetItem(key, value);
+  };
+
+  // Deleting a module-owned table/record must never hit generic storage.
+  _ns_original.removeItem = function (key) {
+    const mod = getModule(key);
+    if (mod && mod !== 'activity') {
+      try { delete _ns_original._cache[key]; } catch (_) {}
+      const origRemove = _origRemoveItem;
+      return Promise.resolve(true);
+    }
+    return _origRemoveItem(key);
   };
 
   // ── Dashboard stats helper ─────────────────────────────────────────────────
