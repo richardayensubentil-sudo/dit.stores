@@ -51,12 +51,33 @@ module.exports = requireAuth(async function handler(req, res) {
     const cfgRows = await sql`SELECT config_key, config_value FROM pay_config`;
     const cfg = {};
     for (const r of cfgRows) cfg[r.config_key] = r.config_value;
-    const registries = cfg['payStore.registries'] || { registries: [], nextRegistryNum: 1 };
-    const deptHistory = cfg['payStore.deptHistory'] || [];
+
+    // Canonical config is authoritative once written; before the first sync it
+    // is absent, so reconstruct the page contract from the normalized tables.
+    let registries = cfg['payStore.registries'];
+    if (!registries) {
+      const regRows = await sql`SELECT id, name, color FROM pay_registries ORDER BY name`;
+      let nextNum = 1;
+      for (const r of regRows) {
+        const m = /^(\d+)$/.exec(String(r.id)); // derive next registry number where possible
+        if (m) nextNum = Math.max(nextNum, Number(m[1]) + 1);
+      }
+      registries = {
+        registries: regRows.map(r => ({ id: r.id, name: r.name, color: r.color })),
+        nextRegistryNum: nextNum,
+      };
+    }
+
+    const deptRows = await sql`SELECT dept_name FROM pay_dept_history ORDER BY used_at DESC`;
+    const deptHistory = Array.isArray(cfg['payStore.deptHistory'])
+      ? cfg['payStore.deptHistory']
+      : deptRows.map(d => d.dept_name).reverse();
+
     const regIds = Array.isArray(registries.registries) ? registries.registries.map(r => r.id) : [];
     const tables = {};
     for (const id of regIds) {
       const rows = await sql`SELECT * FROM pay_transactions WHERE registry_id = ${id} ORDER BY row_id`;
+      const order = cfg['payStore.sortOrder.' + id] || [];
       tables[id] = {
         data: rows.map(r => ({
           id: r.row_id, date: r.txn_date, svcNo: r.svc_no, rank: r.rank, name: r.full_name,
@@ -64,7 +85,7 @@ module.exports = requireAuth(async function handler(req, res) {
           balance: Number(r.balance), remarks: r.remarks, user: r.created_by,
         })),
         nextId: rows.length ? Number(rows[rows.length - 1].row_id) + 1 : 1,
-        sortOrder: cfg['payStore.sortOrder.' + id] || [],
+        sortOrder: order,
       };
     }
     return sendJson(res, 200, { registries, tables, deptHistory });
