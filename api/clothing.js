@@ -82,9 +82,18 @@ module.exports = requireAuth(async function handler(req, res) {
       return sendJson(res, 403, { error: 'No write permission.' });
     }
     const b = req.body || {};
-    const dbPayload = b.db || {};
-    const records = Array.isArray(dbPayload.records) ? dbPayload.records : null;
+    const records = Array.isArray(b.db && b.db.records) ? b.db.records : null;
     if (!records) return sendJson(res, 400, { error: 'db.records array is required.' });
+
+    // Non-destructive guard: refuse to replace a populated module with an empty
+    // dataset. Bulk clears must be an explicit, separately reviewed operation.
+    if (records.length === 0) {
+      const existing = await sql`SELECT COUNT(*) AS n FROM clothing_records`;
+      if (Number(existing[0].n) > 0) {
+        return sendJson(res, 409, { error: 'Refusing to replace ' + Number(existing[0].n) + ' existing clothing records with an empty list. Reload the module data and retry.' });
+      }
+    }
+    const dbPayload = b.db;
 
     // 1) Canonical config rows (single source of truth for the page contract).
     await sql`
