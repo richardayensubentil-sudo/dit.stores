@@ -5,9 +5,9 @@
 // GET /api/admin/db-health
 'use strict';
 
-const { getSql, DB_URLS } = require('../db/connections');
-const { ensureSchema }    = require('../db/schema');
-const { requireAdmin }    = require('../db/session');
+const { getSql, DB_URLS } = require('../../lib/db/connections');
+const { ensureSchema }    = require('../../lib/db/schema');
+const { requireAdmin }    = require('../../lib/db/session');
 
 function sendJson(res, status, body) {
   res.setHeader('Content-Type', 'application/json');
