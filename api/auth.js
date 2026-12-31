@@ -40,11 +40,21 @@ function safeUser(u) {
 async function seedDefaultAdmin(sql) {
   const existing = await sql`SELECT COUNT(*) AS n FROM users`;
   if (Number(existing[0].n) > 0) return;
-  const hash = await bcrypt.hash('Password@123', BCRYPT_ROUNDS);
+
+  // Never create an account with a published/default password. Bootstrap is
+  // optional and requires a unique secret configured only in the deployment.
+  const password = process.env.INITIAL_ADMIN_PASSWORD;
+  if (!password || password.length < 16) {
+    console.warn('[auth] No initial admin created: configure INITIAL_ADMIN_PASSWORD (16+ characters) securely, or provision the first admin through a controlled process.');
+    return;
+  }
+  const username = process.env.INITIAL_ADMIN_USERNAME || 'admin';
+  const email = process.env.INITIAL_ADMIN_EMAIL || 'admin@dit.local';
+  const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   await sql`
     INSERT INTO users (full_name, username, email, password_hash, role, modules, dept_privileges, force_pw_change)
-    VALUES ('Admin', 'admin', 'admin@dit.local', ${hash}, 'Admin',
-            ${{ inventories: true, clothing: true, payStores: true, jobscard: true, personnel: true, reports: true }}::jsonb,
+    VALUES ('Administrator', ${username}, ${email}, ${hash}, 'Admin',
+            ${{ inventory: true, clothing: true, paystores: true, jobcards: true, personnel: true, reports: true }}::jsonb,
             '{}'::jsonb, TRUE)
     ON CONFLICT DO NOTHING
   `;
@@ -87,7 +97,12 @@ module.exports = async function handler(req, res) {
   if (method === 'GET' && sub === '') {
     const token = extractToken(req);
     if (!token) return sendJson(res, 401, { error: 'Not authenticated.' });
-    const user = await verifySession(token).catch(() => null);
+    let user;
+    try { user = await verifySession(token); }
+    catch (err) {
+      console.error('[auth] whoami verification failed:', err && err.message ? err.message : 'unknown error');
+      return sendJson(res, 503, { error: 'Authentication service temporarily unavailable.' });
+    }
     if (!user) return sendJson(res, 401, { error: 'Session expired.' });
     return sendJson(res, 200, { user: safeUser(user) });
   }
@@ -217,6 +232,8 @@ module.exports = async function handler(req, res) {
 
       const hash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
       await sql`UPDATE users SET password_hash = ${hash}, force_pw_change = FALSE, updated_at = NOW() WHERE id = ${req2.user.id}`;
+      // Revoke every OTHER session for this user; keep the current one alive.
+      await sql`DELETE FROM sessions WHERE user_id = ${req2.user.id} AND token <> ${req2.token}`.catch(() => {});
       return sendJson(res2, 200, { ok: true });
     })(req, res);
   }
