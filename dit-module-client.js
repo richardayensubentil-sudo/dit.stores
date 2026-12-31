@@ -16,9 +16,11 @@
  *   • Writes for those same keys are transparently forwarded to the new
  *     module sync endpoints that keep the normalised relational tables in
  *     sync while also storing the canonical payload (exact page contract).
- *   • Inventory-owned keys continue through the inventory storage API.
- *   • Activity events are sent to /api/activity.
- *   • Module API failures never fall back to browser cache or legacy storage.
+ *   • Inventory keys continue to go through /api/storage unchanged.
+ *   • Shared keys (theme, activity log) continue to go through /api/storage
+ *     for reads; writes for activity go to /api/activity.
+ *   • If the module API is unreachable the proxy falls through to the
+ *     original neonStorage path so existing pages keep working.
  *
  * Loading order  (all in <head>)
  *   1. neon-storage.js      ← sets window.neonStorage
@@ -77,21 +79,15 @@
   // ── Canonical state cache (populated on first module read) ─────────────────
   const _state = {};  // { clothing: null|obj, paystores: null|obj, ... }
 
-  async function refreshState(mod) {
-    const r = await fetch('/api/' + mod + '/state', { headers: authHeaders(), cache: 'no-store' });
-    if (!r.ok) {
-      const detail = await r.text().catch(() => '');
-      throw new Error('Could not load ' + mod + ' data from its database (HTTP ' + r.status + '). ' + detail.slice(0, 180));
-    }
-    const data = await r.json();
-    _state[mod] = data;
-    return data;
-  }
-
   async function fetchState(mod) {
-    if (_state[mod] !== undefined && _state[mod] !== null) return _state[mod];
-    try { return await refreshState(mod); }
-    catch (error) { _state[mod] = null; console.error('[module-client] authoritative state load failed:', error); throw error; }
+    if (_state[mod] !== undefined) return _state[mod];
+    try {
+      const r = await fetch('/api/' + mod + '/state', { headers: authHeaders(), cache: 'no-store' });
+      if (!r.ok) { _state[mod] = null; return null; }
+      const data = await r.json();
+      _state[mod] = data;
+      return data;
+    } catch (_) { _state[mod] = null; return null; }
   }
 
   function invalidate(mod) { delete _state[mod]; }
@@ -102,7 +98,7 @@
     if (!mod || mod === 'activity') return _ns_original.getItem(key);
 
     const state = await fetchState(mod);
-    if (!state) throw new Error('No authoritative ' + mod + ' state is available; refusing to read stale browser data.');
+    if (!state) return _ns_original.getItem(key);  // fallback
 
     switch (mod) {
       case 'clothing': return clothingRead(key, state);
@@ -153,23 +149,13 @@
 
   const _pendingSync = {};  // debounce handles per module
 
-  const _syncWaiters = {};
   function scheduleSync(mod, mergeFn) {
-    if (!_state[mod]) throw new Error('Authoritative ' + mod + ' state is not loaded; refusing to save against an empty cache.');
+    // Build the merged payload immediately.
+    if (!_state[mod]) _state[mod] = {};
     mergeFn(_state[mod]);
+    // Debounce: coalesce rapid sequential saves (e.g. saveData + saveIssueRecords)
     clearTimeout(_pendingSync[mod]);
-    return new Promise((resolve, reject) => {
-      (_syncWaiters[mod] || (_syncWaiters[mod] = [])).push({ resolve, reject });
-      _pendingSync[mod] = setTimeout(() => {
-        pushSync(mod).then(result => {
-          const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
-          waiters.forEach(w => w.resolve(result));
-        }).catch(error => {
-          const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
-          waiters.forEach(w => w.reject(error));
-        });
-      }, 200);
-    });
+    _pendingSync[mod] = setTimeout(() => { pushSync(mod); }, 400);
   }
 
   async function pushSync(mod) {
@@ -184,15 +170,12 @@
       });
       if (!r.ok) {
         const err = await r.json().catch(() => ({}));
-        throw new Error('Database save failed for ' + mod + ' (HTTP ' + r.status + '): ' + (err.error || 'Server rejected the write'));
+        console.error('[module-client] sync failed for', mod, r.status, err);
+        invalidate(mod);
       }
-      const result = await r.json().catch(() => ({}));
-      if (result.ok !== true) throw new Error('The server did not confirm the ' + mod + ' save.');
-      return result;
     } catch (e) {
       console.error('[module-client] sync error for', mod, e);
       invalidate(mod);
-      throw e;
     }
   }
 
@@ -221,12 +204,11 @@
       return;  // don't block; legacy write proceeds
     }
 
-    if (!_state[mod] && mod === 'clothing') throw new Error('Clothing database state has not been loaded; refusing to save locally.');
     if (!_state[mod]) _state[mod] = {};
 
     switch (mod) {
       case 'clothing':
-        return scheduleSync('clothing', s => {
+        scheduleSync('clothing', s => {
           if (key === 'military_clothing_db_v6')       { try { s.db = JSON.parse(value); } catch(_) {} }
           if (key === 'military_clothing_config_v3')   { try { s.config = JSON.parse(value); } catch(_) {} }
           if (key === 'military_clothing_issues_v1')   { try { s.issues = JSON.parse(value); } catch(_) {} }
@@ -236,7 +218,7 @@
         break;
 
       case 'paystores':
-        return scheduleSync('paystores', s => {
+        scheduleSync('paystores', s => {
           if (key === 'payStore.registries') {
             try { s.registries = JSON.parse(value); } catch(_) {}
           } else if (key === 'payStore.deptHistory') {
@@ -250,14 +232,14 @@
         break;
 
       case 'jobcards':
-        return scheduleSync('jobcards', s => {
+        scheduleSync('jobcards', s => {
           if (key === 'dit_jobs_data')   { try { s.jobs = JSON.parse(value); } catch(_) {} }
           if (key === 'ditJobCounter')   { s.jobCounter = Number(value) || 1; }
         });
         break;
 
       case 'personnel':
-        return scheduleSync('personnel', s => {
+        scheduleSync('personnel', s => {
           if (key === 'dit_personnel_data') { try { s.personnel = JSON.parse(value); } catch(_) {} }
           else if (key === 'dit_personnel_removed_v1') { try { if (!s.config) s.config = {}; s.config[key] = JSON.parse(value); } catch(_) {} }
           else if ([
@@ -304,7 +286,7 @@
     if (!mod || mod === 'activity') return _origGetItem(key);
     const cached = _state[mod];
     if (!cached) {
-      // Warm the cache asynchronously. Never return stale local cache for module-owned data.
+      // Warm the cache asynchronously on first access; return legacy value for now.
       fetchState(mod).then(s => {
         if (s) {
           // Write the fetched values into the legacy in-memory cache so
@@ -336,10 +318,8 @@
             try { _ns_original._cache[k] = reconstituted[k]; } catch (_) {}
           });
         }
-      }).catch(error => {
-        global.dispatchEvent(new CustomEvent('dit:module-load-error', { detail: { module: mod, message: error.message } }));
       });
-      return null;
+      return _origGetItem(key);
     }
     // We have cached state — reconstruct the value
     switch (mod) {
@@ -352,11 +332,9 @@
   };
 
   _ns_original.setItem = function (key, value) {
-    const mod = getModule(key);
-    // Module-owned records have exactly one write path: their authenticated
-    // module API. Do not also write them to generic storage/local cache.
-    if (mod && mod !== 'activity') return moduleWrite(key, value);
+    // Always write to the legacy path (keeps the existing ui save-state contract).
     const legacyPromise = _origSetItem(key, value);
+    // Also forward to the module API asynchronously.
     moduleWrite(key, value);
     return legacyPromise;
   };
@@ -375,8 +353,7 @@
         return r.json();
       } catch (_) { return null; }
     },
-    prefetch(mod) { return refreshState(mod); },
-    refresh(mod) { invalidate(mod); return refreshState(mod); },
+    prefetch(mod) { return fetchState(mod); },
     invalidate,
   };
 

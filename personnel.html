@@ -1236,18 +1236,7 @@
     let snapshotOverlay = null;  // Map<string, string> | null
 
     // --- Initialization ---
-    window.addEventListener('DOMContentLoaded', async () => {
-      try {
-        if (!window.DIT_MODULE_CLIENT) throw new Error('Personnel API client is unavailable.');
-        await window.DIT_MODULE_CLIENT.prefetch('personnel');
-      } catch (error) {
-        console.error('[personnel] Authoritative database load failed:', error);
-        const notice = document.createElement('div');
-        notice.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#7f1d1d;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 16px system-ui';
-        notice.textContent = 'Personnel data could not be loaded from its database. No cached data was used. ' + error.message;
-        document.body.appendChild(notice);
-        return;
-      }
+    window.addEventListener('DOMContentLoaded', () => {
       updateLoggedInUserDisplay();
 
       // --- Access Control ---

@@ -11635,19 +11635,8 @@
       });
 
       /* ===== INITIALIZATION ===== */
-      document.addEventListener("DOMContentLoaded", async function () {
+      document.addEventListener("DOMContentLoaded", function () {
         initTheme();
-        try {
-          if (!window.DIT_MODULE_CLIENT) throw new Error("Clothing database API client is unavailable.");
-          await window.DIT_MODULE_CLIENT.prefetch("clothing");
-        } catch (apiError) {
-          console.error("[clothing] Refusing to initialise from browser cache because the Clothing database could not be verified:", apiError);
-          var loadFailure = document.createElement("div");
-          loadFailure.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff;color:#7f1d1d;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 16px system-ui";
-          loadFailure.textContent = "Clothing data could not be loaded from the authoritative database. No cached data was loaded and no changes were made. Please refresh or contact the system administrator. " + apiError.message;
-          document.body.appendChild(loadFailure);
-          return;
-        }
         var loginUser = null;
         try {
           loginUser = JSON.parse(sessionStorage.getItem("loggedInUser") || "null");
