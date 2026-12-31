@@ -1,11 +1,11 @@
 const { neon } = require('@neondatabase/serverless');
 
 // ── Boot-time validation ──────────────────────────────────────────────────────
-if (!process.env.DATABASE_URL) {
-  console.error('[storage] FATAL: DATABASE_URL environment variable is not set.');
+// INVENTORY_DATABASE_URL takes precedence; fall back to DATABASE_URL for compatibility.
+const DATABASE_URL = process.env.INVENTORY_DATABASE_URL || process.env.DATABASE_URL || '';
+if (!DATABASE_URL) {
+  console.error('[storage] FATAL: Neither INVENTORY_DATABASE_URL nor DATABASE_URL is set.');
 }
-
-const DATABASE_URL = process.env.DATABASE_URL || '';
 let _sql = null;
 
 function getSql() {
