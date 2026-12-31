@@ -1704,40 +1704,15 @@
             errorDiv.style.display = "none";
             return;
           } catch (serverErr) {
-            if (!serverErr.message.includes('Incorrect') && !serverErr.message.includes('Too many')) {
-              console.warn('[admin auth] server unavailable, falling back:', serverErr.message);
-            } else {
-              errorDiv.textContent = serverErr.message || "Incorrect email or password.";
-              errorDiv.style.display = "block";
-              return;
-            }
-          }
-        }
-
-        // ── Legacy fallback ───────────────────────────────────────────────
-        try {
-          const users = await getUsers();
-          const adminUser = users.find(
-            (u) => u.email.toLowerCase() === emailInput && u.password === passInput && isAdminRole(u.role)
-          );
-
-          if (adminUser) {
-            sessionStorage.setItem("isAdminSession", "true");
-            sessionStorage.setItem("loggedInUser", JSON.stringify(adminUser));
-            closeModal("adminAuthModal");
-            await loadAdminDashboard();
-            openModal("adminDashboardModal");
-            document.getElementById("adminAuthForm").reset();
-            errorDiv.style.display = "none";
-          } else {
-            errorDiv.textContent = "Incorrect email or password.";
+            errorDiv.textContent = serverErr.message || "Incorrect email or password.";
             errorDiv.style.display = "block";
+            return;
           }
-        } catch (err) {
-          console.error("Admin verification failed:", err);
-          errorDiv.textContent = "Something went wrong. Please try again.";
-          errorDiv.style.display = "block";
         }
+
+        // No DIT_AUTH available
+        errorDiv.textContent = "Authentication service unavailable. Please try again.";
+        errorDiv.style.display = "block";
       }
 
       // --- Render the "User access" dashboard ---
@@ -2213,37 +2188,18 @@
             window.location.href = "dashboard.html";
             return;
           } catch (serverErr) {
-            // If the new auth API is unreachable (e.g. pre-deploy), fall through
-            // to the legacy path below so the app keeps working.
-            if (!serverErr.message.includes('Incorrect') && !serverErr.message.includes('Too many')) {
-              console.warn('[login] server auth unavailable, falling back to legacy:', serverErr.message);
-            } else {
-              if (btn) { btn.disabled = false; btn.textContent = 'Login'; }
-              errorDiv.textContent = serverErr.message || 'Incorrect username or password.';
-              errorDiv.style.display = "block";
-              return;
-            }
+            if (btn) { btn.disabled = false; btn.textContent = 'Login'; }
+            errorDiv.textContent = serverErr.message || 'Incorrect username or password.';
+            errorDiv.style.display = "block";
+            return;
           } finally {
             if (btn) { btn.disabled = false; btn.textContent = 'Login'; }
           }
         }
 
-        // ── Legacy fallback: browser-side comparison ───────────────────────
-        const users = await getUsers();
-        const user = users.find(
-          (u) =>
-            (u.email.toLowerCase() === identifier || (u.username || "").toLowerCase() === identifier) &&
-            u.password === password
-        );
-
-        if (user) {
-          sessionStorage.setItem("loggedInUser", JSON.stringify(user));
-          sessionStorage.setItem("username", user.username || user.fullName || user.email);
-          if (isAdminRole(user.role)) sessionStorage.setItem("isAdminSession", "true");
-          window.location.href = "dashboard.html";
-        } else {
-          errorDiv.style.display = "block";
-        }
+        // No DIT_AUTH available — show error rather than compare plaintext
+        errorDiv.textContent = 'Authentication service unavailable. Please try again.';
+        errorDiv.style.display = "block";
       }
 
       (async function openAdminPanelFromNavigation() {
