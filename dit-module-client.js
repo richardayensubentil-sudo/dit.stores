@@ -79,15 +79,21 @@
   // ── Canonical state cache (populated on first module read) ─────────────────
   const _state = {};  // { clothing: null|obj, paystores: null|obj, ... }
 
+  async function refreshState(mod) {
+    const r = await fetch('/api/' + mod + '/state', { headers: authHeaders(), cache: 'no-store' });
+    if (!r.ok) {
+      const detail = await r.text().catch(() => '');
+      throw new Error('Could not load ' + mod + ' data from its database (HTTP ' + r.status + '). ' + detail.slice(0, 180));
+    }
+    const data = await r.json();
+    _state[mod] = data;
+    return data;
+  }
+
   async function fetchState(mod) {
-    if (_state[mod] !== undefined) return _state[mod];
-    try {
-      const r = await fetch('/api/' + mod + '/state', { headers: authHeaders(), cache: 'no-store' });
-      if (!r.ok) { _state[mod] = null; return null; }
-      const data = await r.json();
-      _state[mod] = data;
-      return data;
-    } catch (_) { _state[mod] = null; return null; }
+    if (_state[mod] !== undefined && _state[mod] !== null) return _state[mod];
+    try { return await refreshState(mod); }
+    catch (error) { _state[mod] = null; console.error('[module-client] authoritative state load failed:', error); return null; }
   }
 
   function invalidate(mod) { delete _state[mod]; }
@@ -149,13 +155,23 @@
 
   const _pendingSync = {};  // debounce handles per module
 
+  const _syncWaiters = {};
   function scheduleSync(mod, mergeFn) {
-    // Build the merged payload immediately.
-    if (!_state[mod]) _state[mod] = {};
+    if (!_state[mod]) throw new Error('Authoritative ' + mod + ' state is not loaded; refusing to save against an empty cache.');
     mergeFn(_state[mod]);
-    // Debounce: coalesce rapid sequential saves (e.g. saveData + saveIssueRecords)
     clearTimeout(_pendingSync[mod]);
-    _pendingSync[mod] = setTimeout(() => { pushSync(mod); }, 400);
+    return new Promise((resolve, reject) => {
+      (_syncWaiters[mod] || (_syncWaiters[mod] = [])).push({ resolve, reject });
+      _pendingSync[mod] = setTimeout(() => {
+        pushSync(mod).then(result => {
+          const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
+          waiters.forEach(w => w.resolve(result));
+        }).catch(error => {
+          const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
+          waiters.forEach(w => w.reject(error));
+        });
+      }, 200);
+    });
   }
 
   async function pushSync(mod) {
@@ -170,12 +186,15 @@
       });
       if (!r.ok) {
         const err = await r.json().catch(() => ({}));
-        console.error('[module-client] sync failed for', mod, r.status, err);
-        invalidate(mod);
+        throw new Error('Database save failed for ' + mod + ' (HTTP ' + r.status + '): ' + (err.error || 'Server rejected the write'));
       }
+      const result = await r.json().catch(() => ({}));
+      if (result.ok !== true) throw new Error('The server did not confirm the ' + mod + ' save.');
+      return result;
     } catch (e) {
       console.error('[module-client] sync error for', mod, e);
       invalidate(mod);
+      throw e;
     }
   }
 
@@ -204,11 +223,12 @@
       return;  // don't block; legacy write proceeds
     }
 
+    if (!_state[mod] && mod === 'clothing') throw new Error('Clothing database state has not been loaded; refusing to save locally.');
     if (!_state[mod]) _state[mod] = {};
 
     switch (mod) {
       case 'clothing':
-        scheduleSync('clothing', s => {
+        return scheduleSync('clothing', s => {
           if (key === 'military_clothing_db_v6')       { try { s.db = JSON.parse(value); } catch(_) {} }
           if (key === 'military_clothing_config_v3')   { try { s.config = JSON.parse(value); } catch(_) {} }
           if (key === 'military_clothing_issues_v1')   { try { s.issues = JSON.parse(value); } catch(_) {} }
@@ -332,9 +352,11 @@
   };
 
   _ns_original.setItem = function (key, value) {
-    // Always write to the legacy path (keeps the existing ui save-state contract).
+    const mod = getModule(key);
+    // Clothing is authoritative in dit_clothing only: never write it to the
+    // legacy shared-storage endpoint or pretend a browser-cache write succeeded.
+    if (mod === 'clothing') return moduleWrite(key, value);
     const legacyPromise = _origSetItem(key, value);
-    // Also forward to the module API asynchronously.
     moduleWrite(key, value);
     return legacyPromise;
   };
@@ -353,7 +375,7 @@
         return r.json();
       } catch (_) { return null; }
     },
-    prefetch(mod) { return fetchState(mod); },
+    prefetch(mod) { return refreshState(mod); },
     invalidate,
   };
 
