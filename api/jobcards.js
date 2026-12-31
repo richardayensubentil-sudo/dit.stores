@@ -1,0 +1,113 @@
+// api/jobcards.js
+// Job Cards module REST API — routes all requests to dit_jobcards database.
+//
+// GET    /api/jobcards              - list all job cards
+// GET    /api/jobcards/:id          - get one job card
+// POST   /api/jobcards              - create
+// PUT    /api/jobcards/:id          - update
+// DELETE /api/jobcards/:id          - delete
+// GET    /api/jobcards/counter      - get next job number
+'use strict';
+
+const { getJobCardsSql } = require('./db/connections');
+const { ensureSchema }   = require('./db/schema');
+const { requireAuth, canAccess } = require('./db/session');
+
+function sendJson(res, status, body) {
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-dit-session, Authorization');
+  res.status(status).send(JSON.stringify(body));
+}
+
+module.exports = requireAuth(async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-dit-session, Authorization');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+
+  if (!canAccess(req.user, 'jobscard', 'view')) return sendJson(res, 403, { error: 'No access to Job Cards module.' });
+
+  try { await ensureSchema('jobcards'); } catch (e) { return sendJson(res, 503, { error: 'Job Cards database unavailable.' }); }
+
+  const sql  = getJobCardsSql();
+  const url  = new URL(req.url, `https://${req.headers.host || 'localhost'}`);
+  const sub  = url.pathname.replace(/^\/api\/jobcards\/?/, '');
+  const year = new Date().getFullYear();
+
+  // Ensure counter row exists
+  await sql`INSERT INTO job_counter (year, next_num) VALUES (${year}, 1) ON CONFLICT DO NOTHING`;
+
+  // ── Counter ───────────────────────────────────────────────────────────────
+  if (sub === 'counter') {
+    const r = await sql`SELECT next_num FROM job_counter WHERE year = ${year}`;
+    return sendJson(res, 200, { nextNum: r[0]?.next_num || 1, year });
+  }
+
+  // ── List / create ─────────────────────────────────────────────────────────
+  if (!sub || sub === '') {
+    if (req.method === 'GET') {
+      const status = url.searchParams.get('status');
+      const rows = status
+        ? await sql`SELECT * FROM job_cards WHERE status = ${status} ORDER BY created_at DESC`
+        : await sql`SELECT * FROM job_cards ORDER BY created_at DESC`;
+      return sendJson(res, 200, rows);
+    }
+    if (req.method === 'POST') {
+      if (!canAccess(req.user, 'jobscard', 'add')) return sendJson(res, 403, { error: 'No add permission.' });
+      const b = req.body || {};
+      // Atomically increment counter
+      const ctr = await sql`UPDATE job_counter SET next_num = next_num + 1 WHERE year = ${year} RETURNING next_num - 1 AS issued`;
+      const num = String(ctr[0].issued).padStart(3, '0');
+      const jobNumber = `DIT/TECH/${num}/${String(year).slice(-2)}`;
+      const id = b.id || `job_${Date.now()}`;
+
+      const r = await sql`
+        INSERT INTO job_cards (id, job_number, job_year, status, equipment, complainant, faults, work_done, signed_out_by, supervisor_name, date_in, date_out, created_by)
+        VALUES (${id}, ${jobNumber}, ${year}, ${b.status||'Pending'},
+                ${JSON.stringify(b.equipment||{})}::jsonb, ${JSON.stringify(b.complainant||{})}::jsonb,
+                ${JSON.stringify(b.faults||[])}::jsonb, ${b.workDone||''}, ${b.signedOutBy||''}, ${b.supName||''},
+                ${b.dateIn||null}, ${b.dateOut||null}, ${req.user.username})
+        RETURNING *
+      `;
+      return sendJson(res, 201, r[0]);
+    }
+  }
+
+  // ── Single card ───────────────────────────────────────────────────────────
+  const id = sub;
+  if (req.method === 'GET') {
+    const rows = await sql`SELECT * FROM job_cards WHERE id = ${id} LIMIT 1`;
+    if (!rows.length) return sendJson(res, 404, { error: 'Job card not found.' });
+    return sendJson(res, 200, rows[0]);
+  }
+  if (req.method === 'PUT') {
+    if (!canAccess(req.user, 'jobscard', 'edit')) return sendJson(res, 403, { error: 'No edit permission.' });
+    const b = req.body || {};
+    const r = await sql`
+      UPDATE job_cards SET
+        status          = COALESCE(${b.status||null}, status),
+        equipment       = COALESCE(${b.equipment ? JSON.stringify(b.equipment) + '::jsonb' : null}, equipment),
+        complainant     = COALESCE(${b.complainant ? JSON.stringify(b.complainant) + '::jsonb' : null}, complainant),
+        faults          = COALESCE(${b.faults ? JSON.stringify(b.faults) + '::jsonb' : null}, faults),
+        work_done       = COALESCE(${b.workDone||null}, work_done),
+        signed_out_by   = COALESCE(${b.signedOutBy||null}, signed_out_by),
+        supervisor_name = COALESCE(${b.supName||null}, supervisor_name),
+        date_out        = COALESCE(${b.dateOut||null}, date_out),
+        updated_at      = NOW()
+      WHERE id = ${id}
+      RETURNING *
+    `;
+    if (!r.length) return sendJson(res, 404, { error: 'Job card not found.' });
+    return sendJson(res, 200, r[0]);
+  }
+  if (req.method === 'DELETE') {
+    if (!canAccess(req.user, 'jobscard', 'delete')) return sendJson(res, 403, { error: 'No delete permission.' });
+    await sql`DELETE FROM job_cards WHERE id = ${id}`;
+    return sendJson(res, 204).end();
+  }
+  return sendJson(res, 405, { error: 'Method not allowed.' });
+});
