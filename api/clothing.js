@@ -14,9 +14,9 @@
 // POST   /api/clothing/issues        - record an issue event
 'use strict';
 
-const { getClothingSql } = require('./db/connections');
-const { ensureSchema }   = require('./db/schema');
-const { requireAuth, requireAdmin, canAccess, isAdmin } = require('./db/session');
+const { getClothingSql } = require('../lib/db/connections');
+const { ensureSchema }   = require('../lib/db/schema');
+const { requireAuth, requireAdmin, canAccess, isAdmin } = require('../lib/db/session');
 
 function sendJson(res, status, body) {
   res.setHeader('Content-Type', 'application/json');
