@@ -84,12 +84,16 @@
         headers: { 'x-dit-session': token },
         cache: 'no-store',
       });
-      if (!res.ok) { clearSession(); return null; }
+      if (res.status === 401 || res.status === 403) { clearSession(); return null; }
+      if (!res.ok) throw new Error('Authentication service unavailable (HTTP ' + res.status + ').');
       const { user } = await res.json();
       // Refresh sessionStorage with latest server-side user data
       setSession(token, user);
       return user;
-    } catch (_) { return null; }
+    } catch (error) {
+      // Preserve a potentially valid token during temporary service/network outages.
+      throw error;
+    }
   }
 
   function isAdmin() {
