@@ -51,44 +51,22 @@ async function checkModule(module) {
         break;
       }
       case 'clothing': {
-        // IMPORTANT: clothing.html currently reads/writes through neon-storage.js
-        // (/api/storage), whose backing database is INVENTORY_DATABASE_URL and
-        // whose authoritative records live in app_storage under these keys.
-        // Do NOT count clothing_records here: the legacy module UI does not use
-        // that table, which caused the dashboard to show stale/unrelated totals.
-        const storageSql = getSql('inventory');
-        const keys = await storageSql`
-          SELECT storage_key, storage_value
-          FROM app_storage
-          WHERE storage_key IN (
-            'military_clothing_db_v6',
-            'military_clothing_issues_v1',
-            'military_clothing_receipts_v1'
-          )
-        `;
-        const values = Object.create(null);
-        for (const row of keys) values[row.storage_key] = row.storage_value;
-        function parseStored(key, fallback) {
-          const raw = values[key];
-          if (raw == null || raw === '') return fallback;
-          try { return JSON.parse(raw); } catch (_) { return null; }
-        }
-        const clothingState = parseStored('military_clothing_db_v6', {});
-        const issueState = parseStored('military_clothing_issues_v1', []);
-        const receiptState = parseStored('military_clothing_receipts_v1', []);
-        const validRecords = clothingState && Array.isArray(clothingState.records);
-        const validIssues = Array.isArray(issueState);
-        const validReceipts = Array.isArray(receiptState);
+        // The Clothing page now persists through /api/clothing (dit_clothing),
+        // so its authoritative count comes from that module database.
+        const [recs, iss, rcv, size] = await Promise.all([
+          sql`SELECT COUNT(*) AS n FROM clothing_records`,
+          sql`SELECT COUNT(*) AS n FROM clothing_issues`,
+          sql`SELECT COUNT(*) AS n FROM clothing_receipts`,
+          sql`SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size`,
+        ]);
         details = {
-          records: validRecords ? clothingState.records.length : 0,
-          issues: validIssues ? issueState.length : 0,
-          receipts: validReceipts ? receiptState.length : 0,
-          source: 'Neon app_storage (same source used by Clothing Management)',
-          sourceDatabase: 'INVENTORY_DATABASE_URL',
-          dataValid: validRecords && validIssues && validReceipts,
+          records: Number(recs[0].n),
+          issues: Number(iss[0].n),
+          receipts: Number(rcv[0].n),
+          source: 'Clothing module API (dit_clothing)',
+          sourceDatabase: 'CLOTHING_DATABASE_URL',
+          dbSize: size[0].db_size,
         };
-        const size = await storageSql`SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size`;
-        details.dbSize = size[0].db_size;
         break;
       }
       case 'paystores': {
