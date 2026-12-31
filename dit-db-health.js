@@ -3,7 +3,7 @@
  * Admin-only Database Health Panel for DIT Stores dashboard.
  *
  * Renders 6 health cards (one per database module) inside any element with
- * id="ditDbHealthPanel".  Auto-refreshes every 60 seconds.
+ * id="ditDbHealthPanel".  Auto-refreshes every 5 seconds from the server-side Neon health endpoint (no browser cache).
  *
  * Requires:
  *   - DIT_AUTH.authHeaders() from dit-auth.js
@@ -14,7 +14,7 @@
 
   const ENDPOINT    = '/api/admin/db-health';
   const PANEL_ID    = 'ditDbHealthPanel';
-  const REFRESH_MS  = 60000;
+  const REFRESH_MS  = 5000;
 
   const MODULE_ICONS = {
     inventory: '📦', clothing: '👕', paystores: '🖨️',
@@ -84,9 +84,21 @@
   }
 
   async function fetchHealth() {
-    const headers = window.DIT_AUTH ? window.DIT_AUTH.authHeaders() : {};
+    if (!window.DIT_AUTH || typeof window.DIT_AUTH.whoami !== 'function') {
+      throw new Error('Authentication service is unavailable. Please reload and sign in again.');
+    }
+    // Do not trust the cached loggedInUser profile: confirm the session with the server first.
+    const user = await window.DIT_AUTH.whoami();
+    if (!user) throw new Error('Your session has expired. Please sign in again.');
+    if (!/^(admin|administrator)$/i.test(String(user.role || ''))) {
+      throw new Error('Administrator access is required to view database health.');
+    }
+    const headers = window.DIT_AUTH.authHeaders();
+    if (!headers['x-dit-session']) throw new Error('No active administrator session. Please sign in again.');
     const r = await fetch(ENDPOINT, { headers, cache: 'no-store' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (r.status === 401) throw new Error('Your administrator session is no longer valid. Please sign in again.');
+    if (r.status === 403) throw new Error('Your account does not have administrator access.');
+    if (!r.ok) throw new Error('Database health service returned HTTP ' + r.status);
     return r.json();
   }
 
@@ -102,16 +114,21 @@
       </div>`;
   }
 
+  let refreshInFlight = false;
   async function refresh() {
+    if (refreshInFlight || document.hidden) return;
+    refreshInFlight = true;
     const panel = document.getElementById(PANEL_ID);
-    if (!panel) return;
+    if (!panel) { refreshInFlight = false; return; }
     try {
       const data = await fetchHealth();
       injectStyles();
       render(panel, data);
     } catch (e) {
-      panel.innerHTML = `<div class="dit-hc-err-banner">Could not load database health: ${e.message}</div>`;
-    }
+      const message = String(e && e.message || 'Unknown error');
+      const safe = message.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      panel.innerHTML = `<div class="dit-hc-err-banner">Could not load database health: ${safe}</div>`;
+    } finally { refreshInFlight = false; }
   }
 
   window.ditRefreshDbHealth = refresh;
@@ -122,5 +139,6 @@
     injectStyles();
     refresh();
     setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   });
 })();
