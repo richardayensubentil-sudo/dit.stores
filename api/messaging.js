@@ -11,9 +11,9 @@
 // GET    /api/messaging/unread             - unread count for current user
 'use strict';
 
-const { getSharedSql } = require('./db/connections');
-const { ensureSchema } = require('./db/schema');
-const { requireAuth, isAdmin } = require('./db/session');
+const { getSharedSql } = require('../lib/db/connections');
+const { ensureSchema } = require('../lib/db/schema');
+const { requireAuth, isAdmin } = require('../lib/db/session');
 
 function sendJson(res, status, body) {
   res.setHeader('Content-Type', 'application/json');
