@@ -42,9 +42,13 @@ async function migrateUsers(inventorySql, sharedSql, report) {
       const existing = await sharedSql`SELECT id FROM users WHERE LOWER(email) = LOWER(${u.email || ''}) OR LOWER(username) = LOWER(${u.username || ''})`;
       if (existing.length) { skipped++; continue; }
 
-      // Hash plaintext password (migration only — never store plaintext again)
-      const rawPw  = String(u.password || 'Password@123');
-      const hashed = await bcrypt.hash(rawPw, BCRYPT_ROUNDS);
+      // Migrate only users with an existing password. Never assign a shared
+      // default password; missing-password accounts require a controlled reset.
+      if (typeof u.password !== 'string' || !u.password.trim()) {
+        skipped++;
+        continue;
+      }
+      const hashed = await bcrypt.hash(u.password, BCRYPT_ROUNDS);
 
       const role = /^(admin|administrator)$/i.test(String(u.role || '')) ? 'Admin' : 'User';
 
@@ -312,8 +316,23 @@ module.exports = requireAdmin(async function handler(req, res) {
     }
   }
 
-  // ── POST /api/migrate — run migration ─────────────────────────────────────
+  // ── POST /api/migrate — intentionally blocked pending verified reconciliation ──
+  // The legacy migration below is retained for engineering reference, but must
+  // not run against operational databases: its counters can overstate successful
+  // inserts, some errors are swallowed, and several source IDs/timestamps are
+  // not preserved consistently. Fail closed until the replacement migration has
+  // a dry-run, durable checkpoints, stable source IDs, per-record outcomes and
+  // source/destination reconciliation. This endpoint performs no writes.
   if (req.method === 'POST') {
+    return sendJson(res, 423, {
+      ok: false,
+      code: 'MIGRATION_RECONCILIATION_REQUIRED',
+      error: 'Migration is temporarily disabled to protect existing records. Complete and verify the reconciliation migration before enabling it.',
+      safe: true,
+      writesPerformed: false
+    });
+
+    /* RETAINED LEGACY IMPLEMENTATION — DO NOT UNCOMMENT OR RUN IN PRODUCTION.
     const start = Date.now();
     const report = {};
 
@@ -349,5 +368,8 @@ module.exports = requireAdmin(async function handler(req, res) {
     });
   }
 
-  return sendJson(res, 405, { error: 'Use POST to run migration, GET /api/migrate/status to check.' });
+    */
+  }
+
+  return sendJson(res, 405, { error: 'Use GET /api/migrate/status to inspect source data. Migration execution is disabled pending reconciliation.' });
 });
