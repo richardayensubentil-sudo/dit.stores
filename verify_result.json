@@ -1,0 +1,76 @@
+{
+  "passed": 14,
+  "failed": 0,
+  "results": [
+    {
+      "name": "GET /api/storage (retired — must be 410)",
+      "ok": true,
+      "detail": "HTTP 410"
+    },
+    {
+      "name": "GET /api/storage/key (unauthenticated — must be 401)",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "POST /api/auth — login succeeds",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "GET /api/auth (whoami)",
+      "ok": true,
+      "detail": "admin"
+    },
+    {
+      "name": "GET /api/admin/db-health — 6/6 healthy",
+      "ok": true,
+      "detail": "200 healthy=6"
+    },
+    {
+      "name": "GET /api/storage/dit_stores_data_v33 (authed)",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "GET /api/personnel (authed)",
+      "ok": true,
+      "detail": "rows=245"
+    },
+    {
+      "name": "GET /api/clothing (authed)",
+      "ok": true,
+      "detail": "rows=166"
+    },
+    {
+      "name": "GET /api/paystores/registries (authed)",
+      "ok": true,
+      "detail": "rows=5"
+    },
+    {
+      "name": "GET /api/jobcards (authed)",
+      "ok": true,
+      "detail": "rows=1"
+    },
+    {
+      "name": "GET /api/reports/stats (authed)",
+      "ok": true,
+      "detail": "inventory={\"ok\":true,\"data\":{\"items\":227,\"departments\":2}}"
+    },
+    {
+      "name": "GET /api/personnel (unauthenticated — must be 401)",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "DELETE /api/auth (logout)",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "GET /api/admin/db-health after logout (must be 401)",
+      "ok": true,
+      "detail": "HTTP 401"
+    }
+  ]
+}

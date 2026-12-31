@@ -4510,6 +4510,8 @@
 
       async function init() {
         initializeUser();
+        if (!window.DIT_MODULE_CLIENT) throw new Error('Pay Stores API client is unavailable.');
+        await window.DIT_MODULE_CLIENT.prefetch('paystores');
         loadDeptHistory();
         await loadRegistries();
 
@@ -4538,8 +4540,17 @@
       }
 
       document.addEventListener("DOMContentLoaded", function() {
-        // Defer init so browser can paint UI first — prevents "unresponsive" perception
-        setTimeout(init, 0);
+        // Defer init so browser can paint UI first, but report API failures visibly.
+        setTimeout(async function() {
+          try { await init(); }
+          catch (error) {
+            console.error('[paystores] Authoritative database load failed:', error);
+            const notice = document.createElement('div');
+            notice.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#7f1d1d;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 16px system-ui';
+            notice.textContent = 'Pay Stores data could not be loaded from its database. No cached data was used. ' + error.message;
+            document.body.appendChild(notice);
+          }
+        }, 0);
       });
 
       /* ============================================================
