@@ -79,6 +79,15 @@ module.exports = requireAuth(async function handler(req, res) {
     const registries = b.registries || {};
     const tables = b.tables || {};
 
+    // Non-destructive guard: refuse to clear an existing registry set.
+    const regListGuard = Array.isArray(registries.registries) ? registries.registries : [];
+    if (regListGuard.length === 0) {
+      const existing = await sql`SELECT COUNT(*) AS n FROM pay_registries`;
+      if (Number(existing[0].n) > 0) {
+        return sendJson(res, 409, { error: 'Refusing to replace ' + Number(existing[0].n) + ' existing pay-store registries with an empty list. Reload the module data and retry.' });
+      }
+    }
+
     // 1) Canonical config rows (single source of truth for the page contract).
     await sql`
       INSERT INTO pay_config (config_key, config_value)
