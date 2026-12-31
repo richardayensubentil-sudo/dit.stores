@@ -47,6 +47,70 @@ module.exports = requireAuth(async function handler(req, res) {
     return sendJson(res, 200, { nextNum: r[0]?.next_num || 1, year });
   }
 
+  // ── State snapshot (exact UI contract) ──────────────────────────────────────
+  if (sub === 'state' && req.method === 'GET') {
+    const cfg = await sql`SELECT config_value FROM jobcard_config WHERE config_key = 'dit_jobs_data'`;
+    const ctr = await sql`SELECT next_num FROM job_counter WHERE year = ${year}`;
+    const jobs = cfg[0] && Array.isArray(cfg[0].config_value) ? cfg[0].config_value : [];
+    return sendJson(res, 200, { jobs, jobCounter: Number(ctr[0]?.next_num || 1) });
+  }
+
+  // ── Full sync (authoritative canonical payload + normalized mirror) ────────
+  if (sub === 'sync' && req.method === 'POST') {
+    if (!canAccess(req.user, 'jobscard', 'edit') && !canAccess(req.user, 'jobscard', 'add')) {
+      return sendJson(res, 403, { error: 'No write permission.' });
+    }
+    const b = req.body || {};
+    if (!Array.isArray(b.jobs)) return sendJson(res, 400, { error: 'jobs array is required.' });
+    const counter = Number(b.jobCounter) || 1;
+
+    // 1) Canonical payload (exact UI contract) — single source of truth.
+    await sql`
+      INSERT INTO jobcard_config (config_key, config_value)
+      VALUES ('dit_jobs_data', ${JSON.stringify(b.jobs)}::jsonb)
+      ON CONFLICT (config_key) DO UPDATE
+        SET config_value = EXCLUDED.config_value, updated_at = NOW()
+    `;
+
+    // 2) Counter.
+    await sql`
+      INSERT INTO job_counter (year, next_num)
+      VALUES (${year}, ${counter})
+      ON CONFLICT (year) DO UPDATE SET next_num = GREATEST(job_counter.next_num, EXCLUDED.next_num)
+    `;
+
+    // 3) Normalized mirror for reporting/health counts.
+    const keepIds = [];
+    for (const j of b.jobs) {
+      const id = String(j.id || j.jobId || '');
+      if (!id) continue;
+      keepIds.push(id);
+      const jobNumber = String(j.no || j.jobNumber || j.number || id);
+      await sql`
+        INSERT INTO job_cards (id, job_number, job_year, status, equipment, complainant, faults, work_done, signed_out_by, supervisor_name, date_in, date_out, created_by)
+        VALUES (${id}, ${jobNumber}, ${year}, ${j.status || 'Pending'},
+                ${JSON.stringify(j.equipment || {})}::jsonb, ${JSON.stringify(j.complainant || {})}::jsonb,
+                ${JSON.stringify(j.faults || j.complaints || [])}::jsonb, ${j.workDone || j.repairSummary || ''},
+                ${j.signedOutBy || ''}, ${j.supName || j.supervisor || ''},
+                ${j.dateIn || j.eqDate || null}, ${j.dateOut || j.collectionDate || null},
+                ${j.userId || req.user.username})
+        ON CONFLICT (id) DO UPDATE
+          SET job_number = EXCLUDED.job_number, status = EXCLUDED.status,
+              equipment = EXCLUDED.equipment, complainant = EXCLUDED.complainant,
+              faults = EXCLUDED.faults, work_done = EXCLUDED.work_done,
+              signed_out_by = EXCLUDED.signed_out_by, supervisor_name = EXCLUDED.supervisor_name,
+              date_in = EXCLUDED.date_in, date_out = EXCLUDED.date_out, updated_at = NOW()
+      `;
+    }
+    if (keepIds.length) {
+      await sql`DELETE FROM job_cards WHERE id <> ALL(${keepIds}::text[])`;
+    } else {
+      await sql`DELETE FROM job_cards`;
+    }
+
+    return sendJson(res, 200, { ok: true, jobs: b.jobs.length, counter });
+  }
+
   // ── List / create ─────────────────────────────────────────────────────────
   if (!sub || sub === '') {
     if (req.method === 'GET') {
