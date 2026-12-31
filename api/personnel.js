@@ -115,6 +115,14 @@ module.exports = requireAuth(async function handler(req, res) {
     const list = Array.isArray(b.personnel) ? b.personnel : null;
     if (!list) return sendJson(res, 400, { error: 'personnel array is required.' });
 
+    // Non-destructive guard: refuse to clear an existing personnel roster.
+    if (list.length === 0) {
+      const existing = await sql`SELECT COUNT(*) AS n FROM personnel`;
+      if (Number(existing[0].n) > 0) {
+        return sendJson(res, 409, { error: 'Refusing to replace ' + Number(existing[0].n) + ' existing personnel records with an empty list. Reload the module data and retry.' });
+      }
+    }
+
     for (const p of list) {
       const svcNo = String(p.no || p.svcNo || '').trim();
       if (!svcNo) continue;
