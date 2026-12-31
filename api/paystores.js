@@ -11,9 +11,9 @@
 // GET    /api/paystores/activity           - activity log
 'use strict';
 
-const { getPayStoresSql } = require('./db/connections');
-const { ensureSchema }    = require('./db/schema');
-const { requireAuth, canAccess, isAdmin } = require('./db/session');
+const { getPayStoresSql } = require('../lib/db/connections');
+const { ensureSchema }    = require('../lib/db/schema');
+const { requireAuth, canAccess, isAdmin } = require('../lib/db/session');
 
 function sendJson(res, status, body) {
   res.setHeader('Content-Type', 'application/json');
