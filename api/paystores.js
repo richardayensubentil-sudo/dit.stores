@@ -46,6 +46,114 @@ module.exports = requireAuth(async function handler(req, res) {
     return sendJson(res, 200, rows);
   }
 
+  // ── State snapshot (exact UI contract, from dit_paystores) ─────────────────
+  if (parts[0] === 'state' && req.method === 'GET') {
+    const cfgRows = await sql`SELECT config_key, config_value FROM pay_config`;
+    const cfg = {};
+    for (const r of cfgRows) cfg[r.config_key] = r.config_value;
+    const registries = cfg['payStore.registries'] || { registries: [], nextRegistryNum: 1 };
+    const deptHistory = cfg['payStore.deptHistory'] || [];
+    const regIds = Array.isArray(registries.registries) ? registries.registries.map(r => r.id) : [];
+    const tables = {};
+    for (const id of regIds) {
+      const rows = await sql`SELECT * FROM pay_transactions WHERE registry_id = ${id} ORDER BY row_id`;
+      tables[id] = {
+        data: rows.map(r => ({
+          id: r.row_id, date: r.txn_date, svcNo: r.svc_no, rank: r.rank, name: r.full_name,
+          unit: r.unit, um: r.unit_of_meas, qtyIn: Number(r.qty_in), qtyOut: Number(r.qty_out),
+          balance: Number(r.balance), remarks: r.remarks, user: r.created_by,
+        })),
+        nextId: rows.length ? Number(rows[rows.length - 1].row_id) + 1 : 1,
+        sortOrder: cfg['payStore.sortOrder.' + id] || [],
+      };
+    }
+    return sendJson(res, 200, { registries, tables, deptHistory });
+  }
+
+  // ── Full sync (authoritative canonical payload + normalized mirror) ─────────
+  if (parts[0] === 'sync' && req.method === 'POST') {
+    if (!canAccess(req.user, 'payStores', 'edit') && !canAccess(req.user, 'payStores', 'add')) {
+      return sendJson(res, 403, { error: 'No write permission.' });
+    }
+    const b = req.body || {};
+    const registries = b.registries || {};
+    const tables = b.tables || {};
+
+    // 1) Canonical config rows (single source of truth for the page contract).
+    await sql`
+      INSERT INTO pay_config (config_key, config_value)
+      VALUES ('payStore.registries', ${JSON.stringify(registries)}::jsonb)
+      ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()
+    `;
+    if (Array.isArray(b.deptHistory)) {
+      await sql`
+        INSERT INTO pay_config (config_key, config_value)
+        VALUES ('payStore.deptHistory', ${JSON.stringify(b.deptHistory)}::jsonb)
+        ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()
+      `;
+    }
+
+    const regList = Array.isArray(registries.registries) ? registries.registries : [];
+    const keepRegIds = [];
+    for (const reg of regList) {
+      if (!reg || !reg.id) continue;
+      keepRegIds.push(String(reg.id));
+      await sql`
+        INSERT INTO pay_registries (id, name, color)
+        VALUES (${reg.id}, ${reg.name || ''}, ${reg.color || 'blue'})
+        ON CONFLICT (id) DO UPDATE
+          SET name = EXCLUDED.name, color = EXCLUDED.color, updated_at = NOW()
+      `;
+      const t = tables[reg.id];
+      const rows = t && Array.isArray(t.data) ? t.data : [];
+      const keepRowIds = [];
+      for (const row of rows) {
+        const rowId = Number(row.id) || 0;
+        if (!rowId) continue;
+        keepRowIds.push(rowId);
+        await sql`
+          INSERT INTO pay_transactions (registry_id, row_id, txn_date, svc_no, rank, full_name, unit, unit_of_meas, qty_in, qty_out, balance, remarks, created_by)
+          VALUES (${reg.id}, ${rowId}, ${row.date || null}, ${row.svcNo || ''}, ${row.rank || ''}, ${row.name || ''},
+                  ${row.unit || ''}, ${row.um || ''}, ${Number(row.qtyIn) || 0}, ${Number(row.qtyOut) || 0},
+                  ${Number(row.balance) || 0}, ${row.remarks || ''}, ${row.user || req.user.username})
+          ON CONFLICT (registry_id, row_id) DO UPDATE
+            SET txn_date = EXCLUDED.txn_date, svc_no = EXCLUDED.svc_no, rank = EXCLUDED.rank,
+                full_name = EXCLUDED.full_name, unit = EXCLUDED.unit, unit_of_meas = EXCLUDED.unit_of_meas,
+                qty_in = EXCLUDED.qty_in, qty_out = EXCLUDED.qty_out, balance = EXCLUDED.balance,
+                remarks = EXCLUDED.remarks
+        `;
+      }
+      if (keepRowIds.length) {
+        await sql`DELETE FROM pay_transactions WHERE registry_id = ${reg.id} AND row_id <> ALL(${keepRowIds}::int[])`;
+      } else {
+        await sql`DELETE FROM pay_transactions WHERE registry_id = ${reg.id}`;
+      }
+      if (t && Array.isArray(t.sortOrder)) {
+        await sql`
+          INSERT INTO pay_config (config_key, config_value)
+          VALUES (${'payStore.sortOrder.' + reg.id}, ${JSON.stringify(t.sortOrder)}::jsonb)
+          ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()
+        `;
+      }
+    }
+    if (keepRegIds.length) {
+      await sql`DELETE FROM pay_registries WHERE id <> ALL(${keepRegIds}::text[])`;
+    } else {
+      await sql`DELETE FROM pay_registries`;
+    }
+    if (Array.isArray(b.deptHistory)) {
+      for (const name of b.deptHistory) {
+        await sql`
+          INSERT INTO pay_dept_history (dept_name) VALUES (${name})
+          ON CONFLICT (dept_name) DO UPDATE SET used_at = NOW()
+        `;
+      }
+    }
+
+    const txnCount = await sql`SELECT COUNT(*) AS n FROM pay_transactions`;
+    return sendJson(res, 200, { ok: true, transactions: Number(txnCount[0].n) });
+  }
+
   // ── Registries ────────────────────────────────────────────────────────────
   if (parts[0] === 'registries') {
     if (req.method === 'GET') {
