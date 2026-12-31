@@ -64,6 +64,14 @@ module.exports = requireAuth(async function handler(req, res) {
     if (!Array.isArray(b.jobs)) return sendJson(res, 400, { error: 'jobs array is required.' });
     const counter = Number(b.jobCounter) || 1;
 
+    // Non-destructive guard: refuse to clear an existing job-card set.
+    if (b.jobs.length === 0) {
+      const existing = await sql`SELECT COUNT(*) AS n FROM job_cards`;
+      if (Number(existing[0].n) > 0) {
+        return sendJson(res, 409, { error: 'Refusing to replace ' + Number(existing[0].n) + ' existing job cards with an empty list. Reload the module data and retry.' });
+      }
+    }
+
     // 1) Canonical payload (exact UI contract) — single source of truth.
     await sql`
       INSERT INTO jobcard_config (config_key, config_value)
