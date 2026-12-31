@@ -8,9 +8,9 @@
 // GET /api/reports/stats     - dashboard stats from all DBs
 'use strict';
 
-const { getInventorySql, getClothingSql, getPayStoresSql, getJobCardsSql, getPersonnelSql, getSharedSql } = require('./db/connections');
-const { ensureSchema } = require('./db/schema');
-const { requireAdmin } = require('./db/session');
+const { getInventorySql, getClothingSql, getPayStoresSql, getJobCardsSql, getPersonnelSql, getSharedSql } = require('../lib/db/connections');
+const { ensureSchema } = require('../lib/db/schema');
+const { requireAdmin } = require('../lib/db/session');
 
 function sendJson(res, status, body) {
   res.setHeader('Content-Type', 'application/json');
