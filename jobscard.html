@@ -862,7 +862,20 @@
     }
 
     /* --- INITIALIZATION --- */
-    window.addEventListener('load', () => {
+    window.addEventListener('load', async () => {
+        // Load the authoritative Job Cards database before reading synchronous UI state.
+        try {
+            if (!window.DIT_MODULE_CLIENT) throw new Error('Job Cards API client is unavailable.');
+            await window.DIT_MODULE_CLIENT.prefetch('jobcards');
+        } catch (error) {
+            console.error('[jobcards] Authoritative database load failed:', error);
+            const body = document.body;
+            const notice = document.createElement('div');
+            notice.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;color:#7f1d1d;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font:600 16px system-ui';
+            notice.textContent = 'Job Cards data could not be loaded from its database. No cached data was used. ' + error.message;
+            body.appendChild(notice);
+            return;
+        }
         // --- Access Control ---
         var _loginUser = null;
         try { _loginUser = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null'); } catch(e) {}

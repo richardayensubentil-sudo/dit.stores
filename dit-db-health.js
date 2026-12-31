@@ -14,7 +14,7 @@
 
   const ENDPOINT    = '/api/admin/db-health';
   const PANEL_ID    = 'ditDbHealthPanel';
-  const REFRESH_MS  = 5000;
+  const REFRESH_MS  = 5000; // Near-live polling without excessive Neon query load.
 
   const MODULE_ICONS = {
     inventory: '📦', clothing: '👕', paystores: '🖨️',
@@ -28,9 +28,21 @@
 
   function detailRows(d) {
     if (!d) return '';
-    return Object.entries(d).map(([k, v]) => {
-      const label = k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
-      return `<tr><td class="dit-hc-detail-key">${label}</td><td class="dit-hc-detail-val">${typeof v === 'number' ? fmt(v) : v}</td></tr>`;
+    // Keep diagnostics readable: long source identifiers belong in a tooltip,
+    // not in the value column where they force the health card out of shape.
+    const labels = {
+      storageKeys: 'Storage Keys', dbSize: 'Database Size', records: 'Clothing Records (legacy UI store)',
+      issues: 'Issues', receipts: 'Receipts', normalizedApiRecords: 'Clothing Records (API database)',
+      registries: 'Registries', transactions: 'Transactions', total: 'Total', open: 'Open',
+      personnel: 'Personnel', pendingNotifications: 'Pending Notifications', users: 'Users',
+      activeSessions: 'Active Sessions', messages: 'Messages', dataValid: 'Legacy Data Valid'
+    };
+    const order = ['storageKeys','records','issues','receipts','normalizedApiRecords','registries','transactions','total','open','personnel','pendingNotifications','users','activeSessions','messages','dataValid','dbSize'];
+    const rows = order.filter(k => Object.prototype.hasOwnProperty.call(d, k));
+    return rows.map(k => {
+      const v = d[k];
+      const value = v === null || v === undefined ? 'Unavailable' : (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : (typeof v === 'number' ? fmt(v) : String(v)));
+      return `<tr><td class="dit-hc-detail-key">${labels[k] || k}</td><td class="dit-hc-detail-val" title="${String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}">${value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}</td></tr>`;
     }).join('');
   }
 
@@ -60,8 +72,8 @@
     const s = document.createElement('style');
     s.id = 'ditDbHealthStyles';
     s.textContent = `
-.dit-health-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:16px 0}
-.dit-hc{background:var(--surface,#fff);border:1px solid var(--border,#e0e0e0);border-radius:8px;padding:14px;font-size:.83rem}
+.dit-health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:16px 0;align-items:stretch}
+.dit-hc{background:var(--surface,#fff);border:1px solid var(--border,#e0e0e0);border-radius:8px;padding:14px;font-size:.83rem;min-width:0;overflow:hidden;box-sizing:border-box}
 .dit-hc-healthy{border-left:4px solid #22c55e}
 .dit-hc-error{border-left:4px solid #ef4444}
 .dit-hc-header{display:flex;align-items:center;gap:7px;margin-bottom:6px}
@@ -73,7 +85,10 @@
 .dit-hc-db{font-size:.74rem;color:var(--fg-muted,#666);word-break:break-all;margin-bottom:5px}
 .dit-hc-error-msg{color:#dc2626;font-size:.78rem;margin:4px 0;padding:5px 8px;background:#fee2e2;border-radius:4px}
 .dit-hc-latency{color:var(--fg-muted,#888);font-size:.75rem;margin-bottom:6px}
-.dit-hc-details{width:100%;border-collapse:collapse;margin-top:4px}
+.dit-hc-details{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;margin-top:4px}
+.dit-hc-details td{max-width:0;overflow-wrap:anywhere}
+.dit-hc-detail-key{width:58%;white-space:normal!important}
+.dit-hc-detail-val{width:42%;white-space:normal;overflow-wrap:anywhere}
 .dit-hc-details td{padding:2px 4px;border-top:1px solid var(--border,#f0f0f0)}
 .dit-hc-detail-key{color:var(--fg-muted,#666);white-space:nowrap}
 .dit-hc-detail-val{text-align:right;font-weight:600;color:var(--fg,#111)}

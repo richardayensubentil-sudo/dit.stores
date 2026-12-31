@@ -16,11 +16,9 @@
  *   • Writes for those same keys are transparently forwarded to the new
  *     module sync endpoints that keep the normalised relational tables in
  *     sync while also storing the canonical payload (exact page contract).
- *   • Inventory keys continue to go through /api/storage unchanged.
- *   • Shared keys (theme, activity log) continue to go through /api/storage
- *     for reads; writes for activity go to /api/activity.
- *   • If the module API is unreachable the proxy falls through to the
- *     original neonStorage path so existing pages keep working.
+ *   • Inventory-owned keys continue through the inventory storage API.
+ *   • Activity events are sent to /api/activity.
+ *   • Module API failures never fall back to browser cache or legacy storage.
  *
  * Loading order  (all in <head>)
  *   1. neon-storage.js      ← sets window.neonStorage
@@ -93,7 +91,7 @@
   async function fetchState(mod) {
     if (_state[mod] !== undefined && _state[mod] !== null) return _state[mod];
     try { return await refreshState(mod); }
-    catch (error) { _state[mod] = null; console.error('[module-client] authoritative state load failed:', error); return null; }
+    catch (error) { _state[mod] = null; console.error('[module-client] authoritative state load failed:', error); throw error; }
   }
 
   function invalidate(mod) { delete _state[mod]; }
@@ -104,7 +102,7 @@
     if (!mod || mod === 'activity') return _ns_original.getItem(key);
 
     const state = await fetchState(mod);
-    if (!state) return _ns_original.getItem(key);  // fallback
+    if (!state) throw new Error('No authoritative ' + mod + ' state is available; refusing to read stale browser data.');
 
     switch (mod) {
       case 'clothing': return clothingRead(key, state);
@@ -238,7 +236,7 @@
         break;
 
       case 'paystores':
-        scheduleSync('paystores', s => {
+        return scheduleSync('paystores', s => {
           if (key === 'payStore.registries') {
             try { s.registries = JSON.parse(value); } catch(_) {}
           } else if (key === 'payStore.deptHistory') {
@@ -252,14 +250,14 @@
         break;
 
       case 'jobcards':
-        scheduleSync('jobcards', s => {
+        return scheduleSync('jobcards', s => {
           if (key === 'dit_jobs_data')   { try { s.jobs = JSON.parse(value); } catch(_) {} }
           if (key === 'ditJobCounter')   { s.jobCounter = Number(value) || 1; }
         });
         break;
 
       case 'personnel':
-        scheduleSync('personnel', s => {
+        return scheduleSync('personnel', s => {
           if (key === 'dit_personnel_data') { try { s.personnel = JSON.parse(value); } catch(_) {} }
           else if (key === 'dit_personnel_removed_v1') { try { if (!s.config) s.config = {}; s.config[key] = JSON.parse(value); } catch(_) {} }
           else if ([
@@ -306,7 +304,7 @@
     if (!mod || mod === 'activity') return _origGetItem(key);
     const cached = _state[mod];
     if (!cached) {
-      // Warm the cache asynchronously on first access; return legacy value for now.
+      // Warm the cache asynchronously. Never return stale local cache for module-owned data.
       fetchState(mod).then(s => {
         if (s) {
           // Write the fetched values into the legacy in-memory cache so
@@ -338,8 +336,10 @@
             try { _ns_original._cache[k] = reconstituted[k]; } catch (_) {}
           });
         }
+      }).catch(error => {
+        global.dispatchEvent(new CustomEvent('dit:module-load-error', { detail: { module: mod, message: error.message } }));
       });
-      return _origGetItem(key);
+      return null;
     }
     // We have cached state — reconstruct the value
     switch (mod) {
@@ -353,9 +353,9 @@
 
   _ns_original.setItem = function (key, value) {
     const mod = getModule(key);
-    // Clothing is authoritative in dit_clothing only: never write it to the
-    // legacy shared-storage endpoint or pretend a browser-cache write succeeded.
-    if (mod === 'clothing') return moduleWrite(key, value);
+    // Module-owned records have exactly one write path: their authenticated
+    // module API. Do not also write them to generic storage/local cache.
+    if (mod && mod !== 'activity') return moduleWrite(key, value);
     const legacyPromise = _origSetItem(key, value);
     moduleWrite(key, value);
     return legacyPromise;
@@ -376,6 +376,7 @@
       } catch (_) { return null; }
     },
     prefetch(mod) { return refreshState(mod); },
+    refresh(mod) { invalidate(mod); return refreshState(mod); },
     invalidate,
   };
 
