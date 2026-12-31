@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <script src="neon-storage.js"></script>
   <script src="dit-auth.js"></script>
+  <script src="dit-module-client.js"></script>
   <script>
     // Apply saved theme before first paint
     try{const t=window.neonStorage?window.neonStorage.getItem('dit_theme'):null;if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}
@@ -341,65 +342,72 @@ body .modal-box{width:100%!important;max-width:400px!important;border-radius:4px
       }
     })();
 
-    /* ── Live stats ── */
-    function safeJson(raw,fb){try{return raw?JSON.parse(raw):fb;}catch(e){return fb;}}
-    function loadStats(){
-      /* Personnel */
-      try{
-        const list=safeJson(memoryStore.getItem('dit_personnel_data'),[]);
-        const active=list.filter(p=>p.status!=='Posted');
-        document.getElementById('statPersonnel').textContent=active.length;
-        document.getElementById('statPersonnelSub').textContent=
-          active.filter(p=>['GEN','COL','CMDR','MAJ','CAPT','LT','2LT'].includes(p.rank)).length+' officers';
-      }catch(e){document.getElementById('statPersonnel').textContent='—';document.getElementById('statPersonnelSub').textContent='unavailable';}
-
-      /* Clothing */
-      try{
-        const d=safeJson(memoryStore.getItem('military_clothing_db_v6'),{});
-        const recs=Array.isArray(d.records)?d.records:[];
-        document.getElementById('statClothing').textContent=recs.length;
-        document.getElementById('statClothingSub').textContent='records';
-      }catch(e){document.getElementById('statClothing').textContent='—';document.getElementById('statClothingSub').textContent='unavailable';}
-
-      /* Inventory */
-      try{
-        const d=safeJson(memoryStore.getItem('dit_stores_data_v33'),{});
-        const items=(d.data&&Array.isArray(d.data.items))?d.data.items:[];
-        let total=0;
-        items.forEach(i=>{total+=i.type==='bulk'?(i.qty||0):(i.serials?i.serials.length:0);});
-        document.getElementById('statInventory').textContent=total;
-        document.getElementById('statInventorySub').textContent=items.length+' types';
-      }catch(e){document.getElementById('statInventory').textContent='—';document.getElementById('statInventorySub').textContent='unavailable';}
-
-      /* Pay stores */
-      try{
-        const rd=safeJson(memoryStore.getItem('payStore.registries'),{registries:[]});
-        const regs=Array.isArray(rd.registries)?rd.registries:[];
-        let rows=0;
-        regs.forEach(r=>{const t=safeJson(memoryStore.getItem('payStore.table.'+r.id),{data:[]});rows+=(Array.isArray(t.data)?t.data:t.length?t:[]).length;});
-        document.getElementById('statPay').textContent=rows;
-        document.getElementById('statPaySub').textContent=regs.length+' store'+(regs.length!==1?'s':'');
-      }catch(e){document.getElementById('statPay').textContent='—';document.getElementById('statPaySub').textContent='unavailable';}
-
-      /* Jobs */
-      try{
-        const jobs=safeJson(memoryStore.getItem('dit_jobs_data'),[]);
-        const open=jobs.filter(j=>j.status!=='Completed'&&j.status!=='Collected').length;
-        document.getElementById('statJobs').textContent=jobs.length;
-        document.getElementById('statJobsSub').textContent=open+' open';
-      }catch(e){document.getElementById('statJobs').textContent='—';document.getElementById('statJobsSub').textContent='unavailable';}
+    /* ── Live stats — served from authenticated module APIs ── */
+    function setStat(id, value, sub) {
+      const el = document.getElementById(id);
+      const subEl = document.getElementById(id + 'Sub');
+      if (el) el.textContent = value !== null && value !== undefined ? value : '—';
+      if (subEl) subEl.textContent = sub || '';
     }
 
-    /* Load stats — refresh from Neon then render */
-    async function refreshStats(){
-      try{await memoryStore.refresh();}catch(e){}
-      loadStats();
+    async function loadStats() {
+      // If the user has a valid session, fetch from the API for accurate live counts.
+      if (window.DIT_MODULE_CLIENT) {
+        try {
+          const stats = await DIT_MODULE_CLIENT.loadStats();
+          if (stats) {
+            const inv = stats.inventory && stats.inventory.ok ? stats.inventory.data : null;
+            const cl  = stats.clothing  && stats.clothing.ok  ? stats.clothing.data  : null;
+            const pay = stats.paystores && stats.paystores.ok ? stats.paystores.data : null;
+            const jb  = stats.jobcards  && stats.jobcards.ok  ? stats.jobcards.data  : null;
+            const pe  = stats.personnel && stats.personnel.ok ? stats.personnel.data : null;
+            if (inv) setStat('statInventory', inv.items,       inv.departments + ' dept' + (inv.departments !== 1 ? 's' : ''));
+            if (cl)  setStat('statClothing',  cl.records,      cl.issues + ' issue event' + (cl.issues !== 1 ? 's' : ''));
+            if (pay) setStat('statPay',        pay.transactions, pay.registries + ' store' + (pay.registries !== 1 ? 's' : ''));
+            if (jb)  setStat('statJobs',       jb.total,        jb.open + ' open');
+            if (pe)  setStat('statPersonnel',  pe.active,       'active personnel');
+            return; // served from API — done
+          }
+        } catch (_) {}
+      }
+      // Fallback: legacy neonStorage-backed counts
+      try {
+        const d = JSON.parse(memoryStore.getItem('dit_stores_data_v33') || '{}');
+        const items = (d.data && Array.isArray(d.data.items)) ? d.data.items : [];
+        let total = 0;
+        items.forEach(i => { total += i.type === 'bulk' ? (i.qty || 0) : (i.serials ? i.serials.length : 0); });
+        setStat('statInventory', total, items.length + ' types');
+      } catch (_) { setStat('statInventory', '—', 'unavailable'); }
+
+      try {
+        const d = JSON.parse(memoryStore.getItem('military_clothing_db_v6') || '{}');
+        const recs = Array.isArray(d.records) ? d.records : [];
+        setStat('statClothing', recs.length, 'records');
+      } catch (_) { setStat('statClothing', '—', 'unavailable'); }
+
+      try {
+        const rd = JSON.parse(memoryStore.getItem('payStore.registries') || '{"registries":[]}');
+        const regs = Array.isArray(rd.registries) ? rd.registries : [];
+        let rows = 0;
+        regs.forEach(r => {
+          const t = JSON.parse(memoryStore.getItem('payStore.table.' + r.id) || '{"data":[]}');
+          rows += Array.isArray(t.data) ? t.data.length : 0;
+        });
+        setStat('statPay', rows, regs.length + ' store' + (regs.length !== 1 ? 's' : ''));
+      } catch (_) { setStat('statPay', '—', 'unavailable'); }
+
+      try {
+        const jobs = JSON.parse(memoryStore.getItem('dit_jobs_data') || '[]');
+        const open = jobs.filter(j => j.status !== 'Completed' && j.status !== 'Collected').length;
+        setStat('statJobs', jobs.length, open + ' open');
+      } catch (_) { setStat('statJobs', '—', 'unavailable'); }
+
+      try {
+        const list = JSON.parse(memoryStore.getItem('dit_personnel_data') || '[]');
+        const active = list.filter(p => p.status !== 'Posted');
+        setStat('statPersonnel', active.length, 'active personnel');
+      } catch (_) { setStat('statPersonnel', '—', 'unavailable'); }
     }
-    document.addEventListener('DOMContentLoaded',()=>{
-      refreshStats();
-      setInterval(refreshStats,60000);
-      applyModuleAccess();
-    });
 
     function applyModuleAccess(){
       var user=null;
@@ -417,6 +425,12 @@ body .modal-box{width:100%!important;max-width:400px!important;border-radius:4px
       });
     }
 
+    document.addEventListener('DOMContentLoaded', function () {
+      loadStats();
+      setInterval(loadStats, 60000);
+      applyModuleAccess();
+    });
+
     /* ── Reports ── */
     function openReports(e){
       e.preventDefault();
@@ -431,9 +445,9 @@ body .modal-box{width:100%!important;max-width:400px!important;border-radius:4px
     function hideLogoutModal(){document.getElementById('logoutModal').classList.remove('active');}
     function confirmLogout(){
       hideLogoutModal();showToast('Logging out…','success');
-      setTimeout(()=>{
-        if(window.neonStorage && window.neonStorage.clearCache) window.neonStorage.clearCache();
-        sessionStorage.clear();
+      setTimeout(async ()=>{
+        if(window.DIT_AUTH) await DIT_AUTH.logout().catch(()=>{});
+        else { if(window.neonStorage && window.neonStorage.clearCache) window.neonStorage.clearCache(); sessionStorage.clear(); }
         window.location.href='index.html';
       },800);
     }
@@ -484,20 +498,52 @@ body .modal-box{width:100%!important;max-width:400px!important;border-radius:4px
   </style>
   <aside id="personnelAdminNotice" aria-live="polite"><h3>New Personnel Notifications</h3><div id="personnelAdminNoticeList"></div><button type="button" onclick="markPersonnelNoticesRead()">Mark all as read</button><button type="button" onclick="document.getElementById('personnelAdminNotice').style.display='none'">Close</button></aside>
   <script>
-    function refreshPersonnelAdminNotices(){
-      try{
-        var u=JSON.parse(sessionStorage.getItem('loggedInUser')||'null');
-        if(!u||!['admin','administrator'].includes(String(u.role||'').toLowerCase()))return;
-        var list=JSON.parse((window.neonStorage&&window.neonStorage.getItem('dit_admin_personnel_notifications'))||'[]');
-        if(!Array.isArray(list))return;
-        var unread=list.filter(n=>!n.read); if(!unread.length)return;
-        var panel=document.getElementById('personnelAdminNotice'); var target=document.getElementById('personnelAdminNoticeList');
-        target.innerHTML=unread.slice(0,8).map(n=>{var r=n.record||{};var safe=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return '<div class="notice-item"><strong>'+safe(r.name)+'</strong> ('+safe(r.serviceNo)+') was added through Personnel Management.<br>Added by: '+safe(n.actorName||r.addedBy)+'<br>Unit: '+safe(r.unit)+' · Cell: '+safe(r.cell)+' · Location: '+safe(r.location)+'<br><small>'+new Date(n.createdAt).toLocaleString()+'</small></div>';}).join('');
-        panel.style.display='block';
-      }catch(e){console.warn('Personnel notifications unavailable',e);}
+    // Personnel-notification badge — reads from /api/personnel/notifications (authenticated).
+    async function refreshPersonnelAdminNotices() {
+      try {
+        var u = JSON.parse(sessionStorage.getItem('loggedInUser') || 'null');
+        if (!u || !['admin','administrator'].includes(String(u.role||'').toLowerCase())) return;
+        var headers = { 'Cache-Control': 'no-store' };
+        if (window.DIT_AUTH) {
+          var t = DIT_AUTH.getToken && DIT_AUTH.getToken();
+          if (t) headers['x-dit-session'] = t;
+        }
+        var r = await fetch('/api/personnel/notifications', { headers, cache: 'no-store' });
+        if (!r.ok) return;
+        var list = await r.json();
+        if (!Array.isArray(list)) return;
+        var unread = list.filter(function(n){ return !n.read && n.status !== 'approved' && n.status !== 'dismissed'; });
+        if (!unread.length) return;
+        var panel = document.getElementById('personnelAdminNotice');
+        var target = document.getElementById('personnelAdminNoticeList');
+        var safe = function(v){ return String(v||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+        target.innerHTML = unread.slice(0,8).map(function(n){
+          var rec = n.record || {};
+          return '<div class="notice-item"><strong>'+safe(rec.name||rec.serviceNo)+'</strong> ('+safe(rec.serviceNo)+') — Personnel Management.<br>By: '+safe(n.actor_name||rec.addedBy)+'<br><small>'+new Date(n.created_at).toLocaleString()+'</small></div>';
+        }).join('');
+        panel.style.display = 'block';
+      } catch(e) { console.warn('Personnel notifications unavailable', e); }
     }
-    function markPersonnelNoticesRead(){try{var list=JSON.parse(window.neonStorage.getItem('dit_admin_personnel_notifications')||'[]');list.forEach(n=>n.read=true);window.neonStorage.setItem('dit_admin_personnel_notifications',JSON.stringify(list));document.getElementById('personnelAdminNotice').style.display='none';}catch(e){}}
-    document.addEventListener('DOMContentLoaded',()=>{refreshPersonnelAdminNotices();setInterval(refreshPersonnelAdminNotices,15000);});
+
+    async function markPersonnelNoticesRead() {
+      try {
+        document.getElementById('personnelAdminNotice').style.display = 'none';
+        var headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+        if (window.DIT_AUTH) { var t = DIT_AUTH.getToken && DIT_AUTH.getToken(); if (t) headers['x-dit-session'] = t; }
+        var r = await fetch('/api/personnel/notifications', { headers, cache: 'no-store' });
+        if (!r.ok) return;
+        var list = await r.json();
+        if (!Array.isArray(list)) return;
+        await Promise.all(list.filter(function(n){ return !n.read; }).map(function(n){
+          return fetch('/api/personnel/notifications/' + n.id, { method: 'PATCH', headers, body: JSON.stringify({ read: true, status: n.status }) });
+        }));
+      } catch(e) {}
+    }
+
+    document.addEventListener('DOMContentLoaded', function(){
+      refreshPersonnelAdminNotices();
+      setInterval(refreshPersonnelAdminNotices, 15000);
+    });
   </script>
 
 </body>
