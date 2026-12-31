@@ -65,6 +65,89 @@ module.exports = requireAuth(async function handler(req, res) {
     }
   }
 
+  // ── Config registry (module-scoped key/value) ─────────────────────────────
+  const CONFIG_KEYS = new Set([
+    'dit_custom_arms', 'dit_removed_arms', 'dit_custom_categories',
+    'dit_personnel_cell_directory_v1', 'dit_personnel_removed_v1',
+  ]);
+  if (sub === 'config') {
+    if (req.method === 'GET') {
+      const rows = await sql`SELECT config_key, config_value FROM personnel_config`;
+      const out = {};
+      for (const r of rows) out[r.config_key] = r.config_value;
+      return sendJson(res, 200, out);
+    }
+    if (req.method === 'PUT') {
+      if (!canAccess(req.user, 'personnel', 'edit')) return sendJson(res, 403, { error: 'No edit permission.' });
+      const body = req.body || {};
+      for (const [key, value] of Object.entries(body)) {
+        if (!CONFIG_KEYS.has(key)) return sendJson(res, 400, { error: 'Unknown personnel config key: ' + key });
+        await sql`
+          INSERT INTO personnel_config (config_key, config_value)
+          VALUES (${key}, ${JSON.stringify(value)}::jsonb)
+          ON CONFLICT (config_key) DO UPDATE
+            SET config_value = EXCLUDED.config_value, updated_at = NOW()
+        `;
+      }
+      return sendJson(res, 200, { ok: true });
+    }
+  }
+
+  // ── State snapshot (exact UI contract) ──────────────────────────────────────
+  if (sub === 'state' && req.method === 'GET') {
+    const rows = await sql`SELECT * FROM personnel ORDER BY full_name`;
+    const cfgRows = await sql`SELECT config_key, config_value FROM personnel_config`;
+    const config = {};
+    for (const r of cfgRows) config[r.config_key] = r.config_value;
+    const personnel = rows.map(r => ({
+      id: r.id, no: r.svc_no, rank: r.rank, name: r.full_name, sex: r.sex,
+      arm: r.arm, loc: r.location, cell: r.cell, contactNo: r.contact_no,
+      status: r.status, personnelType: r.personnel_type,
+      sourceModule: r.source_module, userId: r.added_by,
+    }));
+    return sendJson(res, 200, { personnel, config });
+  }
+
+  // ── Full sync (authoritative replace within personnel module) ──────────────
+  if (sub === 'sync' && req.method === 'POST') {
+    if (!canAccess(req.user, 'personnel', 'edit')) return sendJson(res, 403, { error: 'No edit permission.' });
+    const b = req.body || {};
+    const list = Array.isArray(b.personnel) ? b.personnel : null;
+    if (!list) return sendJson(res, 400, { error: 'personnel array is required.' });
+
+    for (const p of list) {
+      const svcNo = String(p.no || p.svcNo || '').trim();
+      if (!svcNo) continue;
+      await sql`
+        INSERT INTO personnel (id, svc_no, rank, full_name, sex, arm, location, cell, contact_no, status, personnel_type, source_module, added_by)
+        VALUES (${p.id || `p_${svcNo}`}, ${svcNo}, ${p.rank || ''}, ${p.name || ''}, ${p.sex || ''},
+                ${p.arm || ''}, ${p.loc || p.location || ''}, ${p.cell || ''}, ${p.contactNo || ''},
+                ${p.status || 'Active'}, ${p.personnelType || 'military'}, ${p.sourceModule || 'personnel'}, ${p.userId || req.user.username})
+        ON CONFLICT (svc_no) DO UPDATE
+          SET rank = EXCLUDED.rank, full_name = EXCLUDED.full_name, sex = EXCLUDED.sex,
+              arm = EXCLUDED.arm, location = EXCLUDED.location, cell = EXCLUDED.cell,
+              contact_no = EXCLUDED.contact_no, status = EXCLUDED.status, updated_at = NOW()
+      `;
+    }
+    const removed = Array.isArray(b.removedSvcNos) ? b.removedSvcNos.map(String) : [];
+    for (const svcNo of removed) {
+      await sql`DELETE FROM personnel WHERE svc_no = ${svcNo}`;
+    }
+    if (b.config && typeof b.config === 'object') {
+      for (const [key, value] of Object.entries(b.config)) {
+        if (!CONFIG_KEYS.has(key)) return sendJson(res, 400, { error: 'Unknown personnel config key: ' + key });
+        await sql`
+          INSERT INTO personnel_config (config_key, config_value)
+          VALUES (${key}, ${JSON.stringify(value)}::jsonb)
+          ON CONFLICT (config_key) DO UPDATE
+            SET config_value = EXCLUDED.config_value, updated_at = NOW()
+        `;
+      }
+    }
+    const count = await sql`SELECT COUNT(*) AS n FROM personnel`;
+    return sendJson(res, 200, { ok: true, personnel: Number(count[0].n) });
+  }
+
   // ── List / create ─────────────────────────────────────────────────────────
   if (!sub || sub === '') {
     if (req.method === 'GET') {
