@@ -10,9 +10,9 @@
 // All writes use ON CONFLICT DO NOTHING or upserts.
 'use strict';
 
-const { getInventorySql, getClothingSql, getPayStoresSql, getJobCardsSql, getPersonnelSql, getSharedSql } = require('./db/connections');
-const { ensureSchema } = require('./db/schema');
-const { requireAdmin } = require('./db/session');
+const { getInventorySql, getClothingSql, getPayStoresSql, getJobCardsSql, getPersonnelSql, getSharedSql } = require('../lib/db/connections');
+const { ensureSchema } = require('../lib/db/schema');
+const { requireAdmin } = require('../lib/db/session');
 const bcrypt = require('bcryptjs');
 
 const BCRYPT_ROUNDS = 12;
