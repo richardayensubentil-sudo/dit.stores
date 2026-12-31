@@ -937,6 +937,7 @@
     <link rel="stylesheet" href="responsive.css" />
     <script src="neon-storage.js"></script>
     <script src="dit-auth.js"></script>
+    <script src="dit-module-client.js"></script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
   <body>
@@ -1518,16 +1519,8 @@
       // --- Data Management ---
       const STORAGE_KEY = "dit_stores_users";
       const DEPARTMENTS_KEY = "dit_departments_v1";
-      const DEFAULT_USERS = [
-        {
-          fullName: "Admin",
-          username: "admin",
-          email: "admin@dit.local",
-          password: "Password@123",
-          role: "Admin",
-          modules: getFullPrivileges(),
-        },
-      ];
+      // No browser-side default accounts or passwords. Accounts are provisioned server-side.
+      const DEFAULT_USERS = [];
 
       function isValidUserShape(parsed) {
         return (
