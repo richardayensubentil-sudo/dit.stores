@@ -11,12 +11,12 @@
 'use strict';
 
 const bcrypt   = require('bcryptjs');
-const { getSharedSql } = require('./db/connections');
-const { ensureSchema } = require('./db/schema');
+const { getSharedSql } = require('../lib/db/connections');
+const { ensureSchema } = require('../lib/db/schema');
 const {
   createSession, destroySession, verifySession,
   extractToken, requireAuth, requireAdmin, isAdmin,
-} = require('./db/session');
+} = require('../lib/db/session');
 
 const BCRYPT_ROUNDS = 12;
 const MAX_ATTEMPTS  = 10;        // per 15-minute window per username
