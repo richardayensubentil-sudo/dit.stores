@@ -78,7 +78,8 @@ module.exports = async function route(req, res) {
           const sql = getClothingSql();
           const r = await sql`SELECT COUNT(*) AS n FROM clothing_records`;
           const i = await sql`SELECT COUNT(*) AS n FROM clothing_issues`;
-          return { records: Number(r[0].n), issues: Number(i[0].n) };
+          const rc = await sql`SELECT COUNT(*) AS n FROM clothing_receipts`;
+          return { records: Number(r[0].n), issues: Number(i[0].n), receipts: Number(rc[0].n) };
         }));
       }
       if (include.includes('paystores')) {
