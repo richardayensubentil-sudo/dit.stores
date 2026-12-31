@@ -51,7 +51,23 @@ module.exports = requireAuth(async function handler(req, res) {
   if (sub === 'state' && req.method === 'GET') {
     const cfg = await sql`SELECT config_value FROM jobcard_config WHERE config_key = 'dit_jobs_data'`;
     const ctr = await sql`SELECT next_num FROM job_counter WHERE year = ${year}`;
-    const jobs = cfg[0] && Array.isArray(cfg[0].config_value) ? cfg[0].config_value : [];
+    let jobs;
+    if (cfg[0] && Array.isArray(cfg[0].config_value)) {
+      jobs = cfg[0].config_value;
+    } else {
+      // Canonical payload absent before the first sync: reconstruct the page
+      // contract from the normalized job-card rows.
+      const rows = await sql`SELECT * FROM job_cards ORDER BY created_at`;
+      jobs = rows.map(r => Object.assign({}, r.equipment || {}, r.complainant || {}, {
+        id: r.id, no: r.job_number, title: (r.equipment && r.equipment.title) || '',
+        serial: (r.equipment && r.equipment.serial) || '',
+        unit: (r.complainant && r.complainant.unit) || '',
+        assignedTo: (r.complainant && r.complainant.name) || '',
+        dateIn: r.date_in, dateOut: r.date_out, status: r.status,
+        faults: r.faults, workDone: r.work_done, signedOutBy: r.signed_out_by,
+        supName: r.supervisor_name, userId: r.created_by,
+      }));
+    }
     return sendJson(res, 200, { jobs, jobCounter: Number(ctr[0]?.next_num || 1) });
   }
 
