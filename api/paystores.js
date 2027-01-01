@@ -97,24 +97,40 @@ module.exports = requireAuth(async function handler(req, res) {
       return sendJson(res, 403, { error: 'No write permission.' });
     }
     const b = req.body || {};
-    const registries = b.registries || {};
-    const tables = b.tables || {};
 
-    // Non-destructive guard: refuse to clear an existing registry set.
-    const regListGuard = Array.isArray(registries.registries) ? registries.registries : [];
-    if (regListGuard.length === 0) {
-      const existing = await sql`SELECT COUNT(*) AS n FROM pay_registries`;
-      if (Number(existing[0].n) > 0) {
-        return sendJson(res, 409, { error: 'Refusing to replace ' + Number(existing[0].n) + ' existing pay-store registries with an empty list. Reload the module data and retry.' });
-      }
+    // Partial-payload contract: each top-level member is applied only when the
+    // client actually sent it. A table-only save must never be interpreted as
+    // "clear every registry", and a missing table must never clear that table.
+    const providedRegistries = b.registries !== undefined;
+    const providedTables = b.tables !== undefined && typeof b.tables === 'object' && b.tables !== null;
+    if (!providedRegistries && !providedTables && !Array.isArray(b.deptHistory)) {
+      return sendJson(res, 400, { error: 'Nothing to sync: send registries, tables, or deptHistory.' });
     }
 
-    // 1) Canonical config rows (single source of truth for the page contract).
-    await sql`
-      INSERT INTO pay_config (config_key, config_value)
-      VALUES ('payStore.registries', ${JSON.stringify(registries)}::jsonb)
-      ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()
-    `;
+    const registries = providedRegistries ? b.registries : null;
+    const tables = providedTables ? b.tables : {};
+
+    let regList = [];
+    if (providedRegistries) {
+      if (!registries || typeof registries !== 'object' || !Array.isArray(registries.registries)) {
+        return sendJson(res, 400, { error: 'registries must be an object containing a registries array.' });
+      }
+      regList = registries.registries;
+      // Non-destructive guard: refuse to clear an existing registry set.
+      if (regList.length === 0) {
+        const existing = await sql`SELECT COUNT(*) AS n FROM pay_registries`;
+        if (Number(existing[0].n) > 0) {
+          return sendJson(res, 409, { error: 'Refusing to replace ' + Number(existing[0].n) + ' existing pay-store registries with an empty list. Reload the module data and retry.' });
+        }
+      }
+      // Canonical config row (single source of truth for the page contract).
+      await sql`
+        INSERT INTO pay_config (config_key, config_value)
+        VALUES ('payStore.registries', ${JSON.stringify(registries)}::jsonb)
+        ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()
+      `;
+    }
+
     if (Array.isArray(b.deptHistory)) {
       await sql`
         INSERT INTO pay_config (config_key, config_value)
@@ -123,54 +139,78 @@ module.exports = requireAuth(async function handler(req, res) {
       `;
     }
 
-    const regList = Array.isArray(registries.registries) ? registries.registries : [];
     const keepRegIds = [];
-    for (const reg of regList) {
-      if (!reg || !reg.id) continue;
-      keepRegIds.push(String(reg.id));
-      await sql`
-        INSERT INTO pay_registries (id, name, color)
-        VALUES (${reg.id}, ${reg.name || ''}, ${reg.color || 'blue'})
-        ON CONFLICT (id) DO UPDATE
-          SET name = EXCLUDED.name, color = EXCLUDED.color, updated_at = NOW()
-      `;
-      const t = tables[reg.id];
-      const rows = t && Array.isArray(t.data) ? t.data : [];
-      const keepRowIds = [];
-      for (const row of rows) {
-        const rowId = Number(row.id) || 0;
-        if (!rowId) continue;
-        keepRowIds.push(rowId);
+    const providedRegIds = new Set();
+    if (providedRegistries) {
+      for (const reg of regList) {
+        if (!reg || !reg.id) continue;
+        keepRegIds.push(String(reg.id));
+        providedRegIds.add(String(reg.id));
         await sql`
-          INSERT INTO pay_transactions (registry_id, row_id, txn_date, svc_no, rank, full_name, unit, unit_of_meas, qty_in, qty_out, balance, remarks, created_by)
-          VALUES (${reg.id}, ${rowId}, ${row.date || null}, ${row.svcNo || ''}, ${row.rank || ''}, ${row.name || ''},
-                  ${row.unit || ''}, ${row.um || ''}, ${Number(row.qtyIn) || 0}, ${Number(row.qtyOut) || 0},
-                  ${Number(row.balance) || 0}, ${row.remarks || ''}, ${row.user || req.user.username})
-          ON CONFLICT (registry_id, row_id) DO UPDATE
-            SET txn_date = EXCLUDED.txn_date, svc_no = EXCLUDED.svc_no, rank = EXCLUDED.rank,
-                full_name = EXCLUDED.full_name, unit = EXCLUDED.unit, unit_of_meas = EXCLUDED.unit_of_meas,
-                qty_in = EXCLUDED.qty_in, qty_out = EXCLUDED.qty_out, balance = EXCLUDED.balance,
-                remarks = EXCLUDED.remarks
+          INSERT INTO pay_registries (id, name, color)
+          VALUES (${reg.id}, ${reg.name || ''}, ${reg.color || 'blue'})
+          ON CONFLICT (id) DO UPDATE
+            SET name = EXCLUDED.name, color = EXCLUDED.color, updated_at = NOW()
         `;
       }
-      if (keepRowIds.length) {
-        await sql`DELETE FROM pay_transactions WHERE registry_id = ${reg.id} AND row_id <> ALL(${keepRowIds}::int[])`;
+      if (keepRegIds.length) {
+        await sql`DELETE FROM pay_registries WHERE id <> ALL(${keepRegIds}::text[])`;
       } else {
-        await sql`DELETE FROM pay_transactions WHERE registry_id = ${reg.id}`;
-      }
-      if (t && Array.isArray(t.sortOrder)) {
-        await sql`
-          INSERT INTO pay_config (config_key, config_value)
-          VALUES (${'payStore.sortOrder.' + reg.id}, ${JSON.stringify(t.sortOrder)}::jsonb)
-          ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()
-        `;
+        await sql`DELETE FROM pay_registries`;
       }
     }
-    if (keepRegIds.length) {
-      await sql`DELETE FROM pay_registries WHERE id <> ALL(${keepRegIds}::text[])`;
-    } else {
-      await sql`DELETE FROM pay_registries`;
+
+    if (providedTables) {
+      for (const [tableId, t] of Object.entries(tables)) {
+        if (!tableId || !t || typeof t !== 'object' || !Array.isArray(t.data)) continue;
+        // Guarantee the registry row exists before inserting ledger rows.
+        const regExists = await sql`SELECT id FROM pay_registries WHERE id = ${tableId} LIMIT 1`;
+        if (!regExists.length && !providedRegIds.has(tableId)) {
+          await sql`
+            INSERT INTO pay_registries (id, name, color)
+            VALUES (${tableId}, ${tableId}, 'blue')
+            ON CONFLICT (id) DO NOTHING
+          `;
+        }
+        const rows = t.data;
+        const keepRowIds = [];
+        const usedRowIds = new Set();
+        let seq = 1;
+        for (const row of rows) {
+          let rowId = Number(row.id);
+          if (!Number.isSafeInteger(rowId) || rowId <= 0 || usedRowIds.has(rowId)) rowId = seq;
+          usedRowIds.add(rowId);
+          seq = Math.max(seq, rowId + 1);
+          keepRowIds.push(rowId);
+          await sql`
+            INSERT INTO pay_transactions (registry_id, row_id, txn_date, svc_no, rank, full_name, unit, unit_of_meas, qty_in, qty_out, balance, remarks, created_by)
+            VALUES (${tableId}, ${rowId}, ${row.date || null}, ${row.svcNo || ''}, ${row.rank || ''}, ${row.name || ''},
+                    ${row.unit || ''}, ${row.um || ''}, ${Number(row.qtyIn) || 0}, ${Number(row.qtyOut) || 0},
+                    ${Number(row.balance) || 0}, ${row.remarks || ''}, ${row.user || req.user.username})
+            ON CONFLICT (registry_id, row_id) DO UPDATE
+              SET txn_date = EXCLUDED.txn_date, svc_no = EXCLUDED.svc_no, rank = EXCLUDED.rank,
+                  full_name = EXCLUDED.full_name, unit = EXCLUDED.unit, unit_of_meas = EXCLUDED.unit_of_meas,
+                  qty_in = EXCLUDED.qty_in, qty_out = EXCLUDED.qty_out, balance = EXCLUDED.balance,
+                  remarks = EXCLUDED.remarks
+          `;
+        }
+        // Deleting this table's absent rows is intentional only because the
+        // client explicitly sent this table's full row list.
+        if (keepRowIds.length) {
+          await sql`DELETE FROM pay_transactions WHERE registry_id = ${tableId} AND row_id <> ALL(${keepRowIds}::int[])`;
+        } else {
+          await sql`DELETE FROM pay_transactions WHERE registry_id = ${tableId}`;
+        }
+        if (Array.isArray(t.sortOrder)) {
+          await sql`
+            INSERT INTO pay_config (config_key, config_value)
+            VALUES (${'payStore.sortOrder.' + tableId}, ${JSON.stringify(t.sortOrder)}::jsonb)
+            ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, updated_at = NOW()
+          `;
+        }
+      }
     }
+
     if (Array.isArray(b.deptHistory)) {
       for (const name of b.deptHistory) {
         await sql`
@@ -181,7 +221,13 @@ module.exports = requireAuth(async function handler(req, res) {
     }
 
     const txnCount = await sql`SELECT COUNT(*) AS n FROM pay_transactions`;
-    return sendJson(res, 200, { ok: true, transactions: Number(txnCount[0].n) });
+    const regCount = await sql`SELECT COUNT(*) AS n FROM pay_registries`;
+    return sendJson(res, 200, {
+      ok: true,
+      transactions: Number(txnCount[0].n),
+      registries: Number(regCount[0].n),
+      applied: { registries: providedRegistries, tables: providedTables, deptHistory: Array.isArray(b.deptHistory) },
+    });
   }
 
   // ── Registries ────────────────────────────────────────────────────────────
