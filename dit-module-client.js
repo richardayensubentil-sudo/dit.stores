@@ -172,22 +172,37 @@
   const _pendingSync = {};  // debounce handles per module
 
   const _syncWaiters = {};
+  async function ensureState(mod) {
+    if (_state[mod] !== undefined && _state[mod] !== null) return _state[mod];
+    try { return await refreshState(mod); }
+    catch (error) {
+      console.error('[module-client] refusing to merge a write before authoritative state loads:', mod, error);
+      throw error;
+    }
+  }
   function scheduleSync(mod, mergeFn) {
-    if (!_state[mod]) throw new Error('Authoritative ' + mod + ' state is not loaded; refusing to save against an empty cache.');
-    mergeFn(_state[mod]);
-    clearTimeout(_pendingSync[mod]);
-    return new Promise((resolve, reject) => {
-      (_syncWaiters[mod] || (_syncWaiters[mod] = [])).push({ resolve, reject });
-      _pendingSync[mod] = setTimeout(() => {
-        pushSync(mod).then(result => {
-          const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
-          waiters.forEach(w => w.resolve(result));
-        }).catch(error => {
-          const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
-          waiters.forEach(w => w.reject(error));
-        });
-      }, 200);
+    const run = async () => {
+      const state = await ensureState(mod);
+      mergeFn(state);
+      clearTimeout(_pendingSync[mod]);
+      await new Promise((resolve, reject) => {
+        (_syncWaiters[mod] || (_syncWaiters[mod] = [])).push({ resolve, reject });
+        _pendingSync[mod] = setTimeout(() => {
+          pushSync(mod).then(result => {
+            const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
+            waiters.forEach(w => w.resolve(result));
+          }).catch(error => {
+            const waiters = _syncWaiters[mod] || []; _syncWaiters[mod] = [];
+            waiters.forEach(w => w.reject(error));
+          });
+        }, 150);
+      });
+    };
+    const p = run();
+    p.catch(error => {
+      global.dispatchEvent(new CustomEvent('dit:sync-failed', { detail: { module: mod, message: error.message } }));
     });
+    return p;
   }
 
   async function pushSync(mod) {
@@ -241,7 +256,6 @@
 
     if (!_state[mod] && mod === 'clothing') throw new Error('Clothing database state has not been loaded; refusing to save locally.');
     if (!_state[mod]) _state[mod] = {};
-
     switch (mod) {
       case 'clothing':
         return scheduleSync('clothing', s => {
@@ -393,8 +407,7 @@
     const mod = getModule(key);
     if (mod && mod !== 'activity') {
       try { delete _ns_original._cache[key]; } catch (_) {}
-      const origRemove = _origRemoveItem;
-      return Promise.resolve(true);
+      return _origRemoveItem(key);
     }
     return _origRemoveItem(key);
   };
@@ -416,6 +429,11 @@
     prefetch(mod) { return refreshState(mod); },
     refresh(mod) { invalidate(mod); return refreshState(mod); },
     invalidate,
+    async flushAll() {
+      const mods = Object.keys(_pendingSync);
+      await Promise.all(mods.map(m => new Promise(res => setTimeout(res, 250))));
+      return true;
+    },
   };
 
   // ── Auto-prefetch on module pages ─────────────────────────────────────────
