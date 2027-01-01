@@ -194,8 +194,14 @@ module.exports = requireAuth(async function handler(req, res) {
                   remarks = EXCLUDED.remarks
           `;
         }
-        // Deleting this table's absent rows is intentional only because the
-        // client explicitly sent this table's full row list.
+        // Non-destructive guard: an empty row list may only clear a populated
+        // table when the client explicitly confirms hydration with allowTableClear.
+        if (keepRowIds.length === 0) {
+          const existingRows = await sql`SELECT COUNT(*) AS n FROM pay_transactions WHERE registry_id = ${tableId}`;
+          if (Number(existingRows[0].n) > 0 && b.allowTableClear !== true) {
+            return sendJson(res, 409, { error: 'Refusing to clear ' + Number(existingRows[0].n) + ' existing ledger rows for ' + tableId + ' from an unconfirmed empty table. Reload the pay-store data and retry.' });
+          }
+        }
         if (keepRowIds.length) {
           await sql`DELETE FROM pay_transactions WHERE registry_id = ${tableId} AND row_id <> ALL(${keepRowIds}::int[])`;
         } else {
