@@ -894,15 +894,22 @@
         if (!_isAdmin && !_jcPriv.delete) {
             document.querySelectorAll('[onclick*="deleteJob"]').forEach(function(el){ el.style.display = 'none'; });
         }
-        initSystem();
+        await initSystem();
     });
 
-    function initSystem() {
-        const storedJobs = (function(){try{return window.neonStorage?window.neonStorage.getItem('dit_jobs_data'):null;}catch(e){return null;}}());
-        if (storedJobs) {
-            jobs = JSON.parse(storedJobs).map(function (job) {
+    async function initSystem() {
+        try {
+            if (!window.DIT_MODULE_CLIENT) throw new Error('Job-card API client is unavailable.');
+            const s = await DIT_MODULE_CLIENT.prefetch('jobcards');
+            if (!s) throw new Error('The server did not return job-card data.');
+            jobs = (Array.isArray(s.jobs) ? s.jobs : []).map(function (job) {
                 return { ...job, userId: job.userId || getCurrentUserId() };
             });
+            jobCounter = Number(s.jobCounter) || 1;
+        } catch (e) {
+            console.error('Job cards could not be loaded from Neon:', e);
+            showToast('error', 'Job-card records could not be loaded from Neon. Existing data has not been changed.');
+            throw e;
         }
         renderJobsTable();
     }
