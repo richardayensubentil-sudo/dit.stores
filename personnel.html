@@ -1268,7 +1268,7 @@
       if (!_isAdmin && !_persPriv.delete) {
         document.querySelectorAll('[onclick*="deletePersonnel"], [onclick*="confirmDelete"]').forEach(function(el){ el.style.display = 'none'; });
       }
-      loadData();
+      await loadData();
       refreshCustomArms();
       refreshCustomCategories();
       if (isPersonnelAdmin()) document.getElementById('armAddBtn').style.display = '';
@@ -1284,42 +1284,54 @@
       refreshParadeCellOptions();
     });
 
-    function loadData() {
-      let storedPersonnel = [];
-      try {
-        const storedP = window.neonStorage ? window.neonStorage.getItem('dit_personnel_data') : null;
-        if (storedP) {
-          const parsed = JSON.parse(storedP);
-          if (!Array.isArray(parsed)) throw new Error('Personnel data is not an array');
-          storedPersonnel = parsed;
-        }
-      } catch (error) {
-        console.error('Could not read personnel records; existing stored data was left untouched:', error);
-        showToast('error', 'Personnel records could not be loaded. Existing data has not been overwritten.');
-        return;
+    function ditTrackPersonnelSave(p, scope) {
+      if (p && typeof p.then === 'function') {
+        return p.then(function (result) { window.dispatchEvent(new CustomEvent('dit:sync-ok', { detail: { scope: scope } })); return result; })
+          .catch(function (e) {
+            console.error('[personnel] Neon save failed (' + scope + '):', e);
+            showToast('error', (scope || 'Personnel data') + ' was NOT saved to Neon. ' + (e && e.message ? e.message : ''));
+            throw e;
+          });
       }
-      let migrated = false;
-      personnel = storedPersonnel.map(function (p) {
-        const record = { ...p, userId: p.userId || getCurrentUserId() };
-        const oldArm = String(record.arm || '').trim().toUpperCase();
-        if (oldArm === 'DCE') { record.arm = 'DCS'; migrated = true; }
-        // One-time compatibility migration: old CE records become the new explicit personnel types.
-        if (oldArm === 'CE' || ['CIVILIAN', 'CIVILIAN EMPLOYEE', 'CIVILIAN EMPLOYEES'].includes(oldArm)) {
-          const typeText = String(record.personnelType || record.engagementType || record.staffType || record.employmentType || '').toLowerCase();
-          record.arm = (typeText.includes('national') || typeText.includes('service')) ? 'National Service' : 'Intern';
-          record.personnelType = record.arm;
-          if (!typeText.includes('intern') && !typeText.includes('national') && !typeText.includes('service')) record.classificationReviewRequired = true;
-          migrated = true;
+      return Promise.resolve();
+    }
+
+    function loadData() {
+      return (async () => {
+        let storedPersonnel = [];
+        try {
+          if (!window.DIT_MODULE_CLIENT) throw new Error('Personnel API client is unavailable.');
+          const s = await DIT_MODULE_CLIENT.prefetch('personnel');
+          if (!s) throw new Error('The server did not return personnel data.');
+          storedPersonnel = Array.isArray(s.personnel) ? s.personnel : [];
+        } catch (error) {
+          console.error('Could not read personnel records from Neon; existing stored data was left untouched:', error);
+          showToast('error', 'Personnel records could not be loaded from Neon. Existing data has not been overwritten.');
+          throw error;
         }
-        // DCS titles saved earlier in capitals (MR, MRS, MISS, MADAM) become Mr, Mrs, Miss, Madam
-        if (String(record.arm || '').trim().toUpperCase() === 'DCS') {
-          const titleMatch = DCS_RANKS.find(r => r.toUpperCase() === String(record.rank || '').trim().toUpperCase());
-          if (titleMatch && record.rank !== titleMatch) { record.rank = titleMatch; migrated = true; }
-        }
-        return record;
-      });
-      const synced = syncPersonnelFromClothing();
-      if (migrated || synced || !window.neonStorage.getItem('dit_personnel_data')) saveData();
+        let migrated = false;
+        personnel = storedPersonnel.map(function (p) {
+          const record = { ...p, userId: p.userId || getCurrentUserId() };
+          const oldArm = String(record.arm || '').trim().toUpperCase();
+          if (oldArm === 'DCE') { record.arm = 'DCS'; migrated = true; }
+          // One-time compatibility migration: old CE records become the new explicit personnel types.
+          if (oldArm === 'CE' || ['CIVILIAN', 'CIVILIAN EMPLOYEE', 'CIVILIAN EMPLOYEES'].includes(oldArm)) {
+            const typeText = String(record.personnelType || record.engagementType || record.staffType || record.employmentType || '').toLowerCase();
+            record.arm = (typeText.includes('national') || typeText.includes('service')) ? 'National Service' : 'Intern';
+            record.personnelType = record.arm;
+            if (!typeText.includes('intern') && !typeText.includes('national') && !typeText.includes('service')) record.classificationReviewRequired = true;
+            migrated = true;
+          }
+          // DCS titles saved earlier in capitals (MR, MRS, MISS, MADAM) become Mr, Mrs, Miss, Madam
+          if (String(record.arm || '').trim().toUpperCase() === 'DCS') {
+            const titleMatch = DCS_RANKS.find(r => r.toUpperCase() === String(record.rank || '').trim().toUpperCase());
+            if (titleMatch && record.rank !== titleMatch) { record.rank = titleMatch; migrated = true; }
+          }
+          return record;
+        });
+        const synced = syncPersonnelFromClothing();
+        if (migrated || synced) saveData();
+      })();
     }
 
     // Clothing is the master source for service number, rank, name, unit and clothing location.
@@ -1420,18 +1432,13 @@
 
     function saveData() {
       if (!window.neonStorage) {
-        console.error('neonStorage not loaded');
+        console.error('storage client not loaded');
         showToast('error', 'Personnel storage is unavailable. Please refresh and try again.');
         return false;
       }
-      try {
-        window.neonStorage.setItem('dit_personnel_data', JSON.stringify(personnel));
-        return true;
-      } catch (error) {
-        console.error('Failed to save personnel records:', error);
-        showToast('error', 'Personnel could not be saved. Check the connection and try again.');
-        return false;
-      }
+      const p = ditTrackPersonnelSave(window.neonStorage.setItem('dit_personnel_data', JSON.stringify(personnel)), 'Personnel records');
+      window.__lastPersonnelSave = p;
+      return true;
     }
 
     // Official 18-item department room/office/cell directory confirmed by the user.
@@ -1451,8 +1458,8 @@
     }
     function savePersonnelCellDirectory(cells) {
       if (!isPersonnelAdmin()) { showToast('error','Only administrators can manage department cells.'); return false; }
-      try { window.neonStorage.setItem(PERSONNEL_CELL_STORAGE_KEY,JSON.stringify([...new Set(cells.map(x=>String(x||'').trim()).filter(Boolean))])); return true; }
-      catch(e) { console.error('Cell directory save failed',e); showToast('error','Could not save the cell directory. Check the connection.'); return false; }
+      ditTrackPersonnelSave(window.neonStorage.setItem(PERSONNEL_CELL_STORAGE_KEY,JSON.stringify([...new Set(cells.map(x=>String(x||'').trim()).filter(Boolean))])), 'Department cell directory');
+      return true;
     }
     function getExistingRosterLocations() {
       const values=[];
@@ -1524,8 +1531,8 @@
     }
     function saveCustomArms(arms) {
       if (!isPersonnelAdmin()) { showToast('error', 'Only administrators can manage ARM/SVC.'); return false; }
-      try { window.neonStorage.setItem('dit_custom_arms', JSON.stringify(arms)); return true; }
-      catch (e) { console.error('ARM/SVC save failed', e); showToast('error', 'Could not save ARM/SVC. Check the connection.'); return false; }
+      ditTrackPersonnelSave(window.neonStorage.setItem('dit_custom_arms', JSON.stringify(arms)), 'ARM/SVC list');
+      return true;
     }
     const BUILTIN_ARMS = ['Army', 'Navy', 'Air Force'];
     function getRemovedArms() {
@@ -1534,8 +1541,8 @@
     }
     function saveRemovedArms(arms) {
       if (!isPersonnelAdmin()) { showToast('error', 'Only administrators can manage ARM/SVC.'); return false; }
-      try { window.neonStorage.setItem('dit_removed_arms', JSON.stringify(arms)); return true; }
-      catch (e) { console.error('ARM/SVC save failed', e); showToast('error', 'Could not save ARM/SVC. Check the connection.'); return false; }
+      ditTrackPersonnelSave(window.neonStorage.setItem('dit_removed_arms', JSON.stringify(arms)), 'ARM/SVC visibility');
+      return true;
     }
     // Internship and National Service can be turned off; they stay visible while anyone is in them
     const OPTIONAL_ARMS = ['Intern', 'National Service'];
@@ -1794,7 +1801,7 @@
           if (existing) select.value = existing.value;
           else {
             try {
-              window.neonStorage.setItem('dit_custom_categories', JSON.stringify([...getCustomCategories(), name]));
+              ditTrackPersonnelSave(window.neonStorage.setItem('dit_custom_categories', JSON.stringify([...getCustomCategories(), name])), 'Personnel categories');
               refreshCustomCategories(); select.value = name; renderTable();
               showToast('success', name + ' added.');
             } catch (e) { console.error('Category save failed', e); showToast('error', 'Could not save the category. Check the connection.'); }
