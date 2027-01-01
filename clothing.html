@@ -7184,6 +7184,18 @@
         if (e.target === this) resolveConfirm(false);
       };
 
+      function ditTrackClothingSave(promise, scope) {
+        if (promise && typeof promise.then === 'function') {
+          return promise.then(function (result) { window.dispatchEvent(new CustomEvent('dit:sync-ok', { detail: { scope: scope } })); return result; })
+            .catch(function (e) {
+              console.error('[clothing] Neon save failed (' + scope + '):', e);
+              showToast((scope || 'Clothing data') + ' was NOT saved to Neon. ' + (e && e.message ? e.message : ''), 'error', 9000);
+              throw e;
+            });
+        }
+        return Promise.resolve();
+      }
+
       function loadClothingConfig() {
         try {
           var s = memoryStore.getItem(CONFIG_KEY);
@@ -7203,11 +7215,10 @@
             return config;
           }
         } catch (e) {}
-        var defaults = JSON.parse(JSON.stringify(DEFAULT_CLOTHING_CONFIG));
-        try {
-          memoryStore.setItem(CONFIG_KEY, JSON.stringify(defaults));
-        } catch (e) {}
-        return defaults;
+        // Never write defaults back to Neon from a read path; the server holds
+        // the authoritative config and an empty local cache is not a reason to
+        // replace it.
+        return JSON.parse(JSON.stringify(DEFAULT_CLOTHING_CONFIG));
       }
       function saveClothingConfig() {
         Object.keys(clothingConfig).forEach(function (k) {
@@ -7218,35 +7229,25 @@
               }),
             );
         });
-        try {
-          memoryStore.setItem(CONFIG_KEY, JSON.stringify(clothingConfig));
-          auditClothingChanges();
-        } catch (e) {
-          showToast("Storage error", "error", 5000);
-        }
+        ditTrackClothingSave(memoryStore.setItem(CONFIG_KEY, JSON.stringify(clothingConfig)), 'Clothing configuration');
       }
-      function loadData() {
+      async function loadData() {
+        var storedPersonnel = [];
         try {
-          var s = memoryStore.getItem(DB_KEY);
-          if (s) {
-            var d = JSON.parse(s);
-            if (typeof d !== "object" || d === null) throw new Error("Invalid");
-            personnelData = Array.isArray(d.records) ? d.records : [];
-            nextOfficerSvcNo = parseInt(d.nextOfficer) || 1;
-            nextSoldierSvcNo = parseInt(d.nextSoldier) || 1;
-          } else {
-            personnelData = [];
-            recalculateCounters();
-            saveData();
-          }
+          if (!window.DIT_MODULE_CLIENT) throw new Error('Clothing API client is unavailable.');
+          const s = await DIT_MODULE_CLIENT.prefetch('clothing');
+          if (!s) throw new Error('The server did not return clothing data.');
+          const d = s.db || {};
+          if (typeof d !== "object" || d === null) throw new Error("Invalid");
+          storedPersonnel = Array.isArray(d.records) ? d.records : [];
         } catch (e) {
-          personnelData = [];
-          nextOfficerSvcNo = 1;
-          nextSoldierSvcNo = 1;
+          console.error('Clothing records could not be loaded from Neon:', e);
+          showToast('Clothing records could not be loaded from Neon. Existing data has not been overwritten.', 'error', 9000);
+          throw e;
         }
-        var migrated = false;
-        personnelData.forEach(function (p) {
-          if (!p) return;
+        let migrated = false;
+        personnelData = storedPersonnel.map(function (p) {
+          if (!p) return p;
           if (RANK_MIGRATION[p.rank]) {
             p.rank = RANK_MIGRATION[p.rank];
             migrated = true;
@@ -7265,7 +7266,9 @@
               migrated = true;
             }
           }
+          return p;
         });
+        recalculateCounters();
         syncIssueRecordsFromPersonnel();
         if (migrated) saveData();
       }
@@ -7276,12 +7279,10 @@
           nextOfficer: nextOfficerSvcNo,
           nextSoldier: nextSoldierSvcNo,
         });
-        try {
-          memoryStore.setItem(DB_KEY, payload);
-          auditClothingChanges();
-        } catch (e) {
-          showToast("Save failed — could not write to Neon. Check your connection.", "error", 10000);
-        }
+        var p = ditTrackClothingSave(memoryStore.setItem(DB_KEY, payload), 'Clothing records');
+        window.__lastClothingSave = p;
+        auditClothingChanges();
+        return p;
       }
       function recalculateCounters() {
         var mo = 0,
@@ -7311,11 +7312,7 @@
         return [];
       }
       function saveSavedForms(forms) {
-        try {
-          memoryStore.setItem(SAVED_FORMS_KEY, JSON.stringify(forms));
-        } catch (e) {
-          showToast("Storage error", "error", 5000);
-        }
+        ditTrackClothingSave(memoryStore.setItem(SAVED_FORMS_KEY, JSON.stringify(forms)), 'Clothing saved forms');
       }
       function updateSavedFormsCount() {
         var forms = getSavedForms();
@@ -7336,11 +7333,7 @@
         receiveRecords = [];
       }
       function saveReceiveRecords() {
-        try {
-          memoryStore.setItem(RECEIVE_LOG_KEY, JSON.stringify(receiveRecords));
-        } catch (e) {
-          showToast("Storage error", "error", 5000);
-        }
+        ditTrackClothingSave(memoryStore.setItem(RECEIVE_LOG_KEY, JSON.stringify(receiveRecords)), 'Clothing receipt log');
       }
       function loadIssueRecords() {
         try {
@@ -7354,11 +7347,7 @@
         issueRecords = [];
       }
       function saveIssueRecords() {
-        try {
-          memoryStore.setItem(ISSUE_LOG_KEY, JSON.stringify(issueRecords));
-        } catch (e) {
-          showToast("Storage error", "error", 5000);
-        }
+        ditTrackClothingSave(memoryStore.setItem(ISSUE_LOG_KEY, JSON.stringify(issueRecords)), 'Clothing issue log');
       }
       function syncIssueRecordsFromPersonnel() {
         var grouped = {};
@@ -11110,7 +11099,8 @@
           return;
         }
         clothingConfig = loadClothingConfig();
-        loadData();
+        loadData().then(function () { if (typeof refresh === 'function') refresh(); })
+          .catch(function (e) { showToast('Clothing records could not be loaded from Neon. ' + (e && e.message ? e.message : ''), 'error', 9000); });
         captureActivitySnapshot();
         loadReceiveRecords();
         loadIssueRecords();
@@ -11679,7 +11669,8 @@
         var ndaEl = document.getElementById("navDropdownAvatar");
         if (ndaEl) ndaEl.textContent = initials;
         clothingConfig = loadClothingConfig();
-        loadData();
+        loadData().then(function () { if (typeof refresh === 'function') refresh(); })
+          .catch(function (e) { showToast('Clothing records could not be loaded from Neon. ' + (e && e.message ? e.message : ''), 'error', 9000); });
         captureActivitySnapshot();
         loadReceiveRecords();
         loadIssueRecords();
