@@ -2102,9 +2102,21 @@
       var PAY_STORE_ACTIVITY_KEY = "dit_pay_stores_activity_v1";
       var ACTIVITY_LOG_KEY = "dit_activity_log_v1";
 
+      function ditReportSaveError(scope, error) {
+        var message = String((error && error.message) || error || 'Unknown Neon save failure');
+        console.error('[pay-stores] Neon save failed (' + scope + '):', error);
+        try { showToast('error', scope + ' was NOT saved to Neon. ' + message); } catch (_) { window.alert(scope + ' was NOT saved to Neon. ' + message); }
+      }
+      function ditTrackSave(promise, scope) {
+        if (promise && typeof promise.then === 'function') {
+          return promise.then(function (result) { window.dispatchEvent(new CustomEvent('dit:sync-ok', { detail: { scope: scope } })); return result; })
+            .catch(function (e) { ditReportSaveError(scope, e); throw e; });
+        }
+        return Promise.resolve();
+      }
+
       function recordPayStoreActivity(action, tableId, data) {
         try {
-          var timestamp = new Date().toISOString();
           var rowDetail = [
             "Table: " + ((getRegistry(tableId) || {}).name || tableId),
             data.svcNo ? "Svc No: " + data.svcNo : "",
@@ -2113,42 +2125,31 @@
             data.qtyOut ? "Qty out: " + data.qtyOut : "",
             data.remarks ? "Remarks: " + data.remarks : "",
           ].filter(Boolean).join(", ");
-          var activities = JSON.parse(memoryStore.getItem(PAY_STORE_ACTIVITY_KEY) || "[]");
-          activities.push({
-            action: action,
-            detail: (getRegistry(tableId) || {}).name || "Pay-store record",
-            date: timestamp,
-            user: currentUser,
-            quantity: data.qtyIn || data.qtyOut || 0,
-          });
-          memoryStore.setItem(PAY_STORE_ACTIVITY_KEY, JSON.stringify(activities.slice(-500)));
-          var auditActivities = JSON.parse(memoryStore.getItem(ACTIVITY_LOG_KEY) || "[]");
-          auditActivities.push({
+          var entry = {
             module: "printing",
             action: action,
             detail: rowDetail || "Table: " + ((getRegistry(tableId) || {}).name || tableId),
             user: currentUser,
-            date: timestamp,
-          });
-          memoryStore.setItem(ACTIVITY_LOG_KEY, JSON.stringify(auditActivities.slice(-1000)));
-        } catch (e) {}
+            date: new Date().toISOString(),
+            quantity: data.qtyIn || data.qtyOut || 0,
+          };
+          // The module client routes this audit entry to the shared activity service.
+          ditTrackSave(window.neonStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify([entry])), 'Pay-store activity log');
+        } catch (e) { console.error('Activity log write failed', e); }
       }
 
       async function dbLoadRegistries() {
-        if (memoryStore.registries !== null) {
-          return { registries: memoryStore.registries, nextRegistryNum: memoryStore.nextRegistryNum };
-        }
-        var storedValue = memoryStore.getItem('payStore.registries');
-        if (!storedValue && window.sqlStorageGet) {
-          try { storedValue = await window.sqlStorageGet('payStore.registries'); } catch (e) {}
-        }
-        if (!storedValue) return null;
         try {
-          var parsed = JSON.parse(storedValue);
-          memoryStore.registries = parsed.registries;
-          memoryStore.nextRegistryNum = parsed.nextRegistryNum || 1;
-          return parsed;
+          if (!window.DIT_MODULE_CLIENT) throw new Error('Pay-store API client is unavailable.');
+          const s = await DIT_MODULE_CLIENT.prefetch('paystores');
+          if (!s) throw new Error('The server did not return pay-store data.');
+          memoryStore.registries = (s.registries && Array.isArray(s.registries.registries)) ? s.registries.registries : [];
+          memoryStore.nextRegistryNum = (s.registries && s.registries.nextRegistryNum) || 1;
+          memoryStore.tables = Object.assign({}, s.tables || {});
+          return s.registries || { registries: memoryStore.registries, nextRegistryNum: memoryStore.nextRegistryNum };
         } catch (e) {
+          console.error('Pay-store registries could not be loaded from Neon:', e);
+          try { showToast('error', 'Pay-store records could not be loaded from Neon. Existing data has not been changed.'); } catch (_) {}
           return null;
         }
       }
@@ -2156,7 +2157,10 @@
       function dbSaveRegistries(registriesArr, nextNum) {
         memoryStore.registries = registriesArr;
         memoryStore.nextRegistryNum = nextNum;
-        memoryStore.setItem('payStore.registries', JSON.stringify({ registries: registriesArr, nextRegistryNum: nextNum }));
+        return ditTrackSave(
+          memoryStore.setItem('payStore.registries', JSON.stringify({ registries: registriesArr, nextRegistryNum: nextNum })),
+          'Pay-store registries'
+        );
       }
 
       function dbLoadTable(tableId) {
@@ -2165,30 +2169,33 @@
 
       async function dbHydrateTable(tableId) {
         if (memoryStore.tables[tableId]) return memoryStore.tables[tableId];
-        var key = 'payStore.table.' + tableId;
-        var storedValue = memoryStore.getItem(key);
-        if (!storedValue && window.sqlStorageGet) {
-          try { storedValue = await window.sqlStorageGet(key); } catch (e) {}
-        }
-        if (!storedValue) return null;
         try {
-          var parsed = JSON.parse(storedValue);
-          memoryStore.tables[tableId] = parsed;
-          return parsed;
+          if (!window.DIT_MODULE_CLIENT) return null;
+          const s = await DIT_MODULE_CLIENT.refresh('paystores');
+          memoryStore.tables = Object.assign({}, (s && s.tables) || {});
+          return memoryStore.tables[tableId] || null;
         } catch (e) {
+          console.error('Pay-store table could not be hydrated from Neon:', e);
+          try { showToast('error', 'Pay-store table data could not be loaded from Neon.'); } catch (_) {}
           return null;
         }
       }
 
       function dbSaveTable(tableId, saveObj) {
         memoryStore.tables[tableId] = saveObj;
-        memoryStore.setItem('payStore.table.' + tableId, JSON.stringify(saveObj));
+        return ditTrackSave(
+          memoryStore.setItem('payStore.table.' + tableId, JSON.stringify(saveObj)),
+          'Pay-store table ' + tableId
+        );
       }
 
       function dbDeleteTable(tableId) {
+        // Removing a registry is persisted by the registries sync (which drops
+        // the registry and cascades its ledger rows); never issue a generic
+        // storage DELETE for a module-owned key.
         delete memoryStore.tables[tableId];
-        memoryStore.removeItem('payStore.table.' + tableId);
-        if (window.sqlStorageDelete) window.sqlStorageDelete('payStore.table.' + tableId);
+        try { delete window.neonStorage._cache['payStore.table.' + tableId]; } catch (_) {}
+        return Promise.resolve(true);
       }
 
       function dbLoadCurrentUser() {
