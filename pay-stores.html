@@ -2182,6 +2182,17 @@
       }
 
       function dbSaveTable(tableId, saveObj) {
+        // Block an empty-table save until this session has actually loaded the
+        // table's rows from Neon; otherwise an unhydrated page could blank data.
+        const rows = saveObj && Array.isArray(saveObj.data) ? saveObj.data : null;
+        if (rows && rows.length === 0) {
+          const cached = memoryStore.tables[tableId];
+          const hadRows = cached && Array.isArray(cached.data) && cached.data.length > 0;
+          if (!hadRows) {
+            showToast('error', 'Pay-store table ' + tableId + ' was NOT saved: its Neon rows were not loaded first. Refresh the page and retry.');
+            return Promise.reject(new Error('Empty table save blocked before Neon data loaded.'));
+          }
+        }
         memoryStore.tables[tableId] = saveObj;
         return ditTrackSave(
           memoryStore.setItem('payStore.table.' + tableId, JSON.stringify(saveObj)),
